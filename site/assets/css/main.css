@@ -1328,3 +1328,47 @@ html[data-cyber="b"] .now-item:hover .now-title{color:#1d3f96;text-shadow:0 0 16
 html[data-cyber="b"] .now-item p{color:#3a4354}
 @media (max-width:1100px){ html[data-cyber="b"] .now-grid{gap:18px} }
 @media (max-width:767px){ html[data-cyber="b"] .now-item{padding:22px 20px} }
+
+/* ---------- 01 RESEARCH & NOW: Blueprint Dossier cards ---------- */
+html[data-cyber="b"] #research .paper{
+  background-color:#0B3566;color:#eaf3ff;
+  background-image:linear-gradient(rgba(255,255,255,.085) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.085) 1px,transparent 1px);
+  background-size:26px 26px;
+  border:1px solid rgba(150,212,255,.55);border-radius:2px;
+  box-shadow:0 28px 60px -34px rgba(0,20,60,.9),0 0 0 4px rgba(120,190,255,.08);
+}
+html[data-cyber="b"] #research .paper:hover{border-color:#a9dcff;box-shadow:0 32px 70px -32px rgba(0,40,110,.95),0 0 42px rgba(90,170,255,.28),0 0 0 4px rgba(120,190,255,.14)}
+html[data-cyber="b"] #research .paper::before{background:linear-gradient(90deg,#7fe0ff,#ffffff 50%,#7fe0ff);height:3px}
+html[data-cyber="b"] #research .paper::after{background:linear-gradient(225deg,#07203f 0 48%,rgba(160,212,255,.6) 48% 50%,transparent 50%)}
+html[data-cyber="b"] #research .paper-fig{background-color:#e9f2fb;border-right:1px solid rgba(150,212,255,.55);
+  background-image:radial-gradient(rgba(11,53,102,.16) 1px,transparent 1.2px),linear-gradient(160deg,#f6faff,#dfeefc 55%,#eef6fe)}
+html[data-cyber="b"] #research .paper-fig::before{border-color:rgba(11,53,102,.3)}
+html[data-cyber="b"] #research .paper-fig::after{background:#e9f2fb;border-color:#6aa7d8;color:#0B3566}
+html[data-cyber="b"] #research .paper-meta{color:#9fd0f5;border-bottom-color:rgba(159,208,245,.45)}
+html[data-cyber="b"] #research .paper-meta span:first-child{color:#7fe0ff}
+html[data-cyber="b"] #research .paper-title{color:#ffffff;text-shadow:0 0 24px rgba(140,210,255,.3)}
+html[data-cyber="b"] #research .paper:hover .paper-title{color:#bfe9ff;text-shadow:0 0 22px rgba(140,210,255,.5)}
+html[data-cyber="b"] #research .paper-sub{color:#cfe6fb}
+html[data-cyber="b"] #research .paper-q{color:#bcd7f0}
+html[data-cyber="b"] #research .paper-tags li{color:#bfe4ff;border-color:rgba(150,212,255,.5);background:rgba(10,40,80,.4)}
+html[data-cyber="b"] #research .paper:hover .paper-tags li{border-color:rgba(127,224,255,.75);color:#dff3ff}
+html[data-cyber="b"] #research .paper-foot{border-top-color:rgba(159,208,245,.45)}
+html[data-cyber="b"] #research .paper-contrib{color:#7fe0ff}
+html[data-cyber="b"] #research .read-more{color:#cfe6fb}
+html[data-cyber="b"] #research .paper:hover .read-more{color:#7fe0ff}
+
+html[data-cyber="b"] .now-item{
+  position:relative;overflow:hidden;border:1px solid rgba(150,212,255,.55);border-radius:2px;padding:clamp(20px,1.8vw,28px);color:#eaf3ff;
+  background-color:#0B3566;
+  background-image:linear-gradient(rgba(255,255,255,.085) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.085) 1px,transparent 1px);
+  background-size:24px 24px;
+  box-shadow:0 24px 54px -34px rgba(0,20,60,.9),0 0 0 3px rgba(120,190,255,.07);
+  transition:transform .5s var(--ease),box-shadow .5s var(--ease),border-color .4s,background-color .4s;
+}
+html[data-cyber="b"] .now-item:hover{transform:translateY(-5px);border-color:#a9dcff;background-color:#0d3c73;box-shadow:0 30px 62px -32px rgba(0,40,110,.95),0 0 36px rgba(90,170,255,.25)}
+html[data-cyber="b"] .now-kicker{color:#7fe0ff}
+html[data-cyber="b"] .now-item::before{content:"";position:absolute;right:10px;top:10px;width:14px;height:14px;border-top:1px solid rgba(159,208,245,.85);border-right:1px solid rgba(159,208,245,.85);pointer-events:none}
+html[data-cyber="b"] .now-item::after{background:linear-gradient(90deg,#7fe0ff,#ffffff 55%,#7fe0ff);height:2px}
+html[data-cyber="b"] .now-title{color:#ffffff}
+html[data-cyber="b"] .now-item:hover .now-title{color:#bfe9ff;text-shadow:0 0 18px rgba(120,200,255,.45)}
+html[data-cyber="b"] .now-item p{color:#bcd7f0}
