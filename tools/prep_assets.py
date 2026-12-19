@@ -31,7 +31,7 @@ p = pdf_to_png(f"{HOME}/大创第四篇/paper/figures/fig1_centragate_teaser_en.
 to_webp(p, "p4-centragate.webp", 1500, 78)
 to_webp(f"{HOME}/大创第五篇/paper/figures/fig1_overview.png", "p5-unmute.webp", 1500, 76)
 p = pdf_to_png(f"{HOME}/大创第六篇/paper/fig1_overview_v3.pdf", "p6", 170)
-to_webp(p, "p6-dot.webp", 1500, 76)
+to_webp(p, "p6-readout.webp", 1500, 76)
 
 # --- Systems
 to_webp(f"{HOME}/大学生创新创业大赛/成果工作区/01_论文/英文投稿包/figures_en/fig5_aus_sea_wide_en.png", "s1-parcelbridge-sys.webp", 1400, 76)
