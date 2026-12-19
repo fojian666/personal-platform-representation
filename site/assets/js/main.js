@@ -1002,6 +1002,9 @@
      ------------------------------------------------------------ */
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   const cur = { x: window.innerWidth / 2, y: window.innerHeight / 2, rx: window.innerWidth / 2, ry: window.innerHeight / 2, down: false };
+  const CURSOR_EASE = { paper: 0.16, chrome: 0.13, stars: 0.075, holo: 0.21, cyber: 0.18, vapor: 0.1 };
+  let activeWorld = 'paper';
+  let worldDefs = [];
 
   function initCursor() {
     if (!finePointer || !cursor) return;
@@ -1028,8 +1031,9 @@
 
   function updateCursor() {
     if (!finePointer || !cursor || !motionOn) return;
-    cur.rx = lerp(cur.rx, cur.x, 0.16);
-    cur.ry = lerp(cur.ry, cur.y, 0.16);
+    const k = CURSOR_EASE[activeWorld] || 0.16;
+    cur.rx = lerp(cur.rx, cur.x, k);
+    cur.ry = lerp(cur.ry, cur.y, k);
     cursor.style.setProperty('--rx', cur.rx.toFixed(1) + 'px');
     cursor.style.setProperty('--ry', cur.ry.toFixed(1) + 'px');
   }
@@ -1300,6 +1304,14 @@
     nav.classList.toggle('on-dark', darkNow);
     body.classList.toggle('on-dark', darkNow);
     if (cursor) cursor.classList.toggle('on-dark', darkNow);
+
+    // which visual world owns the pointer right now
+    let world = 'paper';
+    for (let i = 0; i < worldDefs.length; i++) {
+      const r = worldDefs[i][1].getBoundingClientRect();
+      if (r.top <= probeY && r.bottom >= probeY) { world = worldDefs[i][0]; break; }
+    }
+    if (world !== activeWorld) { activeWorld = world; html.dataset.world = world; }
 
     // hero canvas visibility not needed (IntersectionObserver handles)
   }
@@ -1670,6 +1682,14 @@
       target.parentNode.insertBefore(seam, target);
       themeSections.push(seam);
     });
+    worldDefs = [
+      [qs('#research'), 'chrome'], [qs('.numbers'), 'chrome'], [qs('.seam-01'), 'chrome'],
+      [qs('.seam-12'), 'stars'], [qs('#systems'), 'stars'],
+      [qs('.seam-23'), 'holo'], [qs('#ideas'), 'holo'],
+      [qs('.sector-bridge'), 'cyber'], [qs('#methods'), 'cyber'],
+      [qs('.seam-45'), 'vapor'], [qs('#about'), 'vapor']
+    ].filter(pair => pair[0]).map(pair => [pair[1], pair[0]]);
+    html.dataset.world = activeWorld;
   }
 
   function boot() {
