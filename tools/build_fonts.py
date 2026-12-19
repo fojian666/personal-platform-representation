@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Subset the self-hosted Chinese display face (Huiwen Mincho, CC0) to the glyphs the site uses.
+"""Subset the self-hosted Chinese face (LXGW WenKai, SIL OFL 1.1) to the glyphs the site uses.
 
-Source  : https://github.com/bosswnx/huiwenmincho-improved  (匯文明朝體.ttf, CC0-1.0)
-Output  : site/assets/fonts/huiwen-mincho.woff2
+Sources : https://github.com/lxgw/LxgwWenKai/releases/tag/v1.530
+          LXGWWenKai-Regular.ttf (body) + LXGWWenKai-Medium.ttf (display headings)
+Outputs : site/assets/fonts/lxgw-wenkai-regular.woff2
+          site/assets/fonts/lxgw-wenkai-medium.woff2
 Rule    : only non-ASCII glyphs (CJK ideographs + CJK punctuation) found in the pages and scripts.
           Latin stays with Newsreader / JetBrains Mono / PingFang from the CSS font stacks.
-Engine  : pyftsubset (fonttools + brotli). Source font is cached in .fontcache/ (gitignored).
+Engine  : pyftsubset (fonttools + brotli). Source fonts are cached in .fontcache/ (gitignored).
 Run it after editing Chinese copy (deploy.sh does this automatically when pyftsubset exists).
 """
 import os
@@ -15,9 +17,14 @@ import sys
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC_URL = "https://raw.githubusercontent.com/bosswnx/huiwenmincho-improved/main/%E5%8C%AF%E6%96%87%E6%98%8E%E6%9C%9D%E9%AB%94.ttf"
-SRC = os.path.join(ROOT, ".fontcache", "huiwen-mincho-source.ttf")
-OUT = os.path.join(ROOT, "site", "assets", "fonts", "huiwen-mincho.woff2")
+BASE_URL = "https://github.com/lxgw/LxgwWenKai/releases/download/v1.530"
+CACHE_DIR = os.path.join(ROOT, ".fontcache")
+OUT_DIR = os.path.join(ROOT, "site", "assets", "fonts")
+FONTS = (
+    # remote asset, cached source, output woff2 (body 400 / display 500)
+    ("LXGWWenKai-Regular.ttf", "lxgwwenkai-regular.ttf", "lxgw-wenkai-regular.woff2"),
+    ("LXGWWenKai-Medium.ttf", "lxgwwenkai-medium.ttf", "lxgw-wenkai-medium.woff2"),
+)
 INPUTS = ("site/index.html", "site/assets/js/main.js", "server/login.html")
 
 
@@ -29,12 +36,12 @@ def collect_chars():
     return "".join(sorted(chars))
 
 
-def download_source():
-    os.makedirs(os.path.dirname(SRC), exist_ok=True)
-    tmp = SRC + ".part"
-    with urllib.request.urlopen(SRC_URL, timeout=60) as r, open(tmp, "wb") as f:
+def download(url, dst):
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    tmp = dst + ".part"
+    with urllib.request.urlopen(url, timeout=90) as r, open(tmp, "wb") as f:
         shutil.copyfileobj(r, f)
-    os.replace(tmp, SRC)
+    os.replace(tmp, dst)
 
 
 def main():
@@ -42,23 +49,25 @@ def main():
     if not tool:
         print("    font subset skipped: pyftsubset not found (keeping existing woff2)")
         return 0
-    if not os.path.exists(SRC):
-        try:
-            print("    downloading Huiwen Mincho source (24 MB, cached afterwards) ...")
-            download_source()
-        except Exception as exc:
-            print(f"    font subset skipped: cannot download source ({exc})")
-            return 0
     text = collect_chars()
-    out_dir = os.path.dirname(OUT)
-    os.makedirs(out_dir, exist_ok=True)
-    tmp = OUT + ".tmp.woff2"
-    subprocess.run([
-        tool, SRC, f"--text={text}", "--flavor=woff2", "--layout-features=*",
-        "--no-hinting", "--desubroutinize", "--output-file=" + tmp,
-    ], check=True)
-    os.replace(tmp, OUT)
-    print(f"    font subset: {len(text)} non-ASCII glyphs -> {os.path.getsize(OUT) // 1024} KB ({os.path.relpath(OUT, ROOT)})")
+    os.makedirs(OUT_DIR, exist_ok=True)
+    for remote, cache_name, out_name in FONTS:
+        src = os.path.join(CACHE_DIR, cache_name)
+        out = os.path.join(OUT_DIR, out_name)
+        if not os.path.exists(src):
+            try:
+                print(f"    downloading {remote} (25 MB, cached afterwards) ...")
+                download(f"{BASE_URL}/{remote}", src)
+            except Exception as exc:
+                print(f"    font subset skipped for {out_name}: cannot download source ({exc})")
+                continue
+        tmp = out + ".tmp.woff2"
+        subprocess.run([
+            tool, src, f"--text={text}", "--flavor=woff2", "--layout-features=*",
+            "--no-hinting", "--desubroutinize", "--output-file=" + tmp,
+        ], check=True)
+        os.replace(tmp, out)
+        print(f"    font subset: {len(text)} non-ASCII glyphs -> {os.path.getsize(out) // 1024} KB ({os.path.relpath(out, ROOT)})")
     return 0
 
 
