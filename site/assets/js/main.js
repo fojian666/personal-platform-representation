@@ -731,6 +731,7 @@
      simply make the list scroll inside its own box. */
   const DOSSIER_MIN_W = 1180, DOSSIER_MIN_AVAIL = 250;
   let dossierRaf = 0;
+  let dossierIO = null;
   function layoutDossier() {
     if (!dossierEl || !hero) return;
     const n = dossierRows().length;
@@ -742,8 +743,12 @@
     const hud = qs('.hero-hud');
     const hudShown = hud && getComputedStyle(hud).display !== 'none';
     const heroRect = hero.getBoundingClientRect();
-    const top = (hudShown ? hud.getBoundingClientRect().bottom : heroRect.top + 96) + 24;
-    const bottom = (heroFoot ? heroFoot.getBoundingClientRect().top : heroRect.bottom - 40) - 20;
+    // Everything below is measured in viewport space, so it must be converted back to
+    // hero-relative offsets. Otherwise a reload that starts mid-page (browser restores the
+    // scroll position) parks the card thousands of pixels above the hero.
+    const heroTop = heroRect.top;
+    const top = (hudShown ? hud.getBoundingClientRect().bottom - heroTop : 96) + 24;
+    const bottom = (heroFoot ? heroFoot.getBoundingClientRect().top - heroTop : heroRect.height - 40) - 20;
     const avail = Math.round(bottom - top);
     if (avail < DOSSIER_MIN_AVAIL) { html.classList.remove('dossier-on'); return; }
 
@@ -776,6 +781,7 @@
   }
   if (dossierEl) {
     layoutDossier();
+    initDossierReveal();
     window.addEventListener('resize', scheduleDossier, { passive: true });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutDossier);
     window.addEventListener('load', layoutDossier);
@@ -784,6 +790,18 @@
     if ('MutationObserver' in window) {
       new MutationObserver(scheduleDossier).observe(qs('.dossier-list', dossierEl), { childList: true });
     }
+  }
+  /* Replayable entrance, same rule as the .reveal blocks: play when the hero comes into view,
+     reset when it has fully left, so scrolling back up shows the drawers sliding in again. */
+  function initDossierReveal() {
+    if (!dossierEl || !('IntersectionObserver' in window)) { if (dossierEl) dossierEl.classList.add('in'); return; }
+    dossierIO = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        if (en.isIntersecting) { if (en.intersectionRatio >= 0.12) dossierEl.classList.add('in'); }
+        else dossierEl.classList.remove('in');
+      });
+    }, { threshold: [0, 0.12], rootMargin: '0px 0px -6% 0px' });
+    dossierIO.observe(hero);
   }
   function syncDossierLang() {
     if (dossierPeekField) {
@@ -1548,6 +1566,7 @@
     if (!motionOn) {
       // calm mode: show everything immediately
       revealEls.forEach(el => el.classList.add('in'));
+      if (dossierEl) dossierEl.classList.add('in');
       qsa('.num-value').forEach(el => {
         const d = parseInt(el.dataset.decimals || '0', 10);
         el.textContent = formatCount(parseFloat(el.dataset.count), d, el.dataset.prefix || '', el.dataset.suffix || '');
