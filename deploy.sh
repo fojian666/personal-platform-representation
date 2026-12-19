@@ -21,12 +21,13 @@ PUBLIC_HOST="${HOST#*@}"
 [ -f "$KEY" ] || { echo "missing ssh key: $KEY" >&2; exit 1; }
 ssh_remote() { ssh -i "$KEY" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 "$HOST" "$@"; }
 
-echo "==> 1/6 rebuild translation table"
+echo "==> 1/6 rebuild translation table + font subset"
 if [ "${SKIP_I18N:-0}" != "1" ] && python3 -c 'import lxml' >/dev/null 2>&1; then
   python3 "$ROOT/tools/build_i18n.py"
 else
   echo "    skipped (lxml unavailable or SKIP_I18N=1)"
 fi
+python3 "$ROOT/tools/build_fonts.py" || echo "    font subset skipped (keeping existing woff2)"
 
 echo "==> 2/6 upload static site"
 rsync -az --delete --exclude '._*' --exclude '.DS_Store' -e "$RSH" "$ROOT/site/" "$HOST:/var/www/personal/"

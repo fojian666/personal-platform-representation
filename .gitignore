@@ -8,6 +8,7 @@
 tools/node_modules/
 tools/shots/
 tools/tmp_img/
+.fontcache/
 __pycache__/
 *.pyc
 
