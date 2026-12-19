@@ -58,7 +58,7 @@ const settle = async (p, timeout = 3000) => { await p.waitForFunction(() => !doc
       };
     });
     log('switch starts decode animation + scan wash + button highlight', mid.anim && mid.wash && mid.washAnim === 'langSweep' && mid.btnSwitching && mid.lang === 'en' && mid.title.startsWith('Research Archive'), JSON.stringify(mid));
-    log('mid-transition text is scrambled (not final yet)', mid.brandSample !== 'Archive' && mid.brandSample !== '研究档案' && mid.brandSample.length > 0 && mid.heroSample === 'Novel Journey', JSON.stringify({ brandSample: mid.brandSample, heroSample: mid.heroSample }));
+    log('mid-transition text is scrambled (not final yet)', mid.brandSample !== 'Archive' && mid.brandSample !== '研究档案' && mid.brandSample.length > 0 && mid.heroSample.length > 0 && !/[\u4e00-\u9fff]/.test(mid.heroSample), JSON.stringify({ brandSample: mid.brandSample, heroSample: mid.heroSample }));
     log('animation settles within ~1.4s and removes overlay', !end.anim && !end.wash && !end.btnSwitching && elapsed >= 500 && elapsed <= 1500, JSON.stringify({ elapsed, end: { anim: end.anim, wash: end.wash, btnSwitching: end.btnSwitching } }));
     log('final English copy is clean (no leftover glyphs, zero CJK)', end.lang === 'en' && end.heroLines.join(' ') === 'Novel Journey Unites Pioneering Technology' && end.btnText === '中文' && end.cjkCount === 0 && end.paperSub.length > 5 && /[A-Za-z]/.test(end.paperSub) && /[A-Za-z]/.test(end.sysTitle) && /[A-Za-z]/.test(end.ideaH3), JSON.stringify({ heroLines: end.heroLines, btn: end.btnText, cjk: end.cjkCount, paperSub: end.paperSub, sysTitle: end.sysTitle.slice(0, 30), ideaH3: end.ideaH3 }));
 
@@ -69,7 +69,7 @@ const settle = async (p, timeout = 3000) => { await p.waitForFunction(() => !doc
     await p.screenshot({ path: 'shots/lg3-back-mid.png' });
     await settle(p);
     const back = await p.evaluate(() => ({ lang: document.documentElement.lang, title: document.title, hero: document.querySelectorAll('.hero-title .line-in')[1].innerHTML, stmt: document.querySelector('.hero-statement').textContent.slice(0, 12), btn: document.querySelector('#langBtn').textContent.trim(), anim: document.documentElement.classList.contains('lang-anim'), wash: !!document.querySelector('.lang-wash') }));
-    log('switch back to Chinese animates and settles cleanly', mid2.anim && mid2.wash && back.lang === 'zh-CN' && back.hero === '<em>U</em>nites <em>P</em>ioneering' && back.stmt.startsWith('南京邮电大学') && back.btn === 'EN' && !back.anim && !back.wash && Date.now() - t1 < 1500, JSON.stringify({ mid2, back }));
+    log('switch back to Chinese animates and settles cleanly', mid2.anim && mid2.wash && back.lang === 'zh-CN' && back.hero === '<em>科创</em>同行' && back.stmt.startsWith('南京邮电大学') && back.btn === 'EN' && !back.anim && !back.wash && Date.now() - t1 < 1500, JSON.stringify({ mid2, back }));
 
     // scroll stays while animating at pinned paper
     const pinTop = await p.evaluate(() => document.querySelector('#researchPin').getBoundingClientRect().top + scrollY);
@@ -87,7 +87,7 @@ const settle = async (p, timeout = 3000) => { await p.waitForFunction(() => !doc
     await p.click('#langBtn'); await sleep(130);
     await p.click('#langBtn'); await settle(p);
     const rapid = await p.evaluate(() => ({ lang: document.documentElement.lang, title: document.title, btn: document.querySelector('#langBtn').textContent.trim(), wash: !!document.querySelector('.lang-wash'), anim: document.documentElement.classList.contains('lang-anim'), hero: document.querySelector('.hero-title .line-in').textContent, hero2: document.querySelectorAll('.hero-title .line-in')[1].innerHTML }));
-    const backToStart = startLang === 'zh-CN' ? (rapid.lang === 'zh-CN' && rapid.title.startsWith('研究档案') && rapid.btn === 'EN' && rapid.hero === 'Novel Journey' && rapid.hero2 === '<em>U</em>nites <em>P</em>ioneering') : (rapid.lang === 'en' && rapid.title.startsWith('Research Archive') && rapid.btn === '中文' && rapid.hero === 'Novel Journey');
+    const backToStart = startLang === 'zh-CN' ? (rapid.lang === 'zh-CN' && rapid.title.startsWith('研究档案') && rapid.btn === 'EN' && rapid.hero === '新程共启' && rapid.hero2 === '<em>科创</em>同行') : (rapid.lang === 'en' && rapid.title.startsWith('Research Archive') && rapid.btn === '中文' && rapid.hero === 'Novel Journey');
     log('rapid double click cancels and ends cleanly in the starting language', backToStart && !rapid.wash && !rapid.anim, JSON.stringify({ startLang, rapid }));
 
     // modal open -> text decodes too (make sure we start from Chinese)
@@ -145,7 +145,7 @@ const settle = async (p, timeout = 3000) => { await p.waitForFunction(() => !doc
     await p.screenshot({ path: 'shots/lg5-mobile-mid.png' });
     await settle(p);
     const end = await p.evaluate(() => ({ lang: document.documentElement.lang, sw: document.documentElement.scrollWidth, iw: innerWidth, hero: document.querySelector('.hero-title .line-in').textContent, brand: document.querySelector('.brand-name').textContent, wash: !!document.querySelector('.lang-wash'), anim: document.documentElement.classList.contains('lang-anim'), title: document.title }));
-    log('mobile decode transition runs, settles, no horizontal overflow mid-way', mid.anim && mid.wash && mid.sw <= mid.iw + 1 && mid.hero === 'Novel Journey' && mid.brand !== '研究档案' && mid.brand !== 'Archive' && end.lang === 'en' && end.sw <= end.iw + 1 && end.hero === 'Novel Journey' && end.brand === 'Archive' && !end.wash && !end.anim, JSON.stringify({ mid: { anim: mid.anim, sw: mid.sw, hero: mid.hero, brand: mid.brand }, end }));
+    log('mobile decode transition runs, settles, no horizontal overflow mid-way', mid.anim && mid.wash && mid.sw <= mid.iw + 1 && mid.hero.length > 0 && !/[\u4e00-\u9fff]/.test(mid.hero) && mid.brand !== '研究档案' && mid.brand !== 'Archive' && end.lang === 'en' && end.sw <= end.iw + 1 && end.hero === 'Novel Journey' && end.brand === 'Archive' && !end.wash && !end.anim, JSON.stringify({ mid: { anim: mid.anim, sw: mid.sw, hero: mid.hero, brand: mid.brand }, end }));
     log('mobile decode errors = 0', errs.length === 0, errs.join(' | '));
     await ctx.close();
   }

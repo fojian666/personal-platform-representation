@@ -22,9 +22,10 @@ const settleLang = async p => { await p.waitForFunction(() => !document.document
       lang: document.documentElement.lang, dataLang: document.documentElement.dataset.lang, title: document.title,
       hero: document.querySelector('.hero-title .line-in').textContent, brand: document.querySelector('.brand-name').textContent,
       btn: document.querySelector('#langBtn').textContent.trim(), heroEnClass: document.querySelector('.hero-title').classList.contains('hero-title-en'),
+      heroZhClass: document.querySelector('.hero-title').classList.contains('hero-title-zh'),
       saved: localStorage.getItem('archive-lang'), url: location.pathname + location.search, ready: document.documentElement.classList.contains('i18n-ready')
     }));
-    log('default is Chinese single page', zh.lang === 'zh-CN' && zh.dataLang === 'zh' && zh.hero === 'Novel Journey' && zh.btn === 'EN' && zh.heroEnClass && zh.ready, JSON.stringify(zh));
+    log('default is Chinese single page', zh.lang === 'zh-CN' && zh.dataLang === 'zh' && zh.hero === '新程共启' && zh.btn === 'EN' && !zh.heroEnClass && zh.heroZhClass && zh.ready, JSON.stringify(zh));
 
     const loadsBefore = loads;
     await p.click('#langBtn'); await settleLang(p);
@@ -73,13 +74,14 @@ const settleLang = async p => { await p.waitForFunction(() => !document.document
       return {
         lang: document.documentElement.lang, title: document.title, hero: document.querySelectorAll('.hero-title .line-in')[1].innerHTML,
         brand: document.querySelector('.brand-name').textContent, btn: document.querySelector('#langBtn').textContent.trim(),
-        heroEnClass: document.querySelector('.hero-title').classList.contains('hero-title-en'), saved: localStorage.getItem('archive-lang'),
+        heroEnClass: document.querySelector('.hero-title').classList.contains('hero-title-en'),
+        heroZhClass: document.querySelector('.hero-title').classList.contains('hero-title-zh'), saved: localStorage.getItem('archive-lang'),
         url: location.pathname + location.search, hasZh: /[\u4e00-\u9fff]/.test(t), hasReadMore: t.includes('查看详情'),
         hasAside: t.includes('代码与实验记录'), ariaBrand: document.querySelector('.brand').getAttribute('aria-label'),
         alt: document.querySelector('.paper img').getAttribute('alt'), desc: document.querySelector('meta[name="description"]').content.slice(0, 12)
       };
     });
-    log('switch back to Chinese restores DOM/text/attrs', zh2.lang === 'zh-CN' && zh2.hero === '<em>U</em>nites <em>P</em>ioneering' && zh2.brand === '研究档案' && zh2.btn === 'EN' && zh2.heroEnClass && zh2.hasZh && zh2.hasReadMore && zh2.hasAside && zh2.ariaBrand === '回到顶部' && zh2.alt.startsWith('ParcelBridge-CA 框架') && zh2.saved === 'zh' && zh2.url === '/', JSON.stringify(zh2));
+    log('switch back to Chinese restores DOM/text/attrs', zh2.lang === 'zh-CN' && zh2.hero === '<em>科创</em>同行' && zh2.brand === '研究档案' && zh2.btn === 'EN' && !zh2.heroEnClass && zh2.heroZhClass && zh2.hasZh && zh2.hasReadMore && zh2.hasAside && zh2.ariaBrand === '回到顶部' && zh2.alt.startsWith('ParcelBridge-CA 框架') && zh2.saved === 'zh' && zh2.url === '/', JSON.stringify(zh2));
 
     // modal bilingual while open
     await p.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; });

@@ -218,12 +218,17 @@ body.ready .hero-title .line:nth-child(1) .line-in{transition-delay:.05s}
 body.ready .hero-title .line:nth-child(2) .line-in{transition-delay:.16s}
 body.ready .hero-title .line:nth-child(3) .line-in{transition-delay:.27s}
 .hero-title em{font-style:italic;color:var(--accent);font-family:inherit;font-weight:inherit;padding-right:.03em}
-/* Hero motto is always the English NJUPT acrostic: whole heading in EB Garamond Italic 500 */
+/* English page: the NJUPT acrostic in EB Garamond Italic 500 (three lines) */
 .hero-title-en{font-style:italic;font-weight:500;font-size:clamp(2rem,7.25vw,7.35rem);line-height:1.01;letter-spacing:-.032em}
 .hero-title-en .line:nth-child(1){padding-left:.08em}
 .hero-title-en .line:nth-child(2){padding-left:.34em}
 .hero-title-en .line:nth-child(3){padding-left:.14em}
 .hero-title .line:nth-child(2){padding-left:.28em}
+/* Chinese page: two four-character lines in WenKai Medium, accent words in magenta */
+.hero-title-zh{font-style:normal;font-weight:500;font-size:clamp(3rem,10.2vw,9.6rem);line-height:1.08;letter-spacing:.045em}
+.hero-title-zh .line{padding:.02em .08em .2em .10em;margin:-.02em -.04em -.2em -.10em}
+.hero-title-zh .line:nth-child(2){padding-left:.34em}
+.hero-title-zh em{font-style:normal;padding-right:0}
 .hero-statement{font-size:clamp(1.04rem,1.5vw,1.34rem);line-height:1.85;color:var(--ink-2);max-width:35em;text-wrap:balance;margin:0 0 clamp(26px,4.5vh,42px);opacity:0;transform:translateY(26px);transition:opacity 1s var(--ease) .55s,transform 1s var(--ease) .55s}
 body.ready .hero-statement{opacity:1;transform:none}
 .hero-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;opacity:0;transform:translateY(24px);transition:opacity 1s var(--ease) .72s,transform 1s var(--ease) .72s}
@@ -511,6 +516,8 @@ html.js .scope-col li:nth-child(1){--i:0}html.js .scope-col li:nth-child(2){--i:
   .hero-title{font-size:clamp(2.65rem,13vw,4.6rem)}
   .hero-title-en{font-size:clamp(2rem,11.5vw,4.2rem)}
   .hero-title-en .line:nth-child(2){padding-left:.20em}
+  .hero-title-zh{font-size:clamp(2.9rem,15vw,5.6rem)}
+  .hero-title-zh .line:nth-child(2){padding-left:.28em}
   .lang-switch{min-height:44px;min-width:44px;padding:8px 9px;font-size:11px}
   .hero-foot{font-size:10px}
   .hero-foot span:last-child{display:none}

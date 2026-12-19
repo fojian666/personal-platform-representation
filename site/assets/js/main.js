@@ -856,7 +856,10 @@
       const mc = qs('.modal-close');
       if (mc && m.modalCloseAria) mc.setAttribute('aria-label', m.modalCloseAria[l]);
     }
-    qsa('.hero-title').forEach(el => el.classList.add('hero-title-en'));
+    qsa('.hero-title').forEach(el => {
+      el.classList.toggle('hero-title-en', l === 'en');
+      el.classList.toggle('hero-title-zh', l !== 'en');
+    });
     if (langBtn) {
       langBtn.textContent = l === 'en' ? '中文' : 'EN';
       langBtn.setAttribute('aria-label', l === 'en' ? '中文 — 切换到中文' : 'EN — Switch to English');
