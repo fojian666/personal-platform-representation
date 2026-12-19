@@ -1,6 +1,9 @@
 # local agent workspace (contains the server console password, never commit)
 .workbuddy/
 
+# local credential cheat-sheet (passwords, never commit)
+*.local.md
+
 # dependencies and generated test artifacts
 tools/node_modules/
 tools/shots/
