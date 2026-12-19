@@ -13,8 +13,6 @@
    Latin is intentionally left to EB Garamond / JetBrains Mono / PingFang in the stacks below. */
 @font-face{font-family:"LXGW WenKai";src:url("../fonts/lxgw-wenkai-regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"LXGW WenKai";src:url("../fonts/lxgw-wenkai-medium.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
-/* Display face: Zhuque Fangsong / 朱雀仿宋 (SIL OFL 1.1) - only the Chinese hero title (subset: a few glyphs). */
-@font-face{font-family:"Zhuque Fangsong";src:url("../fonts/zhuque-fangsong-regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 
 :root{
   --paper:#F1EEE5;
@@ -231,13 +229,6 @@ body.ready .hero-title .line:nth-child(3) .line-in{transition-delay:.27s}
 .hero-title-en .line:nth-child(2){padding-left:.34em}
 .hero-title-en .line:nth-child(3){padding-left:.14em}
 .hero-title .line:nth-child(2){padding-left:.28em}
-/* Chinese page: two four-character lines in Zhuque Fangsong (朱雀仿宋), skewed 9deg to echo the English italic; accent words in magenta */
-.hero-title-zh{font-family:"Zhuque Fangsong","LXGW WenKai",serif;font-style:normal;font-weight:400;font-size:clamp(3.1rem,10.4vw,10rem);line-height:1.06;letter-spacing:.02em}
-.hero-title-zh .line{padding:.07em .24em .2em .18em;margin:-.07em -.16em -.2em -.14em}
-.hero-title-zh .line-in{transform:translateY(115%) skewX(-9deg)}
-body.ready .hero-title-zh .line-in{transform:skewX(-9deg)}
-.hero-title-zh .line:nth-child(2){padding-left:.44em}
-.hero-title-zh em{font-style:normal;padding-right:0}
 .hero-statement{font-size:clamp(1.04rem,1.5vw,1.34rem);line-height:1.85;color:var(--ink-2);max-width:35em;text-wrap:balance;margin:0 0 clamp(26px,4.5vh,42px);opacity:0;transform:translateY(26px);transition:opacity 1s var(--ease) .55s,transform 1s var(--ease) .55s}
 body.ready .hero-statement{opacity:1;transform:none}
 .hero-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;opacity:0;transform:translateY(24px);transition:opacity 1s var(--ease) .72s,transform 1s var(--ease) .72s}
@@ -537,8 +528,6 @@ html.js .scope-col li:nth-child(1){--i:0}html.js .scope-col li:nth-child(2){--i:
   .hero-title{font-size:clamp(2.65rem,13vw,4.6rem)}
   .hero-title-en{font-size:clamp(2rem,11.5vw,4.2rem)}
   .hero-title-en .line:nth-child(2){padding-left:.20em}
-  .hero-title-zh{font-size:clamp(3.1rem,15.5vw,6.2rem)}
-  .hero-title-zh .line:nth-child(2){padding-left:.38em}
   .lang-switch{min-height:44px;min-width:44px;padding:8px 9px;font-size:11px}
   .hero-foot{font-size:10px}
   .hero-foot span:last-child{display:none}

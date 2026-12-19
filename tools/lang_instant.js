@@ -25,7 +25,7 @@ const settleLang = async p => { await p.waitForFunction(() => !document.document
       heroZhClass: document.querySelector('.hero-title').classList.contains('hero-title-zh'),
       saved: localStorage.getItem('archive-lang'), url: location.pathname + location.search, ready: document.documentElement.classList.contains('i18n-ready')
     }));
-    log('default is Chinese single page', zh.lang === 'zh-CN' && zh.dataLang === 'zh' && zh.hero === '新程共启' && zh.btn === 'EN' && !zh.heroEnClass && zh.heroZhClass && zh.ready, JSON.stringify(zh));
+    log('default is Chinese single page', zh.lang === 'zh-CN' && zh.dataLang === 'zh' && zh.hero === 'Novel Journey' && zh.btn === 'EN' && zh.heroEnClass && !zh.heroZhClass && zh.ready, JSON.stringify(zh));
 
     const loadsBefore = loads;
     await p.click('#langBtn'); await settleLang(p);
@@ -81,7 +81,7 @@ const settleLang = async p => { await p.waitForFunction(() => !document.document
         alt: document.querySelector('.paper img').getAttribute('alt'), desc: document.querySelector('meta[name="description"]').content.slice(0, 12)
       };
     });
-    log('switch back to Chinese restores DOM/text/attrs', zh2.lang === 'zh-CN' && zh2.hero === '<em>科创</em>同行' && zh2.brand === '研究档案' && zh2.btn === 'EN' && !zh2.heroEnClass && zh2.heroZhClass && zh2.hasZh && zh2.hasReadMore && zh2.hasAside && zh2.ariaBrand === '回到顶部' && zh2.alt.startsWith('ParcelBridge-CA 框架') && zh2.saved === 'zh' && zh2.url === '/', JSON.stringify(zh2));
+    log('switch back to Chinese restores DOM/text/attrs', zh2.lang === 'zh-CN' && zh2.hero === '<em>U</em>nites <em>P</em>ioneering' && zh2.brand === '研究档案' && zh2.btn === 'EN' && zh2.heroEnClass && !zh2.heroZhClass && zh2.hasZh && zh2.hasReadMore && zh2.hasAside && zh2.ariaBrand === '回到顶部' && zh2.alt.startsWith('ParcelBridge-CA 框架') && zh2.saved === 'zh' && zh2.url === '/', JSON.stringify(zh2));
 
     // modal bilingual while open
     await p.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; });

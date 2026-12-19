@@ -5,10 +5,6 @@ Chinese : LXGW WenKai (SIL OFL 1.1, v1.530) — Regular (body) + Medium (display
           -> site/assets/fonts/lxgw-wenkai-regular.woff2 / lxgw-wenkai-medium.woff2
           only non-ASCII glyphs (CJK ideographs + CJK punctuation) are kept; Latin stays with
           EB Garamond / JetBrains Mono / PingFang from the CSS stacks.
-Display : Zhuque Fangsong (朱雀仿宋, SIL OFL 1.1, v0.212) — used for the Chinese hero title
-          -> site/assets/fonts/zhuque-fangsong-regular.woff2
-          subset to the characters of the zh <h1 class="hero-title-zh"> only (a few glyphs);
-          the italic-looking slant is a 9deg CSS skew on .line-in, echoing EB Garamond Italic.
 Latin   : EB Garamond variable (SIL OFL 1.1) — Roman + Italic (wght 400..800)
           -> site/assets/fonts/ebgaramond-roman.woff2 / ebgaramond-italic.woff2
           every non-CJK character used by the pages and scripts (ASCII, punctuation, symbols).
@@ -41,11 +37,6 @@ EBG_FONTS = (
     ("EBGaramond%5Bwght%5D.ttf", "ebgaramond-roman.ttf", "ebgaramond-roman.woff2"),
     ("EBGaramond-Italic%5Bwght%5D.ttf", "ebgaramond-italic.ttf", "ebgaramond-italic.woff2"),
 )
-ZHUQUE_URL = "https://github.com/TrionesType/zhuque/releases/download/v0.212/ZhuqueFangsong-v0.212.zip"
-ZHUQUE_ZIP = "ZhuqueFangsong-v0.212.zip"
-ZHUQUE_CACHE = "zhuquefangsong-regular.ttf"
-ZHUQUE_OUT = "zhuque-fangsong-regular.woff2"
-DISPLAY_FALLBACK_TEXT = "新程共启科创同行"
 
 
 def collect(chars, files):
@@ -69,37 +60,6 @@ def collect_latin():
         with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
             chars.update(ch for ch in f.read() if ord(ch) < 0x2E80 and ch not in "\u200b\ufeff")
     return "".join(sorted(chars))
-
-
-def collect_display():
-    """Characters of the Chinese hero title (keeps the subset tiny and always in sync with copy)."""
-    with open(os.path.join(ROOT, "site", "index.html"), encoding="utf-8") as f:
-        page = f.read()
-    m = re.search(r'<h1[^>]*hero-title-zh[^>]*>(.*?)</h1>', page, re.S)
-    raw = re.sub(r"<[^>]+>", "", m.group(1)) if m else DISPLAY_FALLBACK_TEXT
-    chars = {ch for ch in raw if ch.strip()}
-    return "".join(sorted(chars)) or DISPLAY_FALLBACK_TEXT
-
-
-def ensure_zhuque_source():
-    """Download the official release zip once and keep only the TTF we subset."""
-    dst = os.path.join(CACHE_DIR, ZHUQUE_CACHE)
-    if os.path.exists(dst):
-        return dst
-    zip_path = os.path.join(CACHE_DIR, ZHUQUE_ZIP)
-    if not ensure_source(ZHUQUE_URL, zip_path):
-        return None
-    try:
-        with zipfile.ZipFile(zip_path) as z:
-            data = z.read("ZhuqueFangsong-Regular.ttf")
-        tmp = dst + ".part"
-        with open(tmp, "wb") as f:
-            f.write(data)
-        os.replace(tmp, dst)
-        return dst
-    except Exception as exc:
-        print(f"    skipped {ZHUQUE_CACHE}: cannot extract source ({exc})")
-        return None
 
 
 def ensure_source(url, dst):
@@ -146,10 +106,6 @@ def main():
         if not ensure_source(f"{EBG_BASE}/{remote}", src):
             continue
         subset(tool, src, os.path.join(OUT_DIR, out_name), latin, f"EB Garamond {out_name}")
-    display = collect_display()
-    src = ensure_zhuque_source()
-    if src:
-        subset(tool, src, os.path.join(OUT_DIR, ZHUQUE_OUT), display, f"Zhuque Fangsong {ZHUQUE_OUT}")
     return 0
 
 

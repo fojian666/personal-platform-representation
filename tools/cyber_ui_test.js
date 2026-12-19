@@ -63,7 +63,7 @@ const settle = async p => { await p.waitForFunction(() => !document.documentElem
     const en = await p.evaluate(() => ({ lang: document.documentElement.lang, hero: document.querySelector('.hero-title .line-in').textContent, btn: document.querySelector('#langBtn').textContent.trim(), mtNav: document.querySelector('#motionToggle').parentElement.className, mtLabel: document.querySelector('#motionToggle').textContent.trim(), bridgeText: document.querySelector('.sector-bridge').innerText.replace(/\s+/g, ' ').trim().slice(0, 40), title: document.title }));
     await p.click('#langBtn'); await settle(p);
     const zh = await p.evaluate(() => ({ lang: document.documentElement.lang, hero: document.querySelector('.hero-title .line-in').textContent, btn: document.querySelector('#langBtn').textContent.trim(), mtLabel: document.querySelector('#motionToggle').textContent.trim() }));
-    log('language switch works after nav DOM move + i18n rebuild (motion button stays in nav)', en.lang === 'en' && en.hero === 'Novel Journey' && en.btn === '中文' && en.mtNav === 'nav-right' && en.mtLabel === 'MOTION ON' && /03 → 04/.test(en.bridgeText) && zh.lang === 'zh-CN' && zh.hero === '新程共启' && zh.btn === 'EN' && zh.mtLabel === 'MOTION ON', JSON.stringify({ en, zh }));
+    log('language switch works after nav DOM move + i18n rebuild (motion button stays in nav)', en.lang === 'en' && en.hero === 'Novel Journey' && en.btn === '中文' && en.mtNav === 'nav-right' && en.mtLabel === 'MOTION ON' && /03 → 04/.test(en.bridgeText) && zh.lang === 'zh-CN' && zh.hero === 'Novel Journey' && zh.btn === 'EN' && zh.mtLabel === 'MOTION ON', JSON.stringify({ en, zh }));
     log('desktop cyber UI errors = 0', errs.length === 0, errs.join(' | '));
     await ctx.close();
   }

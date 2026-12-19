@@ -69,7 +69,7 @@ const settle = async (p, timeout = 3000) => { await p.waitForFunction(() => !doc
     await p.screenshot({ path: 'shots/lg3-back-mid.png' });
     await settle(p);
     const back = await p.evaluate(() => ({ lang: document.documentElement.lang, title: document.title, hero: document.querySelectorAll('.hero-title .line-in')[1].innerHTML, stmt: document.querySelector('.hero-statement').textContent.slice(0, 12), btn: document.querySelector('#langBtn').textContent.trim(), anim: document.documentElement.classList.contains('lang-anim'), wash: !!document.querySelector('.lang-wash') }));
-    log('switch back to Chinese animates and settles cleanly', mid2.anim && mid2.wash && back.lang === 'zh-CN' && back.hero === '<em>科创</em>同行' && back.stmt.startsWith('南京邮电大学') && back.btn === 'EN' && !back.anim && !back.wash && Date.now() - t1 < 1500, JSON.stringify({ mid2, back }));
+    log('switch back to Chinese animates and settles cleanly', mid2.anim && mid2.wash && back.lang === 'zh-CN' && back.hero === '<em>U</em>nites <em>P</em>ioneering' && back.stmt.startsWith('南京邮电大学') && back.btn === 'EN' && !back.anim && !back.wash && Date.now() - t1 < 1500, JSON.stringify({ mid2, back }));
 
     // scroll stays while animating at pinned paper
     const pinTop = await p.evaluate(() => document.querySelector('#researchPin').getBoundingClientRect().top + scrollY);
@@ -87,7 +87,7 @@ const settle = async (p, timeout = 3000) => { await p.waitForFunction(() => !doc
     await p.click('#langBtn'); await sleep(130);
     await p.click('#langBtn'); await settle(p);
     const rapid = await p.evaluate(() => ({ lang: document.documentElement.lang, title: document.title, btn: document.querySelector('#langBtn').textContent.trim(), wash: !!document.querySelector('.lang-wash'), anim: document.documentElement.classList.contains('lang-anim'), hero: document.querySelector('.hero-title .line-in').textContent, hero2: document.querySelectorAll('.hero-title .line-in')[1].innerHTML }));
-    const backToStart = startLang === 'zh-CN' ? (rapid.lang === 'zh-CN' && rapid.title.startsWith('研究档案') && rapid.btn === 'EN' && rapid.hero === '新程共启' && rapid.hero2 === '<em>科创</em>同行') : (rapid.lang === 'en' && rapid.title.startsWith('Research Archive') && rapid.btn === '中文' && rapid.hero === 'Novel Journey');
+    const backToStart = startLang === 'zh-CN' ? (rapid.lang === 'zh-CN' && rapid.title.startsWith('研究档案') && rapid.btn === 'EN' && rapid.hero === 'Novel Journey' && rapid.hero2 === '<em>U</em>nites <em>P</em>ioneering') : (rapid.lang === 'en' && rapid.title.startsWith('Research Archive') && rapid.btn === '中文' && rapid.hero === 'Novel Journey');
     log('rapid double click cancels and ends cleanly in the starting language', backToStart && !rapid.wash && !rapid.anim, JSON.stringify({ startLang, rapid }));
 
     // modal open -> text decodes too (make sure we start from Chinese)

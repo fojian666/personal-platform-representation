@@ -1017,10 +1017,6 @@
       if (mc && m.modalCloseAria) mc.setAttribute('aria-label', m.modalCloseAria[l]);
     }
     syncDossierLang();
-    qsa('.hero-title').forEach(el => {
-      el.classList.toggle('hero-title-en', l === 'en');
-      el.classList.toggle('hero-title-zh', l !== 'en');
-    });
     if (langBtn) {
       langBtn.textContent = l === 'en' ? '中文' : 'EN';
       langBtn.setAttribute('aria-label', l === 'en' ? '中文 — 切换到中文' : 'EN — Switch to English');
