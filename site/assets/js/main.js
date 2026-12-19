@@ -93,21 +93,87 @@
     if (researchBar) researchBar.style.setProperty('--rprog', clamp(researchTrack.scrollLeft / maxScroll, 0, 1).toFixed(4));
   }
 
-  function centerPaper(i, smooth = true) {
+  function paperTarget(i) {
     const card = papers[i];
-    if (!card || !researchTrack) return;
-    const left = card.offsetLeft - (researchTrack.clientWidth - card.clientWidth) / 2;
+    if (!card || !researchTrack) return 0;
+    return Math.max(0, card.offsetLeft - (researchTrack.clientWidth - card.offsetWidth) / 2);
+  }
+
+  function centerPaper(i, smooth = true) {
+    if (!papers[i] || !researchTrack) return;
+    cancelGlide();
     const animate = smooth && motionOn && !html.classList.contains('reduced');
-    researchTrack.scrollTo({ left: Math.max(0, left), behavior: animate ? 'smooth' : 'auto' });
+    researchTrack.scrollTo({ left: paperTarget(i), behavior: animate ? 'smooth' : 'auto' });
+  }
+
+  /* Gentle rAF glide between cards, slower and softer than native smooth scrolling. */
+  let glideRaf = 0;
+  function cancelGlide(restoreSnap = true) {
+    if (glideRaf) { cancelAnimationFrame(glideRaf); glideRaf = 0; }
+    if (researchTrack && restoreSnap) researchTrack.style.scrollSnapType = '';
+  }
+  function easeInOutCubic(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function glideToPaper(idx, duration, done) {
+    if (!researchTrack || !papers[idx]) return;
+    const target = paperTarget(idx);
+    const from = researchTrack.scrollLeft;
+    const dist = target - from;
+    if (Math.abs(dist) < 1 || !motionOn || html.classList.contains('reduced') || !researchTrack.animate) {
+      cancelGlide();
+      researchTrack.scrollLeft = target;
+      setPaperCounter(idx);
+      updatePaperFocus();
+      if (done) done();
+      return;
+    }
+    cancelGlide(false);
+    researchTrack.style.scrollSnapType = 'none';
+    const t0 = performance.now();
+    const step = now => {
+      const t = clamp((now - t0) / duration, 0, 1);
+      researchTrack.scrollLeft = from + dist * easeInOutCubic(t);
+      if (t < 1) { glideRaf = requestAnimationFrame(step); }
+      else {
+        glideRaf = 0;
+        researchTrack.scrollLeft = target;
+        researchTrack.style.scrollSnapType = '';
+        setPaperCounter(idx);
+        updatePaperFocus();
+        if (done) done();
+      }
+    };
+    glideRaf = requestAnimationFrame(step);
+  }
+
+  /* Loop wrap (last -> first): a short fade, then jump, so the carousel never rewinds across five cards. */
+  function softWrapTo(idx, done) {
+    if (!researchTrack || !papers[idx]) return;
+    cancelGlide();
+    const jump = () => {
+      researchTrack.scrollLeft = paperTarget(idx);
+      setPaperCounter(idx);
+      updatePaperFocus();
+      if (researchTrack.animate) {
+        const a = researchTrack.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease' });
+        a.finished.then(() => done && done()).catch(() => done && done());
+      } else if (done) done();
+    };
+    if (researchTrack.animate && motionOn && !html.classList.contains('reduced')) {
+      const a = researchTrack.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease' });
+      a.finished.then(jump).catch(jump);
+    } else jump();
   }
 
   function goToPaper(i, opts = {}) {
     if (!totalPapers) return;
     const wrap = opts.wrap !== false;
-    const idx = wrap ? ((Math.round(i) % totalPapers) + totalPapers) % totalPapers : clamp(i, 0, totalPapers - 1);
-    setPaperCounter(idx);
-    centerPaper(idx, opts.smooth !== false);
-    resetAutoplay();
+    const raw = Math.round(i);
+    const idx = wrap ? ((raw % totalPapers) + totalPapers) % totalPapers : clamp(raw, 0, totalPapers - 1);
+    const wrapped = raw < 0 || raw >= totalPapers;
+    clearAutoplay();
+    autoUserHoldUntil = 0;
+    if (wrapped) softWrapTo(idx, () => resetAutoplay(3600));
+    else glideToPaper(idx, opts.duration || 760, () => resetAutoplay(3600));
   }
 
   function syncResearch() {
@@ -115,26 +181,30 @@
     updateCounterFromScrollLeft();
   }
 
-  /* Auto-advance: runs only while the carousel is on screen; pauses while the pointer
-     is moving over the track, while a dialog is open, or when motion is turned off. */
-  const AUTOPLAY_MS = 5600;
-  let autoTimer = null, autoInView = false, autoHover = false;
+  /* Auto-advance: a slow glide (3.2 s) followed by a short hold, wrapping from the last paper
+     back to the first with a soft fade. It runs only while the carousel is on screen and stops
+     for dialogs, reduced motion, hidden tabs, or right after a manual interaction. */
+  const AUTOPLAY_HOLD = 1500, AUTOPLAY_GLIDE = 3200;
+  let autoTimer = null, autoInView = false, autoUserHoldUntil = 0;
   function clearAutoplay() {
     if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
   }
-  function scheduleAutoplay(delay = AUTOPLAY_MS) {
+  function scheduleAutoplay(delay = AUTOPLAY_HOLD) {
     clearAutoplay();
-    if (!autoInView || autoHover || !motionOn || modalOpen || totalPapers < 2 || html.classList.contains('reduced')) return;
-    autoTimer = setTimeout(() => {
-      autoTimer = null;
-      if (!autoInView || autoHover || !motionOn || modalOpen) return;
-      const next = (Math.max(0, currentPaper) + 1) % totalPapers;
-      setPaperCounter(next);
-      centerPaper(next, true);
-      scheduleAutoplay();
-    }, delay);
+    if (!autoInView || !motionOn || modalOpen || totalPapers < 2 || html.classList.contains('reduced')) return;
+    const wait = Math.max(delay, autoUserHoldUntil - Date.now());
+    if (wait <= 0) return;
+    autoTimer = setTimeout(autoplayAdvance, wait);
   }
-  function resetAutoplay(delay = AUTOPLAY_MS) { scheduleAutoplay(delay); }
+  function autoplayAdvance() {
+    autoTimer = null;
+    if (!autoInView || !motionOn || modalOpen || totalPapers < 2 || html.classList.contains('reduced')) return;
+    if (Date.now() < autoUserHoldUntil) { scheduleAutoplay(autoUserHoldUntil - Date.now()); return; }
+    const next = (Math.max(0, currentPaper) + 1) % totalPapers;
+    if (next === 0) softWrapTo(0, () => scheduleAutoplay());
+    else glideToPaper(next, AUTOPLAY_GLIDE, () => scheduleAutoplay());
+  }
+  function resetAutoplay(delay = AUTOPLAY_HOLD) { scheduleAutoplay(delay); }
 
   const researchSection = qs('#research');
   if (researchSection && researchTrack) {
@@ -142,29 +212,26 @@
       const autoIO = new IntersectionObserver(entries => {
         entries.forEach(en => {
           autoInView = en.isIntersecting;
-          if (autoInView) scheduleAutoplay(); else clearAutoplay();
+          if (autoInView) scheduleAutoplay(900); else clearAutoplay();
         });
-      }, { threshold: 0.22 });
+      }, { threshold: 0.18 });
       autoIO.observe(researchSection);
     }
-    // Pause only when the mouse is actually moved over the track (not on passive scroll-under),
-    // so auto-advance keeps running for readers whose cursor merely rests on the page.
-    researchTrack.addEventListener('pointermove', e => {
-      if (e.pointerType !== 'mouse' || autoHover) return;
-      autoHover = true;
+    // No hover pause: readers asked for a carousel that visibly drifts on its own.
+    // Only real interaction (press / swipe / horizontal wheel / keys) holds it briefly.
+    const holdForInteraction = () => {
+      autoUserHoldUntil = Date.now() + 6000;
+      cancelGlide();
       clearAutoplay();
-    });
-    researchTrack.addEventListener('pointerleave', e => {
-      if (e.pointerType && e.pointerType !== 'mouse') return;
-      autoHover = false;
-      scheduleAutoplay();
-    });
-    // touch swipe: pause while the finger is down, resume after it lifts
-    researchTrack.addEventListener('pointerdown', e => {
-      if (e.pointerType && e.pointerType !== 'mouse') { autoHover = true; clearAutoplay(); }
-    });
-    document.addEventListener('pointerup', e => {
-      if (e.pointerType && e.pointerType !== 'mouse' && autoHover) { autoHover = false; scheduleAutoplay(); }
+    };
+    researchTrack.addEventListener('pointerdown', holdForInteraction);
+    researchTrack.addEventListener('touchstart', holdForInteraction, { passive: true });
+    researchTrack.addEventListener('wheel', e => {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 0) holdForInteraction();
+    }, { passive: true });
+    researchTrack.addEventListener('keydown', () => { autoUserHoldUntil = Date.now() + 6000; });
+    document.addEventListener('pointerup', () => {
+      if (autoInView && autoUserHoldUntil > Date.now()) scheduleAutoplay(autoUserHoldUntil - Date.now());
     });
   }
   document.addEventListener('visibilitychange', () => {
