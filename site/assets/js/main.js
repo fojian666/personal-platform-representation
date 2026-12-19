@@ -51,44 +51,8 @@
   });
 
   /* ------------------------------------------------------------
-     1. Pinned horizontal research pan: measurement
+     1. Research carousel: horizontal snap + auto-advance
      ------------------------------------------------------------ */
-  let pinTop = 0, pinDist = 0, pinActive = false;
-  let panStops = [0];
-
-  function computePin() {
-    if (!motionOn || window.innerWidth < 980) {
-      researchPin.style.removeProperty('--pin-dist');
-      researchPin.style.height = '';
-      researchTrack.style.removeProperty('--tx');
-      pinDist = 0;
-      pinActive = false;
-      panStops = [0];
-      body.classList.remove('pin-active');
-      updateCounterFromScrollLeft();
-      return;
-    }
-    // Measure directly: temporarily zeroing --pin-dist used to collapse this section
-    // to one viewport and let the browser clamp the scroll position (looked like a jump
-    // to the bottom of the page whenever the language was switched mid-page).
-    const dist = Math.max(0, researchTrack.scrollWidth - window.innerWidth);
-    pinDist = dist;
-    researchPin.style.setProperty('--pin-dist', dist + 'px');
-    pinTop = researchPin.getBoundingClientRect().top + window.scrollY;
-    pinActive = dist > 0;
-    // travel stops: centre each paper in the viewport, then the end plate
-    const vw = window.innerWidth;
-    panStops = papers.map(c => clamp(c.offsetLeft + c.offsetWidth / 2 - vw / 2, 0, dist));
-    for (let i = 1; i < panStops.length; i++) panStops[i] = Math.max(panStops[i], panStops[i - 1]);
-    panStops.push(dist);
-    if (!pinActive) researchPin.style.removeProperty('--pin-dist');
-    // keep the horizontal pan in sync after any re-measure (fonts, images, resize)
-    if (typeof scrollFrame === 'function' && motionOn) {
-      ticking = false;
-      requestAnimationFrame(scrollFrame);
-    }
-  }
-
   let currentPaper = -1;
   function setPaperCounter(i) {
     i = clamp(i, 0, totalPapers - 1);
@@ -102,22 +66,6 @@
   }
   setPaperCounter(0);
 
-  function updateCounterFromScrollLeft() {
-    if (pinActive) return;
-    const cards = papers;
-    if (!cards.length) return;
-    const rect = researchTrack.getBoundingClientRect();
-    const center = window.innerWidth / 2;
-    let best = 0, bestD = Infinity;
-    cards.forEach((c, i) => {
-      const r = c.getBoundingClientRect();
-      const d = Math.abs(r.left + r.width / 2 - center);
-      if (d < bestD) { bestD = d; best = i; }
-    });
-    setPaperCounter(best);
-    updatePaperFocus();
-  }
-
   function updatePaperFocus() {
     if (!motionOn) return;
     const vw = window.innerWidth, cx = vw / 2;
@@ -130,20 +78,98 @@
     });
   }
 
-  function goToPaper(i) {
-    i = clamp(i, 0, totalPapers - 1);
-    if (pinActive) {
-      const stopCount = Math.max(1, panStops.length - 1);
-      const targetY = pinTop + (pinDist * clamp(i, 0, stopCount)) / stopCount;
-      window.scrollTo({ top: targetY, behavior: 'smooth' });
-    } else {
-      const card = papers[i];
-      if (card) {
-        const left = card.offsetLeft - (researchTrack.clientWidth - card.clientWidth) / 2;
-        researchTrack.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
-      }
-    }
+  function updateCounterFromScrollLeft() {
+    if (!researchTrack || !papers.length) return;
+    const center = window.innerWidth / 2;
+    let best = 0, bestD = Infinity;
+    papers.forEach((c, i) => {
+      const r = c.getBoundingClientRect();
+      const d = Math.abs(r.left + r.width / 2 - center);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    setPaperCounter(best);
+    updatePaperFocus();
+    const maxScroll = Math.max(1, researchTrack.scrollWidth - researchTrack.clientWidth);
+    if (researchBar) researchBar.style.setProperty('--rprog', clamp(researchTrack.scrollLeft / maxScroll, 0, 1).toFixed(4));
   }
+
+  function centerPaper(i, smooth = true) {
+    const card = papers[i];
+    if (!card || !researchTrack) return;
+    const left = card.offsetLeft - (researchTrack.clientWidth - card.clientWidth) / 2;
+    const animate = smooth && motionOn && !html.classList.contains('reduced');
+    researchTrack.scrollTo({ left: Math.max(0, left), behavior: animate ? 'smooth' : 'auto' });
+  }
+
+  function goToPaper(i, opts = {}) {
+    if (!totalPapers) return;
+    const wrap = opts.wrap !== false;
+    const idx = wrap ? ((Math.round(i) % totalPapers) + totalPapers) % totalPapers : clamp(i, 0, totalPapers - 1);
+    setPaperCounter(idx);
+    centerPaper(idx, opts.smooth !== false);
+    resetAutoplay();
+  }
+
+  function syncResearch() {
+    if (!researchTrack || !papers.length) return;
+    updateCounterFromScrollLeft();
+  }
+
+  /* Auto-advance: runs only while the carousel is on screen; pauses while the pointer
+     is moving over the track, while a dialog is open, or when motion is turned off. */
+  const AUTOPLAY_MS = 5600;
+  let autoTimer = null, autoInView = false, autoHover = false;
+  function clearAutoplay() {
+    if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+  }
+  function scheduleAutoplay(delay = AUTOPLAY_MS) {
+    clearAutoplay();
+    if (!autoInView || autoHover || !motionOn || modalOpen || totalPapers < 2 || html.classList.contains('reduced')) return;
+    autoTimer = setTimeout(() => {
+      autoTimer = null;
+      if (!autoInView || autoHover || !motionOn || modalOpen) return;
+      const next = (Math.max(0, currentPaper) + 1) % totalPapers;
+      setPaperCounter(next);
+      centerPaper(next, true);
+      scheduleAutoplay();
+    }, delay);
+  }
+  function resetAutoplay(delay = AUTOPLAY_MS) { scheduleAutoplay(delay); }
+
+  const researchSection = qs('#research');
+  if (researchSection && researchTrack) {
+    if ('IntersectionObserver' in window) {
+      const autoIO = new IntersectionObserver(entries => {
+        entries.forEach(en => {
+          autoInView = en.isIntersecting;
+          if (autoInView) scheduleAutoplay(); else clearAutoplay();
+        });
+      }, { threshold: 0.22 });
+      autoIO.observe(researchSection);
+    }
+    // Pause only when the mouse is actually moved over the track (not on passive scroll-under),
+    // so auto-advance keeps running for readers whose cursor merely rests on the page.
+    researchTrack.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse' || autoHover) return;
+      autoHover = true;
+      clearAutoplay();
+    });
+    researchTrack.addEventListener('pointerleave', e => {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      autoHover = false;
+      scheduleAutoplay();
+    });
+    // touch swipe: pause while the finger is down, resume after it lifts
+    researchTrack.addEventListener('pointerdown', e => {
+      if (e.pointerType && e.pointerType !== 'mouse') { autoHover = true; clearAutoplay(); }
+    });
+    document.addEventListener('pointerup', e => {
+      if (e.pointerType && e.pointerType !== 'mouse' && autoHover) { autoHover = false; scheduleAutoplay(); }
+    });
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearAutoplay(); else scheduleAutoplay();
+  });
 
   /* ------------------------------------------------------------
      2. Paper dialog data
@@ -154,7 +180,7 @@
       kicker: "空间模拟 / GIS",
       title: "ParcelBridge-CA",
       subtitle: "融合规划审批文本与元胞自动机的城市扩展模拟研究",
-      status: "投稿包完成 / 拟投 Applied Geography",
+      status: "投稿包完成",
       img: "assets/img/p1-parcelbridge.webp",
       alt: "ParcelBridge-CA 框架总览图",
       caption: "Figure: ParcelBridge-CA architecture, English submission pack.",
@@ -178,7 +204,7 @@
       kicker: "3D 视觉 / 空间推理",
       title: "Verso",
       subtitle: "单图遮挡感知物体落位的嵌套可行距离场",
-      status: "工作论文 / CVPR 风格初稿（10 页）",
+      status: "工作论文 / 初稿（10 页）",
       img: "assets/img/p2-verso.webp",
       alt: "Verso 单图遮挡感知落位与一步微移示意",
       caption: "Figure: occlusion-aware placement and one-step correction on real tabletop data.",
@@ -202,7 +228,7 @@
       kicker: "机器人 / 桌面重排",
       title: "AnisoShift",
       subtitle: "利用观测射线不对称性的单视角桌面推挤落位规划",
-      status: "在投 / ICME 2027",
+      status: "在投 / 审稿中",
       img: "assets/img/p3-anisoshift.webp",
       alt: "AnisoShift 观测射线不对称与局部推挤规划示意",
       caption: "Figure: hidden-back clashes and safe make-room pushes on NOCS and HOPE scenes.",
@@ -226,7 +252,7 @@
       kicker: "扩散模型 / 概念擦除",
       title: "CentraGate",
       subtitle: "突破扩散模型连续概念擦除三难困境的均值中心化双尺度门控投影",
-      status: "稿件 / 目标 ICCV 2027",
+      status: "稿件 / 修改中",
       img: "assets/img/p4-centragate.webp",
       alt: "CentraGate 与基线在未见提示保真、组合保留、改写擦除上的定性对比",
       caption: "Figure: real SD 1.5 and SDXL generations under T = 100 and T = 1000 erasure banks.",
@@ -250,7 +276,7 @@
       kicker: "NLP / 讽刺识别",
       title: "UNMUTE",
       subtitle: "超越阈值：用稀疏 MLP 掩码让大语言模型中的反讽重新发声",
-      status: "ACL 投稿稿 / 合作完成",
+      status: "投稿稿 / 合作完成",
       img: "assets/img/p5-unmute.webp",
       alt: "UNMUTE 稀疏 MLP 掩码与读出分数重排机制示意",
       caption: "Figure: Beyond the Threshold, UNMUTE sparse MLP mask overview.",
@@ -274,7 +300,7 @@
       kicker: "NLP / 情感评测",
       title: "Relief",
       subtitle: "How You Ask Changes What You Measure: 大模型释然判断中的读出依赖",
-      status: "工作论文 / 初稿完成（未投）",
+      status: "工作论文 / 初稿完成",
       img: "assets/img/p6-readout.webp",
       alt: "四阶段行为协议诊断总览：VCB-150 最小对、M1/M2 读出、结构化事实检查与外部验证",
       caption: "Figure: four-stage behavioral protocol diagnostic — VCB-150 minimal pairs, M1/M2 readouts, structured elicitation, and external validation (draft).",
@@ -301,7 +327,7 @@
       kicker: "Spatial Simulation / GIS",
       title: "ParcelBridge-CA",
       subtitle: "Fusing planning-permit text with cellular automata for urban expansion simulation",
-      status: "Submission package ready / targeting Applied Geography",
+      status: "Submission package ready",
       img: "assets/img/p1-parcelbridge.webp",
       alt: "ParcelBridge-CA framework overview",
       caption: "Figure: ParcelBridge-CA architecture, English submission pack.",
@@ -325,7 +351,7 @@
       kicker: "3D Vision / Spatial Reasoning",
       title: "Verso",
       subtitle: "Nested feasible distance fields for occlusion-aware object placement from a single image",
-      status: "Working paper / CVPR-style draft (10 pages)",
+      status: "Working paper / draft (10 pages)",
       img: "assets/img/p2-verso.webp",
       alt: "Verso occlusion-aware placement and one-step correction",
       caption: "Figure: occlusion-aware placement and one-step correction on real tabletop data.",
@@ -349,7 +375,7 @@
       kicker: "Robotics / Tabletop Rearrangement",
       title: "AnisoShift",
       subtitle: "Exploiting viewing-ray asymmetry for single-view tabletop push-to-place planning",
-      status: "Submitted / ICME 2027",
+      status: "Submitted / under review",
       img: "assets/img/p3-anisoshift.webp",
       alt: "AnisoShift viewing-ray asymmetry and local push planning",
       caption: "Figure: hidden-back clashes and safe make-room pushes on NOCS and HOPE scenes.",
@@ -373,7 +399,7 @@
       kicker: "Diffusion Models / Concept Erasure",
       title: "CentraGate",
       subtitle: "Breaking the continual erasure trilemma beyond the linear-span wall via mean-centered dual-scale gated projection",
-      status: "Manuscript / targeting ICCV 2027",
+      status: "Manuscript / in revision",
       img: "assets/img/p4-centragate.webp",
       alt: "CentraGate qualitative comparison with baselines on unseen-prompt fidelity, composition retention, and paraphrase erasure",
       caption: "Figure: real SD 1.5 and SDXL generations under T = 100 and T = 1000 erasure banks.",
@@ -397,7 +423,7 @@
       kicker: "NLP / Sarcasm Detection",
       title: "UNMUTE",
       subtitle: "Beyond the Threshold: Unmuting Sarcasm in LLMs with Sparse MLP Masks",
-      status: "ACL submission / with a collaborator",
+      status: "Submission draft / with a collaborator",
       img: "assets/img/p5-unmute.webp",
       alt: "UNMUTE sparse MLP mask and readout score offset mechanism",
       caption: "Figure: Beyond the Threshold, UNMUTE sparse MLP mask overview.",
@@ -421,7 +447,7 @@
       kicker: "NLP / Emotion Evaluation",
       title: "Relief",
       subtitle: "How You Ask Changes What You Measure: Readout Dependence in LLM Relief Judgments",
-      status: "Working paper / draft complete (not submitted)",
+      status: "Working paper / draft complete",
       img: "assets/img/p6-readout.webp",
       alt: "Four-stage behavioral protocol diagnostic: VCB-150 minimal pairs, M1/M2 readouts, structured fact checks, and external validation",
       caption: "Figure: four-stage behavioral protocol diagnostic — VCB-150 minimal pairs, M1/M2 readouts, structured elicitation, and external validation (draft).",
@@ -513,6 +539,7 @@
     modal.setAttribute('aria-hidden', 'false');
     body.classList.add('modal-open');
     modalOpen = true;
+    clearAutoplay();
     setTimeout(() => { const btn = qs('.modal-close'); if (btn) btn.focus({ preventScroll: true }); }, 60);
   }
 
@@ -524,6 +551,7 @@
     modalOpen = false;
     currentPaperId = null;
     if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus({ preventScroll: true });
+    resetAutoplay();
   }
 
   papers.forEach(paper => {
@@ -696,11 +724,8 @@
 
   function applyLanguage(next, opts) {
     const isInitial = !!(opts && opts.initial);
-    // Remember where the reader is. Inside the pinned paper pan we keep the relative
-    // progress (same paper on screen); elsewhere we keep the absolute scroll offset.
+    // Remember where the reader is vertically; the carousel keeps its own current card.
     const prevY = window.scrollY;
-    const inPin = !isInitial && pinActive && pinDist > 0 && prevY > pinTop - 12 && prevY < pinTop + pinDist + 12;
-    const pinProgress = inPin ? clamp((prevY - pinTop) / pinDist, 0, 1) : 0;
     if (langDecode) finishLangDecode();
     const animate = !isInitial && motionOn;
     let oldText = null;
@@ -779,9 +804,8 @@
       modalScroll.scrollTop = sc;
     }
     document.documentElement.classList.add('i18n-ready');
-    computePin();
     if (!isInitial) {
-      const targetY = inPin && pinActive && pinDist > 0 ? pinTop + pinProgress * pinDist : prevY;
+      const targetY = prevY;
       jumpToY(targetY);
       if (motionOn) {
         ticking = false;
@@ -793,6 +817,7 @@
         updatePaperFocus();
         updateCounterFromScrollLeft && updateCounterFromScrollLeft();
       }
+      requestAnimationFrame(() => { if (currentPaper >= 0) centerPaper(currentPaper, false); });
       if (animate && oldText) startLangDecode(oldText);
     }
   }
@@ -821,7 +846,7 @@
   revealEls.forEach(el => revealIO.observe(el));
 
   // stagger delays for grouped items
-  ['.sys-grid', '.idea-grid', '.method-list', '.num-grid'].forEach(sel => {
+  ['.sys-grid', '.idea-grid', '.method-list', '.now-grid'].forEach(sel => {
     const groups = qsa(sel);
     groups.forEach(g => qsa('.reveal', g).forEach((el, i) => el.style.setProperty('--d', (i % 4) * 90 + 'ms')));
   });
@@ -1175,24 +1200,6 @@
 
     updatePaperFocus();
 
-    // pinned horizontal research
-    if (pinActive && pinDist > 0) {
-      body.classList.toggle('pin-active', y > pinTop - 12 && y < pinTop + pinDist + 12);
-      const local = clamp((y - pinTop) / pinDist, 0, 1);
-      const stopCount = Math.max(1, panStops.length - 1);
-      const scaled = local * stopCount;
-      const i0 = Math.min(stopCount - 1, Math.floor(scaled));
-      const frac = scaled - i0;
-      const travel = lerp(panStops[i0], panStops[i0 + 1], frac);
-      researchTrack.style.setProperty('--tx', (-travel).toFixed(2) + 'px');
-      researchBar && researchBar.style.setProperty('--rprog', local.toFixed(4));
-      const idx = Math.min(totalPapers - 1, Math.round(scaled));
-      setPaperCounter(idx);
-    } else {
-      body.classList.remove('pin-active');
-      updateCounterFromScrollLeft();
-    }
-
     // methods progress rail + dark nav state
     if (methodSection) {
       const r = methodSection.getBoundingClientRect();
@@ -1226,7 +1233,8 @@
   function onResize() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      computePin();
+      syncResearch();
+      if (currentPaper >= 0) centerPaper(currentPaper, false);
       Field.resize();
       if (motionOn) onScroll();
     }, 160);
@@ -1236,12 +1244,13 @@
      10. Controls: prev / next, keyboard on track
      ------------------------------------------------------------ */
   const btnPrev = qs('#paperPrev'), btnNext = qs('#paperNext');
-  if (btnPrev) btnPrev.addEventListener('click', () => goToPaper(Math.max(0, currentPaper - 1)));
-  if (btnNext) btnNext.addEventListener('click', () => goToPaper(Math.min(totalPapers - 1, currentPaper + 1)));
+  if (btnPrev) btnPrev.addEventListener('click', () => goToPaper(currentPaper - 1));
+  if (btnNext) btnNext.addEventListener('click', () => goToPaper(currentPaper + 1));
   if (researchTrack) {
+    let scrollRaf = 0;
     researchTrack.addEventListener('scroll', () => {
-      if (pinActive) return;
-      requestAnimationFrame(updateCounterFromScrollLeft);
+      if (scrollRaf) return;
+      scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; updateCounterFromScrollLeft(); });
     }, { passive: true });
     researchTrack.addEventListener('keydown', e => {
       if (e.key === 'ArrowRight') { e.preventDefault(); goToPaper(currentPaper + 1); }
@@ -1300,23 +1309,23 @@
         const d = parseInt(el.dataset.decimals || '0', 10);
         el.textContent = formatCount(parseFloat(el.dataset.count), d, el.dataset.prefix || '', el.dataset.suffix || '');
       });
-      researchPin.style.removeProperty('--pin-dist');
-      researchPin.style.height = '';
-      researchTrack.style.removeProperty('--tx');
+      clearAutoplay();
       if (methodRailFill) methodRailFill.style.setProperty('--mprog', '1');
       progressBar.style.setProperty('--progress', '0');
       html.classList.remove('has-cursor');
       if (loader) loader.style.display = 'none';
       body.classList.remove('loading');
       body.classList.add('ready');
-      body.classList.remove('on-dark', 'pin-active');
+      body.classList.remove('on-dark');
       if (nav) nav.classList.remove('on-dark');
       if (cursor) cursor.classList.remove('on-dark');
       papers.forEach(p => p.style.removeProperty('--off'));
       Field.drawOnce && Field.drawOnce();
     } else {
       html.classList.add('has-cursor');
-      computePin();
+      syncResearch();
+      if (currentPaper >= 0) centerPaper(currentPaper, false);
+      scheduleAutoplay();
       ticking = false;
       requestAnimationFrame(scrollFrame);
     }
@@ -1348,7 +1357,7 @@
     qsa('.paper-fig img, .sys-media img').forEach(img => {
       const mark = () => img.classList.add('loaded');
       if (img.complete && img.naturalWidth) mark(); else img.addEventListener('load', mark, { once: true });
-      if (!img.complete) img.addEventListener('load', () => { computePin(); }, { once: true });
+      if (!img.complete) img.addEventListener('load', () => { syncResearch(); }, { once: true });
     });
   }
 
@@ -1398,13 +1407,13 @@
     applyMotionState(true);
     if (revealIO) revealEls.forEach(el => { if (!el.classList.contains('in')) revealIO.observe(el); });
     Field.init();
-    computePin();
+    syncResearch();
     startScrollLoop();
     runLoader();
     updateCursorLoop();
     // re-measure after fonts/images settle
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { computePin(); if (motionOn) onScroll(); });
-    window.addEventListener('load', () => { computePin(); if (motionOn) onScroll(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { syncResearch(); if (motionOn) onScroll(); });
+    window.addEventListener('load', () => { syncResearch(); if (motionOn) onScroll(); });
   }
 
   let cursorLoopActive = false;

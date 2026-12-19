@@ -105,8 +105,8 @@ const settleLang = async p => { await p.waitForFunction(() => !document.document
     const c0 = await p.textContent('#paperCounter');
     await p.click('#paperNext'); await sleep(900);
     const c1 = await p.textContent('#paperCounter');
-    const tx = await p.evaluate(() => document.querySelector('#researchTrack').style.getPropertyValue('--tx'));
-    log('EN pinned pan & next button still work', c0.trim() === '01 / 06' && c1.trim() === '02 / 06' && tx && tx !== '0px', JSON.stringify({ c0, c1, tx }));
+    const car = await p.evaluate(() => ({ left: Math.round(document.querySelector('#researchTrack').scrollLeft), cur: document.querySelector('.paper.is-current')?.dataset.paper }));
+    log('EN carousel next button still works', c0.trim() === '01 / 06' && c1.trim() === '02 / 06' && car.left > 0 && car.cur === 'p2', JSON.stringify({ c0, c1, car }));
     log('desktop console errors = 0', errs.length === 0, errs.join(' | '));
 
     // reload keeps English
