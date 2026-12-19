@@ -429,6 +429,18 @@ html.js .scope-col li:nth-child(1){--i:0}html.js .scope-col li:nth-child(2){--i:
 .contact-links a span{display:inline-block;transition:transform .4s var(--ease)}
 .contact-links a:hover{border-color:var(--accent);color:var(--accent)}
 .contact-links a:hover span{transform:translate(3px,-3px)}
+.contact-link + .contact-link{border-top:0}
+.contact-link-stack{display:flex;flex-direction:column;gap:2px;min-width:0}
+.contact-link-host{font-size:10.5px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.contact-link-handle{font-size:clamp(.95rem,1.26vw,1.22rem);letter-spacing:0;line-height:1.3;overflow-wrap:anywhere}
+.contact-mail-head{margin-top:30px !important}
+.contact-mails{list-style:none;margin:0;padding:0}
+.contact-mails li{border-top:1px solid var(--rule)}
+.contact-mails li:last-child{border-bottom:1px solid var(--rule)}
+.contact-mails a{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;font-family:var(--font-mono);font-size:12.5px;letter-spacing:.02em;color:var(--ink);transition:color .3s,padding-left .45s var(--ease)}
+.contact-mails a::after{content:"↗";font-size:11px;color:var(--muted);transition:transform .4s var(--ease),color .3s}
+.contact-mails a:hover{color:var(--accent);padding-left:6px}
+.contact-mails a:hover::after{transform:translate(3px,-3px);color:var(--accent)}
 
 .footer{margin-top:clamp(56px,9vh,120px);overflow:hidden}
 .footer-base{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-top:18px;padding-bottom:26px;border-top:1px solid var(--rule);font-size:11px;letter-spacing:.13em;color:var(--muted)}
@@ -878,6 +890,9 @@ html[data-cyber="b"] .news li::before{border-color:var(--cyber-cyan);background:
 html[data-cyber="b"] .info-row .mono::before{border-color:var(--cyber-cyan-ink)}
 html[data-cyber="b"] .contact-link:hover{color:var(--cyber-cyan-ink);text-shadow:2px 0 rgba(255,46,136,.45)}
 html[data-cyber="b"] .contact-links a:hover{border-color:var(--cyber-cyan);color:var(--cyber-cyan-ink)}
+html[data-cyber="b"] .contact-mails li{border-color:rgba(0,146,170,.22)}
+html[data-cyber="b"] .contact-mails a:hover{color:var(--cyber-cyan-ink);text-shadow:2px 0 rgba(255,46,136,.45)}
+html[data-cyber="b"] .contact-mails a:hover::after{color:var(--cyber-cyan)}
 html[data-cyber="b"] .footer::before{background-image:repeating-linear-gradient(90deg,rgba(0,183,214,.4) 0 1px,transparent 1px 26px)}
 html[data-cyber="b"] .footer-base a:hover{color:var(--cyber-cyan-ink)}
 html[data-cyber="b"] .marquee{border-top-color:var(--cyber-cyan);border-bottom-color:var(--cyber-magenta);box-shadow:0 0 26px rgba(0,229,255,.16)}
