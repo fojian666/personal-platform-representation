@@ -394,6 +394,13 @@ html.js .sys-media img.loaded{opacity:1}
 .about-grid{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,.72fr);gap:clamp(40px,6vw,110px);align-items:start}
 .about-bio{font-size:clamp(1.08rem,1.42vw,1.34rem);line-height:1.95;color:var(--ink-2);max-width:33em;margin:0 0 22px}
 .about-info{margin-top:clamp(32px,5vh,54px);border-top:1px solid var(--rule)}
+/* affiliation plate: official NJUPT + School of AI emblems, recoloured to the school blue */
+.affil-plate{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:22px 0 24px;border-bottom:1px solid var(--rule)}
+.affil-logos{display:flex;align-items:center;gap:clamp(14px,1.6vw,22px);min-width:0}
+.affil-logos img{display:block;height:34px;width:auto}
+.affil-logos img.affil-ai{height:38px}
+.affil-rule{flex:0 0 auto;width:1px;height:28px;background:var(--rule)}
+.affil-cap{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
 .info-row{display:grid;grid-template-columns:130px minmax(0,1fr);gap:16px;padding:16px 0;border-bottom:1px solid var(--rule);align-items:baseline}
 .info-row .mono{font-size:11px;letter-spacing:.15em;color:var(--muted)}
 .info-row p{font-size:14.5px;line-height:1.65;color:var(--ink-2)}
@@ -535,6 +542,11 @@ html.js .scope-col li:nth-child(1){--i:0}html.js .scope-col li:nth-child(2){--i:
   .scope{grid-template-columns:1fr;gap:30px}
   .info-row{grid-template-columns:1fr;gap:4px}
   .about{padding-top:84px}
+  .affil-plate{flex-direction:column;align-items:flex-start;gap:12px;padding:18px 0 20px}
+  .affil-logos{gap:12px}
+  .affil-logos img{height:28px}
+  .affil-logos img.affil-ai{height:32px}
+  .affil-rule{height:24px}
   .footer-base{font-size:10px;letter-spacing:.1em}
   .m-cols{grid-template-columns:1fr;gap:22px}
   .m-metrics{grid-template-columns:1fr 1fr}
