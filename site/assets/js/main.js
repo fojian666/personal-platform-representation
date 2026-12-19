@@ -640,6 +640,62 @@
     });
   });
   qsa('[data-close]', modal).forEach(el => el.addEventListener('click', closePaper));
+
+  /* ------------------------------------------------------------
+     3.4 Hero dossier: six archive drawers
+     Hover / focus a row to pull that paper's figure plate; click to jump to the paper.
+     ------------------------------------------------------------ */
+  const dossierRows = qsa('.dossier-row');
+  const dossierPeek = qs('#dossierPeek');
+  const dossierPeekImg = qs('#dossierPeekImg');
+  const dossierPeekCap = qs('#dossierPeekCap');
+  const dossierPeekField = qs('#dossierPeekField');
+  const DOSSIER_FIGS = {
+    p1: 'FIG. 01 · FRAMEWORK', p2: 'FIG. 02 · PLACEMENT', p3: 'FIG. 03 · PUSH PLANNING',
+    p4: 'FIG. 04 · ERASURE', p5: 'FIG. 05 · READOUT', p6: 'FIG. 06 · PROTOCOL'
+  };
+  let dossierSwapTimer = 0;
+  let dossierActive = 'p1';
+  function showDossierPlate(id) {
+    if (!dossierPeek || !dossierPeekImg) return;
+    const p = getPaperData()[id];
+    if (!p) return;
+    dossierActive = id;
+    dossierRows.forEach(r => r.classList.toggle('is-active', r.dataset.paper === id));
+    if (dossierPeekImg.getAttribute('src') === p.img) {
+      if (dossierPeekCap) dossierPeekCap.textContent = DOSSIER_FIGS[id] || '';
+      if (dossierPeekField) dossierPeekField.textContent = p.kicker || '';
+      return;
+    }
+    dossierPeek.classList.add('is-swapping');
+    clearTimeout(dossierSwapTimer);
+    dossierSwapTimer = setTimeout(() => {
+      const dims = PAPER_IMG_DIMS[id] || [1500, 700];
+      dossierPeekImg.setAttribute('src', p.img);
+      dossierPeekImg.setAttribute('width', dims[0]);
+      dossierPeekImg.setAttribute('height', dims[1]);
+      if (dossierPeekCap) dossierPeekCap.textContent = DOSSIER_FIGS[id] || '';
+      if (dossierPeekField) dossierPeekField.textContent = p.kicker || '';
+      requestAnimationFrame(() => dossierPeek.classList.remove('is-swapping'));
+    }, 170);
+  }
+  function jumpToPaper(id) {
+    const idx = papers.findIndex(p => p.dataset.paper === id);
+    if (idx < 0 || !researchPin) return;
+    const y = Math.max(0, researchPin.getBoundingClientRect().top + window.scrollY - 24);
+    const smooth = motionOn && !html.classList.contains('reduced');
+    clearAutoplay();
+    autoUserHoldUntil = 0;
+    window.scrollTo({ top: y, behavior: smooth ? 'smooth' : 'auto' });
+    if (smooth) setTimeout(() => goToPaper(idx, { wrap: false, duration: 900 }), 620);
+    else goToPaper(idx, { wrap: false });
+  }
+  dossierRows.forEach(row => {
+    const id = row.dataset.paper;
+    row.addEventListener('pointerenter', () => showDossierPlate(id));
+    row.addEventListener('focus', () => showDossierPlate(id));
+    row.addEventListener('click', () => jumpToPaper(id));
+  });
   document.addEventListener('keydown', e => {
     if (!modalOpen) return;
     if (e.key === 'Escape') { closePaper(); return; }
@@ -856,6 +912,10 @@
       setMeta('meta[property="og:description"]', m.ogDescription[l]);
       const mc = qs('.modal-close');
       if (mc && m.modalCloseAria) mc.setAttribute('aria-label', m.modalCloseAria[l]);
+    }
+    if (dossierPeekField) {
+      const dp = getPaperData()[dossierActive];
+      if (dp) dossierPeekField.textContent = dp.kicker || '';
     }
     qsa('.hero-title').forEach(el => {
       el.classList.toggle('hero-title-en', l === 'en');
