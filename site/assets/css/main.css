@@ -13,6 +13,8 @@
    Latin is intentionally left to EB Garamond / JetBrains Mono / PingFang in the stacks below. */
 @font-face{font-family:"LXGW WenKai";src:url("../fonts/lxgw-wenkai-regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"LXGW WenKai";src:url("../fonts/lxgw-wenkai-medium.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
+/* Display face: Smiley Sans / 得意黑 (SIL OFL 1.1) Oblique - only the Chinese hero title (subset: a few glyphs). */
+@font-face{font-family:"Smiley Sans";src:url("../fonts/smiley-sans-oblique.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 
 :root{
   --paper:#F1EEE5;
@@ -77,7 +79,6 @@ section[id],#contact,.numbers{scroll-margin-top:calc(var(--nav-h) + 20px)}
 
 .mono{font-family:var(--font-mono);font-weight:400}
 /* Chinese display headings use the Medium cut of WenKai; English keeps EB Garamond 400 */
-html[lang="zh-CN"] .hero-title,
 html[lang="zh-CN"] .sys-title,
 html[lang="zh-CN"] .idea h3,
 html[lang="zh-CN"] .method h3,
@@ -224,10 +225,10 @@ body.ready .hero-title .line:nth-child(3) .line-in{transition-delay:.27s}
 .hero-title-en .line:nth-child(2){padding-left:.34em}
 .hero-title-en .line:nth-child(3){padding-left:.14em}
 .hero-title .line:nth-child(2){padding-left:.28em}
-/* Chinese page: two four-character lines in WenKai Medium, accent words in magenta */
-.hero-title-zh{font-style:normal;font-weight:500;font-size:clamp(3rem,10.2vw,9.6rem);line-height:1.08;letter-spacing:.045em}
-.hero-title-zh .line{padding:.02em .08em .2em .10em;margin:-.02em -.04em -.2em -.10em}
-.hero-title-zh .line:nth-child(2){padding-left:.34em}
+/* Chinese page: two four-character lines in Smiley Sans (得意黑) Oblique, accent words in magenta */
+.hero-title-zh{font-family:"Smiley Sans","LXGW WenKai",sans-serif;font-style:normal;font-weight:400;font-size:clamp(3.2rem,11.4vw,10.8rem);line-height:1.04;letter-spacing:.01em}
+.hero-title-zh .line{padding:.04em .2em .22em .12em;margin:-.04em -.12em -.22em -.12em}
+.hero-title-zh .line:nth-child(2){padding-left:.4em}
 .hero-title-zh em{font-style:normal;padding-right:0}
 .hero-statement{font-size:clamp(1.04rem,1.5vw,1.34rem);line-height:1.85;color:var(--ink-2);max-width:35em;text-wrap:balance;margin:0 0 clamp(26px,4.5vh,42px);opacity:0;transform:translateY(26px);transition:opacity 1s var(--ease) .55s,transform 1s var(--ease) .55s}
 body.ready .hero-statement{opacity:1;transform:none}
@@ -528,8 +529,8 @@ html.js .scope-col li:nth-child(1){--i:0}html.js .scope-col li:nth-child(2){--i:
   .hero-title{font-size:clamp(2.65rem,13vw,4.6rem)}
   .hero-title-en{font-size:clamp(2rem,11.5vw,4.2rem)}
   .hero-title-en .line:nth-child(2){padding-left:.20em}
-  .hero-title-zh{font-size:clamp(2.9rem,15vw,5.6rem)}
-  .hero-title-zh .line:nth-child(2){padding-left:.28em}
+  .hero-title-zh{font-size:clamp(3.2rem,16.5vw,6.4rem)}
+  .hero-title-zh .line:nth-child(2){padding-left:.34em}
   .lang-switch{min-height:44px;min-width:44px;padding:8px 9px;font-size:11px}
   .hero-foot{font-size:10px}
   .hero-foot span:last-child{display:none}
