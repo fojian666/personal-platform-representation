@@ -217,13 +217,9 @@ body.ready .hero-title .line-in{transform:none;transition:transform 1.25s var(--
 body.ready .hero-title .line:nth-child(1) .line-in{transition-delay:.05s}
 body.ready .hero-title .line:nth-child(2) .line-in{transition-delay:.16s}
 body.ready .hero-title .line:nth-child(3) .line-in{transition-delay:.27s}
-.hero-title em{font-style:italic;color:var(--accent);font-family:var(--font-serif);padding-right:.03em}
-/* Chinese has no true italic: keep the accent words upright instead of faking an oblique slant */
-html[lang="zh-CN"] .hero-title em{font-style:normal}
-/* English hero title: the whole heading (every line, including the magenta words) is EB Garamond Italic 500 */
-html[lang="en"] .hero-title{font-style:italic;font-weight:500}
-html[lang="en"] .hero-title em{font-family:inherit;font-style:italic;font-weight:inherit}
-.hero-title-en{font-size:clamp(2rem,7.25vw,7.35rem);line-height:1.01;letter-spacing:-.032em}
+.hero-title em{font-style:italic;color:var(--accent);font-family:inherit;font-weight:inherit;padding-right:.03em}
+/* Hero motto is always the English NJUPT acrostic: whole heading in EB Garamond Italic 500 */
+.hero-title-en{font-style:italic;font-weight:500;font-size:clamp(2rem,7.25vw,7.35rem);line-height:1.01;letter-spacing:-.032em}
 .hero-title-en .line:nth-child(1){padding-left:.08em}
 .hero-title-en .line:nth-child(2){padding-left:.34em}
 .hero-title-en .line:nth-child(3){padding-left:.14em}
@@ -530,7 +526,7 @@ html.js .scope-col li:nth-child(1){--i:0}html.js .scope-col li:nth-child(2){--i:
   .hero{padding-top:calc(var(--nav-h) + 20px);justify-content:flex-start}
   .hero-top{font-size:10.5px;letter-spacing:.1em;margin-bottom:clamp(30px,7vh,60px)}
   .hero-title{font-size:clamp(2.65rem,13vw,4.6rem)}
-  .hero-title-en{font-size:clamp(1.6rem,8.6vw,4.2rem)}
+  .hero-title-en{font-size:clamp(2rem,11.5vw,4.2rem)}
   .hero-title-en .line:nth-child(2){padding-left:.20em}
   .lang-switch{min-height:44px;min-width:44px;padding:8px 9px;font-size:11px}
   .hero-foot{font-size:10px}

@@ -24,7 +24,7 @@ const settleLang = async p => { await p.waitForFunction(() => !document.document
       btn: document.querySelector('#langBtn').textContent.trim(), heroEnClass: document.querySelector('.hero-title').classList.contains('hero-title-en'),
       saved: localStorage.getItem('archive-lang'), url: location.pathname + location.search, ready: document.documentElement.classList.contains('i18n-ready')
     }));
-    log('default is Chinese single page', zh.lang === 'zh-CN' && zh.dataLang === 'zh' && zh.hero === '把大模型接进' && zh.btn === 'EN' && !zh.heroEnClass && zh.ready, JSON.stringify(zh));
+    log('default is Chinese single page', zh.lang === 'zh-CN' && zh.dataLang === 'zh' && zh.hero === 'Novel Journey' && zh.btn === 'EN' && zh.heroEnClass && zh.ready, JSON.stringify(zh));
 
     const loadsBefore = loads;
     await p.click('#langBtn'); await settleLang(p);
@@ -48,7 +48,7 @@ const settleLang = async p => { await p.waitForFunction(() => !document.document
       };
     });
     log('click switches to English instantly (no reload)', loads === loadsBefore && en.lang === 'en' && en.title.startsWith('Research Archive'), JSON.stringify({ loadsBefore, loads, url: en.url, title: en.title }));
-    log('EN hero/brand/button/meta all swapped', en.heroEnClass && en.heroLines.join(' ') === 'Bringing large models into real questions of space and language.' && en.brand === 'Archive' && en.btn === '中文' && en.desc.startsWith('A student research archive'), JSON.stringify({ heroLines: en.heroLines, brand: en.brand, btn: en.btn, desc: en.desc, ogt: en.ogt }));
+    log('EN hero/brand/button/meta all swapped', en.heroEnClass && en.heroLines.join(' ') === 'Novel Journey Unites Pioneering Technology' && en.brand === 'Archive' && en.btn === '中文' && en.desc.startsWith('A research archive'), JSON.stringify({ heroLines: en.heroLines, brand: en.brand, btn: en.btn, desc: en.desc, ogt: en.ogt }));
     log('EN page has zero visible CJK', en.cjkCount === 0, JSON.stringify({ cjkCount: en.cjkCount, cjkSample: en.cjkSample }));
     log('preference + URL query stored', en.saved === 'en' && en.url === '/?lang=en', JSON.stringify({ saved: en.saved, url: en.url }));
     log('EN desktop hero single-line & no overflow', en.lines.every(h => h < 140) && en.titleRight <= 1440 && en.sw <= en.iw + 1, JSON.stringify({ lines: en.lines, titleRight: en.titleRight, sw: en.sw, iw: en.iw }));
@@ -79,7 +79,7 @@ const settleLang = async p => { await p.waitForFunction(() => !document.document
         alt: document.querySelector('.paper img').getAttribute('alt'), desc: document.querySelector('meta[name="description"]').content.slice(0, 12)
       };
     });
-    log('switch back to Chinese restores DOM/text/attrs', zh2.lang === 'zh-CN' && zh2.hero === '<em>空间</em>与<em>语言</em>的' && zh2.brand === '研究档案' && zh2.btn === 'EN' && !zh2.heroEnClass && zh2.hasZh && zh2.hasReadMore && zh2.hasAside && zh2.ariaBrand === '回到顶部' && zh2.alt.startsWith('ParcelBridge-CA 框架') && zh2.saved === 'zh' && zh2.url === '/', JSON.stringify(zh2));
+    log('switch back to Chinese restores DOM/text/attrs', zh2.lang === 'zh-CN' && zh2.hero === '<em>U</em>nites <em>P</em>ioneering' && zh2.brand === '研究档案' && zh2.btn === 'EN' && zh2.heroEnClass && zh2.hasZh && zh2.hasReadMore && zh2.hasAside && zh2.ariaBrand === '回到顶部' && zh2.alt.startsWith('ParcelBridge-CA 框架') && zh2.saved === 'zh' && zh2.url === '/', JSON.stringify(zh2));
 
     // modal bilingual while open
     await p.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; });
@@ -112,7 +112,7 @@ const settleLang = async p => { await p.waitForFunction(() => !document.document
     // reload keeps English
     await p.reload({ waitUntil: 'networkidle' }); await sleep(3300);
     const r = await p.evaluate(() => ({ title: document.title, lang: document.documentElement.lang, hero: document.querySelector('.hero-title .line-in').textContent, visible: getComputedStyle(document.querySelector('main')).visibility, ready: document.documentElement.classList.contains('i18n-ready'), ctr: document.querySelector('#paperCounter').textContent }));
-    log('reload boots directly in English', r.lang === 'en' && r.title.startsWith('Research Archive') && r.hero === 'Bringing large models' && r.visible === 'visible' && r.ready, JSON.stringify(r));
+    log('reload boots directly in English', r.lang === 'en' && r.title.startsWith('Research Archive') && r.hero === 'Novel Journey' && r.visible === 'visible' && r.ready, JSON.stringify(r));
     await p.screenshot({ path: 'shots/i3-en-reload.png' });
     await ctx.close();
   }
@@ -141,7 +141,7 @@ const settleLang = async p => { await p.waitForFunction(() => !document.document
     const p = await ctx.newPage();
     await p.goto(BASE + '?lang=en', { waitUntil: 'networkidle' }); await sleep(800);
     const q = await p.evaluate(() => ({ lang: document.documentElement.lang, saved: localStorage.getItem('archive-lang'), hero: document.querySelector('.hero-title .line-in').textContent }));
-    log('?lang=en forces English on first visit', q.lang === 'en' && q.saved === 'en' && q.hero === 'Bringing large models', JSON.stringify(q));
+    log('?lang=en forces English on first visit', q.lang === 'en' && q.saved === 'en' && q.hero === 'Novel Journey', JSON.stringify(q));
     await p.goto(BASE + 'en.html', { waitUntil: 'networkidle' }); await sleep(800);
     const red = await p.evaluate(() => ({ path: location.pathname + location.search, lang: document.documentElement.lang }));
     log('legacy en.html redirects to single page in English', red.path === '/?lang=en' && red.lang === 'en', JSON.stringify(red));
@@ -154,7 +154,7 @@ const settleLang = async p => { await p.waitForFunction(() => !document.document
     pg.on('pageerror', e => errs.push(e.message));
     await pg.goto(BASE, { waitUntil: 'networkidle' }); await sleep(900);
     const r = await pg.evaluate(() => ({ lang: document.documentElement.lang, title: document.title, visible: getComputedStyle(document.querySelector('main')).visibility, loader: getComputedStyle(document.querySelector('#loader')).display, hero: document.querySelector('.hero-title .line-in').textContent, btn: document.querySelector('#langBtn').textContent.trim() }));
-    log('reduced-motion + saved EN: no blank, English applied', r.lang === 'en' && r.title.startsWith('Research Archive') && r.visible === 'visible' && r.loader === 'none' && r.hero === 'Bringing large models' && r.btn === '中文', JSON.stringify(r));
+    log('reduced-motion + saved EN: no blank, English applied', r.lang === 'en' && r.title.startsWith('Research Archive') && r.visible === 'visible' && r.loader === 'none' && r.hero === 'Novel Journey' && r.btn === '中文', JSON.stringify(r));
     log('reduced-motion errors = 0', errs.length === 0, errs.join(' | '));
     await ctx.close();
   }

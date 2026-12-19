@@ -267,25 +267,25 @@
     p6: {
       num: '06', kicker: 'NLP / 情感评测',
       title: 'Relief',
-      subtitle: 'When Negative Events Bring Relief: 大模型情绪判断中的协议依赖',
-      status: '进行中 / 初稿（未投）',
+      subtitle: 'How You Ask Changes What You Measure: 大模型释然判断中的读出依赖',
+      status: '工作论文 / 初稿完成（未投）',
       img: 'assets/img/p6-dot.webp',
-      alt: 'VCB-150 最小对、三种诱发协议与协议解离结果总览',
-      caption: 'Figure: VCB-150 minimal pairs, three elicitation protocols and protocol dissociation (draft).',
-      problem: '大语言模型在常规情感基准上接近天花板，却在一个结构性场景里失手：一个负面事件恰好取消了积压已久的负担（露营遇上暴雨、讨厌的聚会取消），模型会不会把它读成更糟？同一段文本，只换提问协议，判断会不会翻转？',
+      alt: '四阶段行为协议诊断总览：VCB-150 最小对、M1/M2 读出、结构化事实检查与外部验证',
+      caption: 'Figure: four-stage behavioral protocol diagnostic — VCB-150 minimal pairs, M1/M2 readouts, structured elicitation, and external validation (draft).',
+      problem: '同一句表面负面的事件，可能对应两种相反的情绪：航班因暴雨取消，对盼着团聚的人是失望，对厌倦应酬的人却是释然。常见二元情感评测里，模型却在后一种情形上系统性失手；而同一段故事、同一套定义，只把“正/负”改成“从六种具体情绪里选”，判断又会翻转。到底是模型读不懂，还是提问方式改变了被测量的东西？',
       approach: [
-        'VCB-150 最小对：30 个场景 × 5 种条件共 150 题，对照负担取消 NEG-CANCEL 与正向非典型 POS-ATYP、负面叠加 NEG-COMP 及规范对照。',
-        '三种诱发协议：直接二元 M1、细粒度六情绪选择映射极性的 M2、以及带结构化事实检查的联合读出。',
-        '外部验证：在 1,200 条 masked Crowd-enVENT 叙事上复核，并记录每项协议代价与反转率。'
+        'VCB-150 最小对：30 个日常场景 × 5 种条件共 150 题；固定表面负面事件，只改主角先前的处境，配对负担取消（NEG-CANCEL）与正向非典型（POS-ATYP）、负面叠加（NEG-COMP）及规范对照；10 位读者完成两份问卷，区分“相较未发生的反事实变化”与“事件后的整体感受”。',
+        '四阶段行为诊断：二元与思维链基线（Exp 1）→ 同一六情绪词表下 M1 二元 vs M2 细粒度映射（Module 1）→ 同轮结构化事实诱发 PriorState / EventEffect / FinalValence（Module 2）→ 外部语料 crowd-enVENT 1,200 条与 EBS 150 事件 × 5 情绪（Module 3）。',
+        '代价与边界：在 90 条负面标签对照上逐题统计 wrong→right / right→wrong；比较 AUROC、F1 与阈值扫描上界；并查第四模型家族 Phi-4-14B、提示改写、OLMo-2 基座→SFT→DPO→Instruct 轨迹、13 情绪扩展与量化稳健性。'
       ],
       metrics: [
-        ['150 题', 'VCB-150 最小对：30 场景 × 5 条件'],
-        ['83.3%-100%', '四种对照条件饱和，而 NEG-CANCEL 仅 0%-50%'],
-        ['+7 至 +12 题', 'M2 相对 M1 在 NEG-CANCEL 上挽回的题数'],
-        ['0 / 21', '结构化事实检查后，同轮极性反转（三个模型家族）']
+        ['83.3%–100% → 0%–50%', '四种对照接近饱和，负担取消 NEG-CANCEL 仅 0%–50%（二元与思维链基线）'],
+        ['+23.3 至 +40.0 pp', '同故事、同六情绪词表，M1 二元 → M2 细粒度在 3/4 核心模型上的提升；NEG-CANCEL 零题级回退'],
+        ['0 / 20–22', '同轮结构化事实检查：中间事实全对且终答可解析时，三个改进模型的最终极性错误数'],
+        ['88.9% vs 52.1%', 'crowd-enVENT 上 Mistral-7B 的 M2 极性准确率与精确释然召回率：极性对了，仍可能认错具体情绪']
       ],
-      output: '初稿进行中：现象、定义与证伪条件先行，数字与结论仍在收敛。',
-      tags: ['情感评测', '最小对', '诱发协议', '构念效度', '外部验证']
+      output: 'VCB-150 + crowd-enVENT（1,200 条，7 模型 4 家族）+ EBS（150 事件 × 5 情绪，3,000 次评估），并给出协议依赖评测的报告规范。行为层面诊断，未改权重或激活；初稿完成，尚未投稿。',
+      tags: ['读出依赖', '最小对', '结构化诱发', '构念效度', '外部验证']
     }
   };
 
@@ -408,25 +408,25 @@
     p6: {
       num: '06', kicker: 'NLP / Emotion Evaluation',
       title: 'Relief',
-      subtitle: 'When Negative Events Bring Relief: Protocol Dependence in LLM Emotion Judgments',
-      status: 'In progress / draft (not submitted)',
+      subtitle: 'How You Ask Changes What You Measure: Readout Dependence in LLM Relief Judgments',
+      status: 'Working paper / draft complete (not submitted)',
       img: 'assets/img/p6-dot.webp',
-      alt: 'VCB-150 minimal pairs, three elicitation protocols, and protocol dissociation overview',
-      caption: 'Figure: VCB-150 minimal pairs, three elicitation protocols and protocol dissociation (draft).',
-      problem: 'Large language models approach ceiling accuracy on canonical sentiment benchmarks, yet fail on a structurally different case: a negative event cancels a long-held burden (a camping trip met by a rainstorm, an unwanted party cancelled). Does the model read it as worse? If only the elicitation protocol changes, does the judgment flip?',
+      alt: 'Four-stage behavioral protocol diagnostic: VCB-150 minimal pairs, M1/M2 readouts, structured fact checks, and external validation',
+      caption: 'Figure: four-stage behavioral protocol diagnostic — VCB-150 minimal pairs, M1/M2 readouts, structured elicitation, and external validation (draft).',
+      problem: 'A superficially negative event can map to opposite emotions: a flight cancelled by a storm is disappointment for someone eager to reunite, but relief for someone dreading the visit. On binary emotion benchmarks, models fail systematically on the latter—yet the same story and the same definitions flip once “positive/negative” becomes a choice among six specific emotions. Is the model failing to understand, or is the question changing what gets measured?',
       approach: [
-        'VCB-150 minimal pairs: 150 items = 30 scenarios x 5 conditions, contrasting burden cancellation (NEG-CANCEL) with positive-atypical, negative-compounding, and canonical controls.',
-        'Three elicitation protocols: direct binary M1, fine-grained six-emotion selection mapped to polarity M2, and a joint readout with structured fact checks.',
-        'External validation: re-checked on 1,200 masked Crowd-enVENT narratives, recording protocol costs and reversal rates.'
+        'VCB-150 minimal pairs: 30 everyday scenarios × 5 conditions = 150 items; holding the surface-negative event fixed while changing the protagonist\'s prior state, pairing burden cancellation (NEG-CANCEL) with positive-atypical, negative-compounding, and canonical controls; ten readers completed two questionnaires separating counterfactual change from overall post-event feeling.',
+        'Four-stage behavioral diagnostic: direct binary and CoT baselines (Exp 1) → M1 binary vs M2 fine-grained mapping over the same six-emotion vocabulary (Module 1) → same-turn structured fact elicitation of PriorState / EventEffect / FinalValence (Module 2) → external corpora crowd-enVENT (1,200 narratives) and EBS (150 events × 5 emotions, 3,000 evaluations) (Module 3).',
+        'Cost and boundary checks: item-level wrong→right / right→wrong transitions across 90 negative-label controls; AUROC, F1 and a threshold-sweep upper bound; a fourth model family (Phi-4-14B), prompt paraphrases, the OLMo-2 Base→SFT→DPO→Instruct trajectory, a 13-emotion extension, and quantization robustness.'
       ],
       metrics: [
-        ['150 items', 'VCB-150 minimal pairs: 30 scenarios x 5 conditions'],
-        ['83.3%-100%', 'Four control conditions saturate, while NEG-CANCEL reaches only 0%-50%'],
-        ['+7 to +12 items', 'NEG-CANCEL items recovered by M2 over M1'],
-        ['0 / 21', 'Same-turn polarity reversals after structured fact checks (three model families)']
+        ['83.3%–100% → 0%–50%', 'Four control conditions near saturation, while NEG-CANCEL reaches only 0%–50% (direct and CoT baselines)'],
+        ['+23.3 to +40.0 pp', 'M1 binary → M2 fine-grained gain in 3/4 core models over the same six-emotion vocabulary, with zero NEG-CANCEL regressions'],
+        ['0 / 20–22', 'Final polarity errors under structured elicitation when both facts are correct and the final answer is parseable (three improving models)'],
+        ['88.9% vs 52.1%', 'Mistral-7B on crowd-enVENT: M2 mapped polarity accuracy vs exact relief recall — right polarity can still hide exact-emotion confusion']
       ],
-      output: 'Draft in progress: phenomena, definitions, and falsification conditions come first; numbers and conclusions are still converging.',
-      tags: ['Emotion evaluation', 'Minimal pairs', 'Elicitation protocols', 'Construct validity', 'External validation']
+      output: 'VCB-150 + crowd-enVENT (1,200 items; seven models, four families) + EBS (150 events × 5 emotions, 3,000 evaluations), with reporting rules for protocol-dependent evaluation. Behavioral diagnostic; no weight or activation interventions. Draft complete, not submitted.',
+      tags: ['Readout dependence', 'Minimal pairs', 'Structured elicitation', 'Construct validity', 'External validation']
     }
   };
 
@@ -436,7 +436,7 @@
   // box before the (lazy-inserted) image decodes instead of shifting the layout.
   const PAPER_IMG_DIMS = {
     p1: [1500, 636], p2: [1500, 628], p3: [1500, 517],
-    p4: [1500, 500], p5: [1500, 1063], p6: [1170, 482]
+    p4: [1500, 500], p5: [1500, 1063], p6: [1500, 638]
   };
 
   /* ------------------------------------------------------------
@@ -752,7 +752,7 @@
       const mc = qs('.modal-close');
       if (mc && m.modalCloseAria) mc.setAttribute('aria-label', m.modalCloseAria[l]);
     }
-    qsa('.hero-title').forEach(el => el.classList.toggle('hero-title-en', l === 'en'));
+    qsa('.hero-title').forEach(el => el.classList.add('hero-title-en'));
     if (langBtn) {
       langBtn.textContent = l === 'en' ? '中文' : 'EN';
       langBtn.setAttribute('aria-label', l === 'en' ? '中文 — 切换到中文' : 'EN — Switch to English');

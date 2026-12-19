@@ -30,7 +30,7 @@ to_webp(f"{HOME}/大创第三篇/figures_archive_v1/zh/fig1_teaser.png", "p3-ani
 p = pdf_to_png(f"{HOME}/大创第四篇/paper/figures/fig1_centragate_teaser_en.pdf", "p4", 170)
 to_webp(p, "p4-centragate.webp", 1500, 78)
 to_webp(f"{HOME}/大创第五篇/paper/figures/fig1_overview.png", "p5-unmute.webp", 1500, 76)
-p = pdf_to_png(f"{HOME}/大创第六篇/paper/fig1_overview_v2.pdf", "p6", 170)
+p = pdf_to_png(f"{HOME}/大创第六篇/paper/fig1_overview_v3.pdf", "p6", 170)
 to_webp(p, "p6-dot.webp", 1500, 76)
 
 # --- Systems
