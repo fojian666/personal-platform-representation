@@ -1,0 +1,23 @@
+const { chromium } = require('playwright-core');
+const EXEC = process.env.CHROME || require("os").homedir() + "/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing";
+(async () => {
+  const b = await chromium.launch({ executablePath: EXEC, headless: true });
+  const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  await p.goto('http://127.0.0.1:8412/index.html', { waitUntil: 'networkidle' }); await p.waitForTimeout(3400);
+  await p.mouse.move(760, 430); await p.waitForTimeout(400);
+  await p.screenshot({ path: 'shots/d0-hero.png' });
+  await p.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; });
+  const go = async (sel, off, name) => { const y = await p.evaluate(s => document.querySelector(s).getBoundingClientRect().top + scrollY, sel); await p.evaluate(([y,o]) => scrollTo(0, y + o), [y, off]); await p.waitForTimeout(1100); await p.screenshot({ path: 'shots/' + name + '.png' }); };
+  await go('#research', -10, 'd1-research-head');
+  await go('#researchPin', 0, 'd2-pin-start');
+  await go('section.numbers', -70, 'd3-numbers');
+  await go('#systems', -30, 'd4-systems');
+  await go('#systems', 560, 'd5-systems-2');
+  await go('#ideas', -40, 'd6-ideas');
+  await go('#methods', -30, 'd7-methods');
+  await go('#methods', 560, 'd8-methods-2');
+  await go('#about', -30, 'd9-about');
+  await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await p.waitForTimeout(900);
+  await p.screenshot({ path: 'shots/d10-footer.png' });
+  await b.close();
+})();

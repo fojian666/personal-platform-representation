@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research Archive | School of Artificial Intelligence, NJUPT</title>
+<meta name="description" content="A student research archive from the School of Artificial Intelligence, Nanjing University of Posts and Telecommunications: six working papers, three research systems, and open ideas.">
+<meta property="og:title" content="Research Archive | School of Artificial Intelligence, NJUPT">
+<meta property="og:description" content="Bringing large models into real problems of space and language, with geometry, statistics, and auditable experiments.">
+<meta property="og:image" content="assets/img/og-cover.webp">
+<meta property="og:site_name" content="Research Archive">
+<meta property="og:locale" content="en_US">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/Newsreader-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/Newsreader-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#F1EEE5">
+<link rel="stylesheet" href="assets/css/main.css">
+<noscript><style>.loader,.cursor,.motion-toggle,.progress,.index{display:none!important}.reveal,.reveal-lines>span,.hero-title .line-in,.hero-statement,.hero-actions,.hero-foot,.hero-canvas{opacity:1!important;transform:none!important}.research-pin{height:auto!important}.research-sticky{position:static!important;height:auto!important}.research-track{overflow-x:auto!important;transform:none!important}.marquee-track{animation:none!important}</style></noscript>
+<script>
+(function(){var d=document.documentElement;d.classList.remove('no-js');d.classList.add('js');try{var l=localStorage.getItem('archive-lang');if(l==='zh'){location.replace('index.html');}}catch(e){}})();
+</script>
+</head>
+<body>
+
+<a class="skip" href="#research">Skip to Research</a>
+
+<!-- Loader -->
+<div class="loader" id="loader" aria-hidden="true">
+  <div class="loader-inner">
+    <div class="loader-top mono">
+      <span>RESEARCH ARCHIVE</span>
+      <span>PAPERS / SYSTEMS / IDEAS</span>
+    </div>
+    <div class="loader-bottom">
+      <div class="loader-bar"><span id="loaderBar"></span></div>
+      <span class="loader-count mono" id="loaderCount">000</span>
+    </div>
+  </div>
+</div>
+
+<!-- Fixed layers -->
+<div class="grain" aria-hidden="true"></div>
+<div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+<div class="cursor" id="cursor" aria-hidden="true"><span class="cursor-dot"></span><span class="cursor-ring"><span class="cursor-label" id="cursorLabel">OPEN</span></span></div>
+
+<!-- Header -->
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top" aria-label="Back to top">
+      <span class="brand-name">Archive</span>
+      <span class="brand-en mono">NJUPT AI / 2026</span>
+    </a>
+    <nav class="nav-links" aria-label="Main navigation">
+      <a href="#research" data-scramble>Research</a>
+      <a href="#systems" data-scramble>Systems</a>
+      <a href="#ideas" data-scramble>Ideas</a>
+      <a href="#methods" data-scramble>Methods</a>
+      <a href="#about" data-scramble>About</a>
+    </nav>
+    <div class="nav-right">
+            <button class="motion-toggle mono" id="motionToggle" type="button" aria-pressed="false">MOTION ON</button>
+<button type="button" class="lang-switch mono" id="langBtn" aria-label="切换到中文">中文</button>
+      <a class="nav-cta magnetic" href="https://github.com/fojian666" target="_blank" rel="noopener">GitHub <span class="ico">↗</span></a>
+    </div>
+  </div>
+</header>
+
+<!-- Right index -->
+<aside class="index" id="index" aria-label="Section index">
+  <a href="#top" data-index="top"><span class="idx-num mono">00</span><span class="idx-name">Top</span></a>
+  <a href="#research" data-index="research"><span class="idx-num mono">01</span><span class="idx-name">Research</span></a>
+  <a href="#systems" data-index="systems"><span class="idx-num mono">02</span><span class="idx-name">Systems</span></a>
+  <a href="#ideas" data-index="ideas"><span class="idx-num mono">03</span><span class="idx-name">Ideas</span></a>
+  <a href="#methods" data-index="methods"><span class="idx-num mono">04</span><span class="idx-name">Methods</span></a>
+  <a href="#about" data-index="about"><span class="idx-num mono">05</span><span class="idx-name">About</span></a>
+</aside>
+
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero" id="hero">
+    <canvas class="hero-canvas" id="field" aria-hidden="true"></canvas>
+    <div class="container hero-inner">
+      <div class="hero-top">
+        <p class="hero-eyebrow mono">School of Artificial Intelligence, NJUPT / Student Research Archive</p>
+        <p class="hero-status mono"><i aria-hidden="true"></i>LAST UPDATED / 2026.12</p>
+      </div>
+
+      <h1 class="hero-title hero-title-en">
+        <span class="line"><span class="line-in">Bringing large models</span></span>
+        <span class="line"><span class="line-in">into real questions</span></span>
+        <span class="line"><span class="line-in">of <em>space</em> and <em>language</em>.</span></span>
+      </h1>
+
+      <p class="hero-statement">A student research archive at the School of Artificial Intelligence, Nanjing University of Posts and Telecommunications, and a public cabinet of research work: six working papers, three research systems, and a set of open ideas. Define the problem first, then pin it down with geometry, mechanism, and auditable experiments.</p>
+
+      <div class="hero-actions">
+        <a class="btn btn-primary magnetic" href="#research">Research <span class="btn-ico">↓</span></a>
+        <a class="btn btn-ghost magnetic" href="https://github.com/fojian666" target="_blank" rel="noopener">GitHub <span class="btn-ico">↗</span></a>
+      </div>
+    </div>
+    <div class="hero-foot mono" aria-hidden="true">
+      <span>School of Artificial Intelligence, NJUPT / Student Research Archive</span>
+      <span>PAPERS / SYSTEMS / IDEAS / METHODS</span>
+    </div>
+  </section>
+
+  <!-- MARQUEE (one per page) -->
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <span>PERMIT-CONDITIONED CA <b>+</b> NESTED FEASIBLE DISTANCE FIELD <b>+</b> VIEWING-RAY ASYMMETRY <b>+</b> LINEAR-SPAN WALL <b>+</b> SPARSE MLP MASKS <b>+</b> PROTOCOL DEPENDENCE <b>+</b></span>
+      <span>PERMIT-CONDITIONED CA <b>+</b> NESTED FEASIBLE DISTANCE FIELD <b>+</b> VIEWING-RAY ASYMMETRY <b>+</b> LINEAR-SPAN WALL <b>+</b> SPARSE MLP MASKS <b>+</b> PROTOCOL DEPENDENCE <b>+</b></span>
+    </div>
+  </div>
+
+  <!-- RESEARCH -->
+  <section class="research" id="research">
+    <div class="container research-intro">
+      <h2 class="sec-title reveal-lines"><span>Research</span></h2>
+      <p class="sec-lead">Six pieces of writing, six questions about how to make models trustworthy. From urban expansion simulation and tabletop 3D placement to concept erasure in diffusion models and sarcasm detection. One methodological taste throughout: define the problem clearly, then pin it down with geometry, mechanism, and auditable experiments.</p>
+    </div>
+
+    <div class="research-pin" id="researchPin">
+      <div class="research-sticky" id="researchSticky">
+        <div class="research-top container">
+          <span class="research-hint mono">Selected Papers / 2026 / scroll or swipe</span>
+          <div class="research-ctrl">
+            <button type="button" class="ctrl-btn magnetic" data-mag="4" id="paperPrev" aria-label="Previous paper">←</button>
+            <span class="research-counter mono" id="paperCounter">01 / 06</span>
+            <button type="button" class="ctrl-btn magnetic" data-mag="4" id="paperNext" aria-label="Next paper">→</button>
+          </div>
+        </div>
+
+        <div class="research-track" id="researchTrack" tabindex="0" aria-label="List of papers">
+
+          <article class="paper" data-paper="p1" data-cursor="OPEN" tabindex="0" role="button" aria-label="Open paper details: ParcelBridge-CA">
+            <figure class="paper-fig">
+              <img src="assets/img/p1-parcelbridge.webp" alt="ParcelBridge-CA framework overview" loading="eager" width="1500" height="636">
+            </figure>
+            <div class="paper-body">
+              <div class="paper-meta mono"><span>01 / 06</span><span>Spatial Simulation / GIS</span></div>
+              <h3 class="paper-title">ParcelBridge-CA</h3>
+              <p class="paper-sub">Fusing planning-permit text with cellular automata for urban expansion simulation</p>
+              <p class="paper-q">Permit ledgers record "approved but not yet built" intentions, yet LLMs hallucinate coordinates and infill renovations drown the signal. How can permit text enter cellular automata without adding new error?</p>
+              <ul class="paper-tags"><li>Deterministic GIS alignment</li><li>On-demand Qwen3-4B + fail-closed</li><li>ER<sub>train</sub> carrier selection</li><li>0.95√s<sub>c</sub> bridge</li></ul>
+              <div class="paper-foot">
+                <span class="paper-status">Submission package ready / targeting Applied Geography</span>
+                <span class="read-more">Details <i>↗</i></span>
+              </div>
+            </div>
+          </article>
+
+          <article class="paper" data-paper="p2" data-cursor="OPEN" tabindex="0" role="button" aria-label="Open paper details: Verso">
+            <figure class="paper-fig">
+              <img src="assets/img/p2-verso.webp" alt="Verso occlusion-aware placement and one-step correction" loading="lazy" width="1500" height="628">
+            </figure>
+            <div class="paper-body">
+              <div class="paper-meta mono"><span>02 / 06</span><span>3D Vision / Spatial Reasoning</span></div>
+              <h3 class="paper-title">Verso</h3>
+              <p class="paper-sub">Nested feasible distance fields for occlusion-aware object placement from a single image</p>
+              <p class="paper-q">The hidden back of an occluded object has no pixel supervision: depth losses give zero gradient with respect to back thickness. How can one step find a placement that fits, avoids collision, and stays front-visible?</p>
+              <ul class="paper-tags"><li>Nested feasible distance field</li><li>6D thickness envelope</li><li>sEDT</li><li>Contact-ray fusion</li></ul>
+              <div class="paper-foot">
+                <span class="paper-status">Working paper / CVPR-style draft</span>
+                <span class="read-more">Details <i>↗</i></span>
+              </div>
+            </div>
+          </article>
+
+          <article class="paper" data-paper="p3" data-cursor="OPEN" tabindex="0" role="button" aria-label="Open paper details: AnisoShift">
+            <figure class="paper-fig">
+              <img src="assets/img/p3-anisoshift.webp" alt="AnisoShift viewing-ray asymmetry and push planning" loading="lazy" width="1500" height="517">
+            </figure>
+            <div class="paper-body">
+              <div class="paper-meta mono"><span>03 / 06</span><span>Robotics / Tabletop Rearrangement</span></div>
+              <h3 class="paper-title">AnisoShift</h3>
+              <p class="paper-sub">Exploiting viewing-ray asymmetry for single-view tabletop push-to-place planning</p>
+              <p class="paper-q">In one RGB-D frame, support deficits behind an object are widest along the viewing ray. Isotropic padding either blocks corridors or leaves hidden collisions. Can directional margins plan minimal pushes?</p>
+              <ul class="paper-tags"><li>Three-sided ray margins</li><li>Active-set linear program</li><li>Phase-I dual repair</li><li>Swept-footprint acyclicity</li></ul>
+              <div class="paper-foot">
+                <span class="paper-status">Submitted / ICME 2027</span>
+                <span class="read-more">Details <i>↗</i></span>
+              </div>
+            </div>
+          </article>
+
+          <article class="paper" data-paper="p4" data-cursor="OPEN" tabindex="0" role="button" aria-label="Open paper details: CentraGate">
+            <figure class="paper-fig">
+              <img src="assets/img/p4-centragate.webp" alt="CentraGate qualitative comparison under continual concept erasure" loading="lazy" width="1500" height="500">
+            </figure>
+            <div class="paper-body">
+              <div class="paper-meta mono"><span>04 / 06</span><span>Diffusion Models / Concept Erasure</span></div>
+              <h3 class="paper-title">CentraGate</h3>
+              <p class="paper-sub">Large-scale continual concept erasure in diffusion models without weight editing</p>
+              <p class="paper-q">When erasing 100 concepts in sequence, closed-form weight edits hit the linear-span wall and prompt filters erase co-occurring entities. Can a frozen U-Net with inference-time gating erase, preserve, and selectively restore?</p>
+              <ul class="paper-tags"><li>Linear-Span Wall</li><li>Mean centering</li><li>Dual-scale gated projection</li><li>O(1) exact restoration</li></ul>
+              <div class="paper-foot">
+                <span class="paper-status">Manuscript / targeting ICCV 2027</span>
+                <span class="read-more">Details <i>↗</i></span>
+              </div>
+            </div>
+          </article>
+
+          <article class="paper" data-paper="p5" data-cursor="OPEN" tabindex="0" role="button" aria-label="Open paper details: UNMUTE">
+            <figure class="paper-fig paper-fig-tall">
+              <img src="assets/img/p5-unmute.webp" alt="UNMUTE sparse MLP mask and score offset overview" loading="lazy" width="1500" height="1063">
+            </figure>
+            <div class="paper-body">
+              <div class="paper-meta mono"><span>05 / 06</span><span>NLP / Sarcasm Detection</span></div>
+              <h3 class="paper-title">UNMUTE</h3>
+              <p class="paper-sub">Beyond the Threshold: Unmuting Sarcasm in LLMs with Sparse MLP Masks</p>
+              <p class="paper-q">Instruction tuning ranks sarcasm better yet yields lower F1: a score offset leaves the default threshold calling sarcastic inputs literal. What if every weight stays frozen and only a few last-layer MLP units are masked?</p>
+              <ul class="paper-tags"><li>128 unlabeled prompts</li><li>Sparse MLP mask</li><li>Signed readout projection</li><li>Cross-backbone tests</li></ul>
+              <div class="paper-foot">
+                <span class="paper-status">ACL submission / with a collaborator</span>
+                <span class="read-more">Details <i>↗</i></span>
+              </div>
+            </div>
+          </article>
+
+          <article class="paper" data-paper="p6" data-cursor="OPEN" tabindex="0" role="button" aria-label="Open paper details: When Negative Events Bring Relief">
+            <figure class="paper-fig">
+              <img src="assets/img/p6-dot.webp" alt="VCB-150 minimal pairs, three elicitation protocols, and protocol dissociation overview" loading="lazy" width="1170" height="482">
+            </figure>
+            <div class="paper-body">
+              <div class="paper-meta mono"><span>06 / 06</span><span>NLP / Emotion Evaluation</span></div>
+              <h3 class="paper-title">Relief</h3>
+              <p class="paper-sub">When Negative Events Bring Relief: Protocol Dependence in LLM Emotion Judgments</p>
+              <p class="paper-q">A rainstorm cancels an unwanted party; a negative event brings relief. Models report emotions yet misassign the reasons. If the elicitation protocol changes, does the judgment flip?</p>
+              <ul class="paper-tags"><li>VCB-150 minimal pairs</li><li>Three elicitation protocols</li><li>Structured fact checks</li><li>crowd-enVENT validation</li></ul>
+              <div class="paper-foot">
+                <span class="paper-status">In progress / draft</span>
+                <span class="read-more">Details <i>↗</i></span>
+              </div>
+            </div>
+          </article>
+
+          <div class="research-end" aria-hidden="true">
+            <span class="mono">END OF SELECTED PAPERS / 06</span>
+            <span class="big-mark">06</span>
+            <span class="mono">MORE ON GITHUB ↗</span>
+          </div>
+        </div>
+
+        <div class="research-progress container" aria-hidden="true"><span id="researchBar"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NUMBERS -->
+  <section class="numbers" aria-label="Key numbers">
+    <div class="container">
+      <div class="num-grid">
+        <div class="num reveal">
+          <span class="num-value" data-count="153.6" data-prefix="+" data-suffix="%" data-decimals="1">+153.6%</span>
+          <span class="num-label mono">ParcelBridge-CA</span>
+          <p>Staten Island FoM gain with Qwen3-4B semantic screening</p>
+        </div>
+        <div class="num reveal">
+          <span class="num-value" data-count="0.9421" data-decimals="4">0.9421</span>
+          <span class="num-label mono">CentraGate</span>
+          <p>Unseen-prompt ImgSim at T=100; baseline DP-PriorLock 0.8022</p>
+        </div>
+        <div class="num reveal">
+          <span class="num-value" data-count="4.1" data-suffix=" ms" data-decimals="1">4.1 ms</span>
+          <span class="num-label mono">Verso</span>
+          <p>Single-core CPU sorting and one-step position correction</p>
+        </div>
+        <div class="num reveal">
+          <span class="num-value" data-count="19.25" data-prefix="+" data-suffix=" pp" data-decimals="2">+19.25 pp</span>
+          <span class="num-label mono">AnisoShift</span>
+          <p>End-to-end success gain over isotropic baselines</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SYSTEMS -->
+  <section class="systems" id="systems">
+    <div class="container">
+      <div class="sec-head">
+        <h2 class="sec-title reveal-lines"><span>Systems</span></h2>
+        <p class="sec-lead">Research does not stop at the PDF. These systems turn mechanisms from the papers into installable, replayable, debuggable tools, and force every metric to be traced back to its source.</p>
+      </div>
+
+      <div class="sys-grid">
+        <article class="sys sys-wide reveal">
+          <div class="sys-media tilt">
+            <div class="tilt-inner">
+              <img src="assets/img/s1-parcelbridge-sys.webp" alt="ParcelBridge-CA multi-scenario simulation results" loading="lazy" width="1400" height="710">
+            </div>
+          </div>
+          <div class="sys-body">
+            <span class="sys-cat mono">RESEARCH ARTIFACT / SOFTWARE COPYRIGHT V1.0</span>
+            <h3 class="sys-title">ParcelBridge-CA Demo System</h3>
+            <p>Turning the framework into an installable tool: models feed round-by-round CA simulation, the front end replays every allocation round, and results export as 6-band GeoTIFF and ZIP. Jobs resume after a service restart, and 7/7 interface and permission regression tests pass.</p>
+            <ul class="sys-tags"><li>FastAPI</li><li>React</li><li>SQLite</li><li>GeoTIFF</li></ul>
+          </div>
+        </article>
+
+        <article class="sys sys-half reveal">
+          <div class="sys-media tilt">
+            <div class="tilt-inner">
+              <img src="assets/img/s2-iot.webp" alt="Spatiotemporal IoT system platform interface" loading="lazy" width="1400" height="972">
+            </div>
+          </div>
+          <div class="sys-body">
+            <span class="sys-cat mono">SPATIOTEMPORAL IOT DEMO</span>
+            <h3 class="sys-title">Spatiotemporal IoT System / Ping'an District</h3>
+            <p>An air-ground sensing demo platform set in a virtual watershed of Ping'an District, Haidong, Qinghai: unified drone fleet routing, a spatiotemporal map, a knowledge graph (56 entities / 126 relations / 7 domains), and an IoT LLM copilot with a rule-engine fallback.</p>
+            <ul class="sys-tags"><li>MapLibre</li><li>Knowledge graph</li><li>UAV</li><li>SSE</li></ul>
+          </div>
+        </article>
+
+        <article class="sys sys-half reveal">
+          <div class="sys-media tilt">
+            <div class="tilt-inner">
+              <img src="assets/img/s3-farmland.webp" alt="Sample high-resolution farmland image patch" loading="lazy" width="512" height="512">
+            </div>
+          </div>
+          <div class="sys-body">
+            <span class="sys-cat mono">AI + GIS PLATFORM / PHASE 1</span>
+            <h3 class="sys-title">Jinling Qianmo / AI Farmland Agent System</h3>
+            <p>A foundation for farmland protection and territorial spatial governance: a PostGIS spatial database, FastAPI services, and a Streamlit "one map" prototype that ingests, queries, and displays remote-sensing farmland change clues.</p>
+            <ul class="sys-tags"><li>PostGIS</li><li>FastAPI</li><li>Streamlit</li><li>Docker</li></ul>
+          </div>
+        </article>
+      </div>
+
+      <a class="more-link mono" href="https://github.com/fojian666" target="_blank" rel="noopener">MORE CODE &amp; EXPERIMENTS ON GITHUB <span>↗</span></a>
+    </div>
+  </section>
+
+
+  <!-- IDEAS -->
+  <section class="ideas" id="ideas">
+    <div class="container">
+      <div class="sec-head">
+        <h2 class="sec-title reveal-lines"><span>Ideas</span></h2>
+        <p class="sec-lead">Questions that have not yet grown into papers. Some are underway; others are only written down, waiting for the right method, data, or collaborator.</p>
+      </div>
+      <div class="idea-grid">
+        <article class="idea reveal">
+          <div class="idea-top mono"><span>I-01</span><span class="idea-state active">Active</span></div>
+          <h3>Binding emotions to evidence</h3>
+          <p>A model can report two emotions at once; can it also tie each inference to its own evidence? Fix the person, event, and time window, edit one piece of emotion evidence, and check whether target and non-target responses are attributed correctly.</p>
+          <div class="idea-meta mono"><span>NEXT</span><span>Blind labeling / protocol contrast / external validation</span></div>
+        </article>
+        <article class="idea reveal">
+          <div class="idea-top mono"><span>I-02</span><span class="idea-state seed">Seed</span></div>
+          <h3>Where else can "approved but not yet built" enter decisions?</h3>
+          <p>ParcelBridge-CA only used construction permits and land-supply approvals. Could the same deterministic GIS alignment plus on-demand LLM framework serve regulatory plan adjustments, urban renewal, and timing checks for infrastructure?</p>
+          <div class="idea-meta mono"><span>NEXT</span><span>Data feasibility / time-window alignment</span></div>
+        </article>
+        <article class="idea reveal">
+          <div class="idea-top mono"><span>I-03</span><span class="idea-state seed">Seed</span></div>
+          <h3>The hidden back as a general geometric prior</h3>
+          <p>Verso supervises back thickness through joint placement feedback; AnisoShift exploits the asymmetry of viewing rays. Both share the same occlusion geometry: can it be distilled into a reusable 3D prior?</p>
+          <div class="idea-meta mono"><span>NEXT</span><span>Survey / unified benchmark</span></div>
+        </article>
+        <article class="idea reveal">
+          <div class="idea-top mono"><span>I-04</span><span class="idea-state paused">Paused</span></div>
+          <h3>An audit layer for agents</h3>
+          <p>If agents are to enter real research and governance workflows, what else is needed beyond tools and prompts: traceable claim ledgers, fail-closed circuit breakers, and automatic reconciliation against raw data?</p>
+          <div class="idea-meta mono"><span>NEXT</span><span>Distill from existing experiment workflows</span></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- METHODS (dark theme switch) -->
+  <section class="methods" id="methods">
+    <div class="container">
+      <h2 class="sec-title light reveal-lines"><span>Methods</span></h2>
+      <p class="sec-lead light">Tools age; habits of method do not. Organised by capability, not by résumé keywords.</p>
+
+      <div class="method-rail" aria-hidden="true"><span id="methodRailFill"></span></div>
+
+      <div class="method-list">
+        <div class="method reveal">
+          <span class="method-num mono">01</span>
+          <div class="method-body"><h3>Spatial Simulation and Statistics</h3>
+          <p>Cellular automata, FLUS / PLUS baseline reproduction, LightGBM suitability modelling and Markov demand; FoM / OA / Kappa / Hit@k; bootstrap, TOST equivalence tests, and 20-seed repeats.</p></div>
+        </div>
+        <div class="method reveal">
+          <span class="method-num mono">02</span>
+          <div class="method-body"><h3>Geometry, Planning, and Uncertainty</h3>
+          <p>Feasible distance fields and support functions, linear programming and dual repair, Gaussian error propagation and conformal safety, 6-DoF pose and contact stability reasoning.</p></div>
+        </div>
+        <div class="method reveal">
+          <span class="method-num mono">03</span>
+          <div class="method-body"><h3>Generative Models and Mechanism Analysis</h3>
+          <p>Inference-time diffusion editing and subspace projection, CLIP representation anisotropy, linear-span theory and impossibility proofs, real generation evaluation on SD 1.5 / SDXL.</p></div>
+        </div>
+        <div class="method reveal">
+          <span class="method-num mono">04</span>
+          <div class="method-body"><h3>Language, Protocol, and Evaluation Audits</h3>
+          <p>Sarcasm and implicit affect, elicitation-protocol contrasts and construct validity, readout projection and MLP interventions, blind labeling, external validation, and raw-JSON tracing.</p></div>
+        </div>
+      </div>
+
+      <div class="scope reveal">
+        <div class="scope-col">
+          <h3 class="mono">CAN DEFEND</h3>
+          <ul>
+            <li>Spatial statistics and cellular automata</li>
+            <li>Geometric constraints, distance fields, and uncertainty propagation</li>
+            <li>Inference-time editing of diffusion models</li>
+            <li>Evaluation design, error analysis, and ablations</li>
+            <li>Reproducible experiment engineering</li>
+          </ul>
+        </div>
+        <div class="scope-col">
+          <h3 class="mono">NOT YET</h3>
+          <ul>
+            <li>Large-scale LLM pre-training and fine-tuning</li>
+            <li>Multi-node clusters and online service operations</li>
+            <li>Production-grade front-end engineering</li>
+            <li>End-to-end robot learning</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="about" id="about">
+    <div class="container about-grid">
+      <div class="about-main">
+        <h2 class="sec-title reveal-lines"><span>About</span></h2>
+        <p class="about-bio reveal">A student research archive from the School of Artificial Intelligence, Nanjing University of Posts and Telecommunications (NJUPT), and a public cabinet of research work. It gathers six research lines: urban simulation, 3D spatial reasoning, tabletop rearrangement, concept erasure in diffusion models, sarcasm detection, and emotion evaluation. Each line keeps only three things: what the problem is, whether the method can be tested, and where its boundaries lie.</p>
+        <p class="about-bio reveal">Writing, code, and experiment records are updated continuously. Submitted manuscripts, drafts in progress, and ideas not yet started are labelled separately, so that "done" never masks "unverified".</p>
+
+        <div class="about-info reveal">
+          <div class="info-row"><span class="mono">AFFILIATION</span><p>School of Artificial Intelligence, Nanjing University of Posts and Telecommunications (NJUPT) / Student Research Archive</p></div>
+          <div class="info-row"><span class="mono">SCOPE</span><p>6 working papers / 3 research systems / 4 open ideas</p></div>
+          <div class="info-row"><span class="mono">PRINCIPLE</span><p>Auditable / Reproducible / Fail-closed</p></div>
+          <div class="info-row"><span class="mono">STATUS</span><p>Continuously updated; last update December 2026</p></div>
+        </div>
+      </div>
+
+      <aside class="about-side">
+        <div class="news reveal">
+          <h3 class="mono">CHANGELOG</h3>
+          <ul>
+            <li><span class="mono">2026.12</span><p>Draft of "When Negative Events Bring Relief" completed; moving into protocol and external validation.</p></li>
+            <li><span class="mono">2026.12</span><p>AnisoShift submission draft for ICME 2027 completed, with bilingual close reading and blind-review consistency audit.</p></li>
+            <li><span class="mono">2026.11</span><p>ParcelBridge-CA English submission package completed, with invention patent application and software copyright materials.</p></li>
+          </ul>
+        </div>
+        <div class="contact reveal" id="contact">
+          <h3 class="mono">LINKS</h3>
+          <a class="email-btn" href="https://github.com/fojian666" target="_blank" rel="noopener">
+            <span class="email-text">github.com/fojian666</span>
+            <span class="email-copy mono">OPEN ↗</span>
+          </a>
+          <div class="contact-links">
+            <a class="magnetic" href="https://github.com/fojian666" target="_blank" rel="noopener">Code and experiment records <span>↗</span></a>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="footer">
+      <div class="container footer-base mono">
+        <span>© 2026 Research Archive / School of Artificial Intelligence, NJUPT</span>
+        <span>UPDATED DEC 2026 / <a href="/logout">LOCK SITE</a></span>
+        <a href="#top">BACK TO TOP ↑</a>
+      </div>
+    </footer>
+  </section>
+</main>
+
+<!-- PAPER DIALOG -->
+<div class="modal" id="modal" aria-hidden="true">
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button class="modal-close mono" type="button" data-close aria-label="Close details">CLOSE [ESC]</button>
+    <div class="modal-scroll" id="modalScroll"></div>
+  </div>
+</div>
+
+<script src="assets/js/main.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# local agent workspace (contains the server console password, never commit)
+.workbuddy/
+
+# dependencies and generated test artifacts
+tools/node_modules/
+tools/shots/
+tools/tmp_img/
+__pycache__/
+*.pyc
+
+# macOS junk
+.DS_Store
+._*
+
+# private / retired material
+tools/cv.html
+tools/make_cv.js
+*.miora
+
+# stale local bundles
+*.tgz

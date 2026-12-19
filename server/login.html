@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#F1EEE5">
+<title>输入访问密钥 | 研究档案</title>
+<style>
+  :root{
+    --paper:#F1EEE5; --paper-3:#FAF8F2; --ink:#161615; --ink-2:#33322F; --muted:#66625A;
+    --rule:rgba(22,22,21,.17); --accent:#1D39FF;
+    --serif:Georgia,"Newsreader","Songti SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun",serif;
+    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --ease:cubic-bezier(.16,1,.3,1);
+    --ease-io:cubic-bezier(.76,0,.24,1);
+    --pad:clamp(20px,4vw,56px);
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.7;
+    -webkit-font-smoothing:antialiased;overflow:hidden;
+  }
+  canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:0;transition:opacity 1.4s var(--ease)}
+  body.ready canvas{opacity:1}
+  .grain{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.3;mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.08 0 0 0 0 0.08 0 0 0 0 0.07 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
+  .gate{position:relative;z-index:1;height:100dvh;min-height:100svh;display:flex;flex-direction:column;padding:clamp(18px,2.4vw,30px) var(--pad);}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid var(--rule);padding-bottom:16px;opacity:0;transform:translateY(-12px);transition:opacity .9s var(--ease) .05s,transform .9s var(--ease) .05s}
+  body.ready .top{opacity:1;transform:none}
+  .brand{display:flex;align-items:baseline;gap:10px}
+  .brand .mark{font-family:var(--serif);font-size:22px;letter-spacing:.05em;line-height:1;display:inline-block;transition:transform .5s var(--ease)}
+  .brand:hover .mark{transform:rotate(-6deg) translateY(-1px)}
+  .brand .sub,.top-right{display:flex;align-items:center;gap:10px}
+  .aff{font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+  .lang-switch{display:inline-flex;align-items:center;justify-content:center;min-width:38px;padding:7px 11px;border:1px solid rgba(22,22,21,.32);border-radius:999px;font-family:var(--mono);font-size:10px;line-height:1;letter-spacing:.06em;color:var(--ink);cursor:pointer;transition:background .35s var(--ease),color .35s,border-color .35s,transform .3s var(--ease)}
+  .lang-switch:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .lang-switch:active{transform:scale(.94)}
+  .center{flex:1;display:flex;flex-direction:column;justify-content:center;width:min(880px,100%);padding:clamp(24px,5vh,64px) 0}
+  .eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:.17em;text-transform:uppercase;color:var(--accent);margin:0 0 clamp(16px,3vh,30px);opacity:0;transform:translateY(14px);transition:opacity .9s var(--ease) .1s,transform .9s var(--ease) .1s}
+  .title{font-family:var(--serif);font-weight:400;font-size:clamp(3.2rem,8.8vw,8rem);line-height:.96;letter-spacing:-.035em;margin:0 0 clamp(20px,3.4vh,34px);overflow:hidden;padding-bottom:.08em}
+  .title span{display:inline-block;transform:translateY(112%);transition:transform 1.15s var(--ease) .2s}
+  .lead{font-size:clamp(1.02rem,1.4vw,1.24rem);line-height:1.85;color:var(--ink-2);max-width:32em;margin:0 0 clamp(28px,5vh,48px);opacity:0;transform:translateY(18px);transition:opacity .9s var(--ease) .48s,transform .9s var(--ease) .48s;text-wrap:pretty}
+  body.ready .eyebrow{opacity:1;transform:none}
+  body.ready .title span{transform:none}
+  body.ready .lead{opacity:1;transform:none}
+  .form{width:min(620px,100%);opacity:0;transform:translateY(16px);transition:opacity .9s var(--ease) .62s,transform .9s var(--ease) .62s}
+  body.ready .form{opacity:1;transform:none}
+  .label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.17em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;transition:color .35s var(--ease)}
+  form:focus-within .label{color:var(--accent)}
+  .field{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--ink);padding-bottom:6px;transition:border-color .3s}
+  input{
+    flex:1;min-width:0;background:transparent;border:0;outline:0;padding:8px 0;
+    font-family:var(--mono);font-size:clamp(1rem,2vw,1.3rem);letter-spacing:.06em;color:var(--ink);
+    text-transform:lowercase;
+  }
+  input::placeholder{color:rgba(22,22,21,.28);letter-spacing:.08em}
+  .submit{
+    display:inline-flex;align-items:center;gap:12px;padding:12px 14px 12px 22px;border:1px solid var(--ink);border-radius:999px;
+    background:var(--ink);color:var(--paper);font-family:var(--sans);font-size:14.5px;line-height:1;cursor:pointer;white-space:nowrap;
+    transition:background .4s var(--ease),border-color .4s,color .4s,transform .25s var(--ease),opacity .3s;
+  }
+  .submit i{width:26px;height:26px;border-radius:50%;background:var(--paper);color:var(--ink);display:grid;place-items:center;font-style:normal;font-size:13px;transition:transform .5s var(--ease),background .4s,color .4s}
+  .submit:hover{background:var(--accent);border-color:var(--accent);color:#fff;transform:translateY(-2px)}
+  .submit:hover i{background:#fff;color:var(--accent);transform:translateX(3px)}
+  .submit:active{transform:scale(.97)}
+  .submit:disabled{opacity:.6;pointer-events:none}
+  .line{height:1px;margin-top:0;position:relative;overflow:hidden}
+  .line span{position:absolute;inset:0;background:var(--accent);transform-origin:0 50%;transform:scaleX(0);transition:transform .5s var(--ease)}
+  form.checking .line span,form.ok .line span{transform:scaleX(1);animation:load 1.1s var(--ease) infinite}
+  @keyframes load{0%{transform:translateX(-100%) scaleX(.4)}100%{transform:translateX(110%) scaleX(.5)}}
+  .msg{min-height:22px;margin:14px 0 0;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);transition:color .3s}
+  .msg.err{color:#C42B1C}
+  .msg.ok{color:var(--accent)}
+  .shake{animation:shake .42s cubic-bezier(.36,.07,.19,.97)}
+  @keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
+  .foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid var(--rule);padding-top:14px;font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);opacity:0;transform:translateY(10px);transition:opacity .9s var(--ease) .75s,transform .9s var(--ease) .75s}
+  body.ready .foot{opacity:1;transform:none}
+  .veil{position:fixed;inset:0;z-index:40;background:var(--ink);color:var(--paper);display:grid;place-items:center;clip-path:circle(0 at 50% 62%);transition:clip-path .75s var(--ease-io);pointer-events:none}
+  body.granted .veil{clip-path:circle(150vmax at 50% 62%);pointer-events:auto}
+  .veil span{font-family:var(--mono);font-size:11px;letter-spacing:.24em;opacity:0;transition:opacity .4s .35s}
+  body.granted .veil span{opacity:1}
+  .veil b{font-family:var(--serif);font-weight:400;font-size:clamp(2.4rem,6vw,5rem);letter-spacing:-.02em;display:block;text-align:center;margin-top:8px;opacity:0;transform:translateY(18px);transition:opacity .6s .4s var(--ease),transform .7s .4s var(--ease)}
+  body.granted .veil b{opacity:1;transform:none}
+  @media (max-width:640px){
+    .aff{display:none}
+    .lang-switch{padding:6px 9px;min-width:34px}
+    .title{font-size:clamp(2.7rem,13vw,4rem)}
+    .field{flex-wrap:wrap}
+    .submit{width:100%;justify-content:space-between;margin-top:8px}
+    .foot span:last-child{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .eyebrow,.lead,.form,.top,.foot{opacity:1!important;transform:none!important}
+    .title span{transform:none!important}
+    canvas{display:none}
+  }
+
+  /* ---- style B (cyber) accents; A stays the original look ---- */
+  html[data-cyber="b"]{
+    --accent:#006E86;
+    --cyber-cyan:#00E5FF;
+    --cyber-magenta:#FF2E88;
+  }
+  html[data-cyber="b"] body{background:radial-gradient(46% 40% at 88% 10%,rgba(255,46,136,.13),transparent 65%),radial-gradient(48% 46% at 6% 88%,rgba(0,229,255,.16),transparent 65%),var(--paper)}
+  html[data-cyber="b"] body::after{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,229,255,.045) 0 1px,transparent 1px 4px)}
+  html[data-cyber="b"] .eyebrow{color:var(--accent);text-shadow:1px 0 rgba(255,46,136,.45)}
+  html[data-cyber="b"] .brand:hover .mark{color:var(--accent);text-shadow:2px 0 rgba(255,46,136,.45)}
+  html[data-cyber="b"] .title{animation:gateGlitch 6.4s steps(1,end) infinite}
+  @keyframes gateGlitch{
+    0%,92%,100%{text-shadow:none;transform:none}
+    92.6%{text-shadow:3px 0 rgba(0,229,255,.85),-3px 0 rgba(255,46,136,.85);transform:translate(-2px,1px) skewX(-1.2deg)}
+    93.4%{text-shadow:-4px 0 rgba(0,229,255,.7),4px 0 rgba(255,46,136,.7);transform:translate(2px,-1px)}
+    94.2%{text-shadow:none;transform:none}
+    95%{text-shadow:2px 0 rgba(0,229,255,.8),-2px 0 rgba(255,46,136,.8);transform:translateX(-1px) skewX(1deg)}
+    95.8%,100%{text-shadow:none;transform:none}
+  }
+  html[data-cyber="b"] .lang-switch{border-color:rgba(0,229,255,.5)}
+  html[data-cyber="b"] .lang-switch:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+  html[data-cyber="b"] .field{border-bottom-color:rgba(0,110,134,.6);transition:border-color .3s,box-shadow .3s}
+  html[data-cyber="b"] .field:focus-within{border-bottom-color:var(--accent);box-shadow:0 1px 0 0 var(--cyber-cyan)}
+  html[data-cyber="b"] input{caret-color:var(--cyber-magenta)}
+  html[data-cyber="b"] .line span{background:linear-gradient(90deg,var(--cyber-cyan),var(--accent) 45%,var(--cyber-magenta))}
+  html[data-cyber="b"] .submit:hover{background:linear-gradient(135deg,var(--accent),#C81E6E);border-color:transparent;color:#fff;box-shadow:4px 4px 0 -1px rgba(255,46,136,.5),0 0 22px rgba(0,229,255,.3)}
+  html[data-cyber="b"] .submit:hover i{color:#C81E6E}
+  html[data-cyber="b"] .msg.ok{color:var(--accent)}
+  html[data-cyber="b"] .veil{background:radial-gradient(70% 60% at 50% 50%,#0F1826,#08090F)}
+  html[data-cyber="b"] .foot{border-top-color:rgba(0,146,170,.3)}
+  @media (prefers-reduced-motion:reduce){
+    html[data-cyber="b"] .title{animation:none!important;text-shadow:none!important;transform:none!important}
+  }
+</style>
+<script>
+document.documentElement.dataset.cyber='b';
+</script>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="gate">
+  <header class="top">
+    <div class="brand"><span class="mark" id="brandMark">研究档案</span><span class="sub" id="brandSub">RESEARCH ARCHIVE</span></div>
+    <div class="top-right">
+      <span class="aff" id="aff">南京邮电大学人工智能学院 / 学生研究档案</span>
+      <button type="button" class="lang-switch mono" id="langBtn" aria-label="Switch to English">EN</button>
+    </div>
+  </header>
+
+  <main class="center">
+    <p class="eyebrow" id="eyebrow">Restricted Access / 仅限受邀</p>
+    <h1 class="title"><span id="titleText">输入访问密钥</span></h1>
+    <p class="lead" id="lead">这是一个非公开的研究项目库，收录论文、系统与尚未成形的想法。没有账号，也无需注册；输入站长持有的访问密钥即可进入。</p>
+
+    <form id="form" class="form" autocomplete="off" novalidate>
+      <label class="label" for="key">Access Key</label>
+      <div class="field">
+        <input id="key" name="key" type="text" inputmode="latin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="输入访问密钥" aria-describedby="msg" maxlength="128">
+        <button class="submit" id="submit" type="submit"><span id="submitLabel">进入档案</span><i aria-hidden="true">→</i></button>
+      </div>
+      <div class="line" aria-hidden="true"><span></span></div>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    </form>
+  </main>
+
+  <footer class="foot">
+    <span id="footA">© 2026 研究档案 / 南京邮电大学人工智能学院</span>
+    <span id="footB">单密钥访问 / 无需账号</span>
+  </footer>
+</div>
+
+<div class="veil" aria-hidden="true">
+  <div><span id="veilA">RESEARCH ARCHIVE / ACCESS GRANTED</span><b id="veilB">欢迎回来。</b></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const body = document.body;
+  const form = document.getElementById('form');
+  const input = document.getElementById('key');
+  const submit = document.getElementById('submit');
+  const msg = document.getElementById('msg');
+  const submitLabel = document.getElementById('submitLabel');
+  const langBtn = document.getElementById('langBtn');
+  const LANG_KEY = 'archive-lang';
+  const I18N = {
+    zh: {
+      docTitle: '输入访问密钥 | 研究档案',
+      eyebrow: 'Restricted Access / 仅限受邀',
+      title: '输入访问密钥',
+      lead: '这是一个非公开的研究项目库，收录论文、系统与尚未成形的想法。没有账号，也无需注册；输入站长持有的访问密钥即可进入。',
+      placeholder: '输入访问密钥',
+      btn: '进入档案', btnChecking: '验证中', btnOk: '已解锁',
+      msgRequired: '请输入访问密钥 / Key required',
+      msgVerifying: 'Verifying key ...',
+      msgGranted: 'Access granted / 密钥正确',
+      msgDenied: '密钥不正确，请重试 / Access denied',
+      msgRate: s => `尝试次数过多，请 ${s} 秒后再试 / Too many attempts`,
+      msgNet: '网络异常，请稍后再试 / Network error',
+      aff: '南京邮电大学人工智能学院 / 学生研究档案',
+      footA: '© 2026 研究档案 / 南京邮电大学人工智能学院',
+      footB: '单密钥访问 / 无需账号',
+      veilB: '欢迎回来。',
+      brand: '研究档案', brandSub: 'RESEARCH ARCHIVE',
+      switchLabel: 'EN', switchAria: 'Switch to English'
+    },
+    en: {
+      docTitle: 'Enter access key | Research Archive',
+      eyebrow: 'Restricted Access / Invitation Only',
+      title: 'Enter access key',
+      lead: 'This is a private research archive of papers, systems, and ideas still taking shape. There are no accounts and no sign-up; enter the access key held by the site owner to continue.',
+      placeholder: 'Enter access key',
+      btn: 'Enter archive', btnChecking: 'Verifying', btnOk: 'Unlocked',
+      msgRequired: 'Access key required',
+      msgVerifying: 'Verifying key ...',
+      msgGranted: 'Access granted',
+      msgDenied: 'Access denied. Please try again.',
+      msgRate: s => `Too many attempts. Try again in ${s}s.`,
+      msgNet: 'Network error. Please try again later.',
+      aff: 'School of Artificial Intelligence, NJUPT / Student Research Archive',
+      footA: '© 2026 Research Archive / School of Artificial Intelligence, NJUPT',
+      footB: 'Single-key access / no accounts',
+      veilB: 'Welcome back.',
+      brand: 'Research Archive', brandSub: 'NJUPT AI / 2026',
+      switchLabel: '中文', switchAria: '切换到中文'
+    }
+  };
+  let lang = 'zh';
+  try { if (localStorage.getItem(LANG_KEY) === 'en') lang = 'en'; } catch (e) {}
+  let state = 'idle';
+  let msgKey = '', msgCls = '', msgArg = null;
+
+  function refreshBtn() {
+    const t = I18N[lang];
+    submitLabel.textContent = state === 'checking' ? t.btnChecking : state === 'ok' ? t.btnOk : t.btn;
+  }
+  function refreshMsg() {
+    const t = I18N[lang];
+    if (!msgKey) { msg.textContent = ''; msg.className = 'msg'; return; }
+    const v = t[msgKey];
+    msg.textContent = typeof v === 'function' ? v(msgArg) : v;
+    msg.className = 'msg' + (msgCls ? ' ' + msgCls : '');
+  }
+  function setMsg(key, cls, arg) { msgKey = key || ''; msgCls = cls || ''; msgArg = arg == null ? null : arg; refreshMsg(); }
+  function applyLang(l) {
+    lang = l;
+    const t = I18N[l];
+    document.documentElement.lang = l === 'en' ? 'en' : 'zh-CN';
+    document.title = t.docTitle;
+    document.getElementById('eyebrow').textContent = t.eyebrow;
+    document.getElementById('titleText').textContent = t.title;
+    document.getElementById('lead').textContent = t.lead;
+    document.getElementById('aff').textContent = t.aff;
+    document.getElementById('footA').textContent = t.footA;
+    document.getElementById('footB').textContent = t.footB;
+    document.getElementById('veilB').textContent = t.veilB;
+    document.getElementById('brandMark').textContent = t.brand;
+    document.getElementById('brandSub').textContent = t.brandSub;
+    input.placeholder = t.placeholder;
+    langBtn.textContent = t.switchLabel;
+    langBtn.setAttribute('aria-label', t.switchAria);
+    refreshBtn(); refreshMsg();
+  }
+  applyLang(lang);
+  langBtn.addEventListener('click', () => {
+    const nl = lang === 'zh' ? 'en' : 'zh';
+    try { localStorage.setItem(LANG_KEY, nl); } catch (e) {}
+    applyLang(nl);
+    input.focus({ preventScroll: true });
+  });
+
+  requestAnimationFrame(() => requestAnimationFrame(() => body.classList.add('ready')));
+  setTimeout(() => { try { input.focus({ preventScroll: true }); } catch (e) {} }, 700);
+
+  function shake() {
+    const field = form.querySelector('.field');
+    field.classList.remove('shake');
+    void field.offsetWidth;
+    field.classList.add('shake');
+  }
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (form.classList.contains('checking') || form.classList.contains('ok')) return;
+    const key = input.value.trim();
+    if (!key) {
+      setMsg('msgRequired', 'err');
+      shake(); input.focus();
+      return;
+    }
+    form.classList.add('checking');
+    submit.disabled = true;
+    state = 'checking'; refreshBtn();
+    setMsg('msgVerifying', '');
+    try {
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key })
+      });
+      let data = {};
+      try { data = await res.json(); } catch (err) {}
+      if (res.ok && data.ok) {
+        form.classList.remove('checking');
+        form.classList.add('ok');
+        state = 'ok'; refreshBtn();
+        setMsg('msgGranted', 'ok');
+        body.classList.add('granted');
+        setTimeout(() => { location.replace('/'); }, 720);
+        return;
+      }
+      form.classList.remove('checking');
+      submit.disabled = false;
+      state = 'idle'; refreshBtn();
+      if (res.status === 429 || data.error === 'rate_limited') {
+        const wait = data.retry ? Math.ceil(data.retry) : 60;
+        setMsg('msgRate', 'err', wait);
+      } else {
+        setMsg('msgDenied', 'err');
+      }
+      shake(); input.select();
+    } catch (err) {
+      form.classList.remove('checking');
+      submit.disabled = false;
+      state = 'idle'; refreshBtn();
+      setMsg('msgNet', 'err');
+    }
+  });
+
+  input.addEventListener('input', () => { if (msgCls === 'err') setMsg('', ''); });
+
+  // subtle drifting parcel field background
+  const cv = document.getElementById('bg');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  if (cv && !reduce.matches) {
+    const ctx = cv.getContext('2d');
+    let w = 0, h = 0, dpr = 1, mx = -999, my = -999, tx = 0, ty = 0, cols = 0, rows = 0, gap = 30;
+    function hash(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
+    function noise(x, y) {
+      const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+      const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+      const a = hash(ix, iy), b = hash(ix + 1, iy), c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1);
+      const ab = a + (b - a) * ux, cd = c + (d - c) * ux;
+      return ab + (cd - ab) * uy;
+    }
+    function resize() {
+      w = innerWidth; h = innerHeight; dpr = Math.min(devicePixelRatio || 1, 1.5);
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      gap = w < 700 ? 27 : 31; cols = Math.ceil(w / gap) + 2; rows = Math.ceil(h / gap) + 2;
+    }
+    let last = 0;
+    function loop(now) {
+      requestAnimationFrame(loop);
+      if (now - last < 33) return; // ~30fps is plenty for a background
+      last = now;
+      const t = now * 0.00016;
+      mx += (tx - mx) * 0.05; my += (ty - my) * 0.05;
+      ctx.clearRect(0, 0, w, h);
+      const rad = w < 700 ? 150 : 260;
+      for (let iy = 0; iy < rows; iy++) {
+        for (let ix = 0; ix < cols; ix++) {
+          const bx = ix * gap - gap / 2, by = iy * gap - gap / 2;
+          if (by < 86) continue;
+          let n = noise(ix * 0.085 + t + Math.sin(t + iy * 0.15) * 0.25, iy * 0.085 - t * 0.6 + Math.cos(t * 0.8 + ix * 0.12) * 0.25);
+          const dx = bx - mx, dy = by - my;
+          const infl = Math.exp(-(dx * dx + dy * dy) / (rad * rad));
+          n += infl * 0.55;
+          const centered = n - 0.5;
+          const energy = Math.min(1, Math.max(0, Math.abs(centered) * 3));
+          const side = (0.2 + 0.8 * Math.min(1, Math.max(0, (bx / w - 0.25) / 0.4))) * (w < 700 ? 0.55 : 1);
+          const size = (0.8 + energy * 5.2) * (0.75 + 0.25 * side);
+          const accent = n > 0.705 || (infl > 0.56 && centered > 0.01);
+          ctx.fillStyle = accent
+            ? 'rgba(29,57,255,' + ((0.13 + energy * 0.36) * side).toFixed(3) + ')'
+            : 'rgba(22,22,21,' + ((0.06 + energy * 0.2) * side).toFixed(3) + ')';
+          const drift = Math.sin(t * 2 + ix * 0.4 + iy * 0.3) * 2.2;
+          ctx.fillRect(bx + drift - size / 2, by - size / 2, size, size);
+        }
+      }
+    }
+    addEventListener('resize', resize, { passive: true });
+    addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { tx = e.clientX; ty = e.clientY; } }, { passive: true });
+    tx = w * 0.66; ty = h * 0.38; mx = tx; my = ty;
+    resize();
+    requestAnimationFrame(loop);
+  }
+})();
+</script>
+</body>
+</html>

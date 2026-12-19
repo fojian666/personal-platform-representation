@@ -1,0 +1,24 @@
+[Unit]
+Description=Index key gate (single-passphrase access for static site)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/keygate/keygate.py
+Restart=always
+RestartSec=2
+Environment=KEYGATE_HOST=127.0.0.1
+Environment=KEYGATE_PORT=9099
+Environment=KEYGATE_KEY=/etc/keygate/key.json
+Environment=KEYGATE_SECRET=/etc/keygate/secret
+User=keygate
+Group=keygate
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+RestrictAddressFamilies=AF_INET AF_INET6
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

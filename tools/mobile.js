@@ -1,0 +1,72 @@
+const { chromium } = require('playwright-core');
+const EXEC = process.env.CHROME || require("os").homedir() + "/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing";
+const URL = "http://127.0.0.1:8412/index.html";
+(async () => {
+  const browser = await chromium.launch({ executablePath: EXEC, headless: true });
+  const errors = [];
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  page.on('console', m => { if (m.type() === 'error') errors.push('CONSOLE: ' + m.text()); });
+  page.on('pageerror', e => errors.push('PAGEERROR: ' + e.message));
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(3200);
+  await page.screenshot({ path: 'shots/m1-hero.png' });
+  const info = await page.evaluate(() => ({ scrollW: document.documentElement.scrollWidth, innerW: innerWidth, h: document.documentElement.scrollHeight }));
+  console.log('MOBILE INFO', JSON.stringify(info));
+  await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; });
+  const rY = await page.evaluate(() => document.querySelector('#research').getBoundingClientRect().top + scrollY);
+  await page.evaluate(y => scrollTo(0, y + 120), rY);
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: 'shots/m2-research.png' });
+  await page.evaluate(y => scrollTo(0, y + 700), rY);
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: 'shots/m3-research-card.png' });
+  // open modal by tapping first card
+  await page.evaluate(() => document.querySelector('.paper').click());
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: 'shots/m4-modal.png' });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(700);
+  const sY = await page.evaluate(() => document.querySelector('#systems').getBoundingClientRect().top + scrollY);
+  await page.evaluate(y => scrollTo(0, y + 140), sY);
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: 'shots/m5-systems.png' });
+  const mY = await page.evaluate(() => document.querySelector('#methods').getBoundingClientRect().top + scrollY);
+  await page.evaluate(y => scrollTo(0, y + 40), mY);
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: 'shots/m6-methods.png' });
+  const aY = await page.evaluate(() => document.querySelector('#about').getBoundingClientRect().top + scrollY);
+  await page.evaluate(y => scrollTo(0, y + 120), aY);
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: 'shots/m7-about.png' });
+  console.log('MOBILE ERRORS', JSON.stringify(errors));
+
+  // reduced motion context
+  const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+  const p2 = await ctx2.newPage();
+  const errs2 = [];
+  p2.on('console', m => { if (m.type() === 'error') errs2.push(m.text()); });
+  p2.on('pageerror', e => errs2.push(e.message));
+  await p2.goto(URL, { waitUntil: 'networkidle' });
+  await p2.waitForTimeout(1200);
+  await p2.screenshot({ path: 'shots/r1-reduced-hero.png' });
+  const rInfo = await p2.evaluate(() => ({ reduced: document.documentElement.classList.contains('reduced'), loaderDisp: getComputedStyle(document.querySelector('#loader')).display, ready: document.body.classList.contains('ready'), revealIn: document.querySelectorAll('.reveal.in').length, totalReveal: document.querySelectorAll('.reveal').length }));
+  console.log('REDUCED', JSON.stringify(rInfo), 'errs', JSON.stringify(errs2));
+
+  // motion toggle test on normal desktop
+  const p3 = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const errs3 = [];
+  p3.on('console', m => { if (m.type() === 'error') errs3.push(m.text()); });
+  p3.on('pageerror', e => errs3.push(e.message));
+  await p3.goto(URL, { waitUntil: 'networkidle' });
+  await p3.waitForTimeout(2800);
+  await p3.click('#motionToggle');
+  await p3.waitForTimeout(500);
+  const t1 = await p3.evaluate(() => ({ reduced: document.documentElement.classList.contains('reduced'), label: document.querySelector('#motionToggle').textContent, pinDist: document.querySelector('#researchPin').style.getPropertyValue('--pin-dist') }));
+  await p3.screenshot({ path: 'shots/r2-motion-off.png' });
+  await p3.click('#motionToggle');
+  await p3.waitForTimeout(500);
+  const t2 = await p3.evaluate(() => ({ reduced: document.documentElement.classList.contains('reduced'), label: document.querySelector('#motionToggle').textContent, pinDist: document.querySelector('#researchPin').style.getPropertyValue('--pin-dist') }));
+  console.log('TOGGLE', JSON.stringify(t1), JSON.stringify(t2), 'errs', JSON.stringify(errs3));
+  await browser.close();
+})();
