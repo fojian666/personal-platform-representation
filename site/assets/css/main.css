@@ -1372,3 +1372,81 @@ html[data-cyber="b"] .now-item::after{background:linear-gradient(90deg,#7fe0ff,#
 html[data-cyber="b"] .now-title{color:#ffffff}
 html[data-cyber="b"] .now-item:hover .now-title{color:#bfe9ff;text-shadow:0 0 18px rgba(120,200,255,.45)}
 html[data-cyber="b"] .now-item p{color:#bcd7f0}
+
+/* ============================================================
+   WORLD SEAMS — hand-off bands between the five themed modules
+   (00→01 paper→chrome, 01→02 chrome→stars, 02→03 stars→holo, 04→05 cyber→sunset;
+   03→04 stays the original .sector-bridge)
+   ============================================================ */
+.world-seam{position:relative;overflow:hidden;height:clamp(104px,13vh,148px);pointer-events:none;background:#05060a}
+.world-seam .bridge-inner{position:relative;z-index:3;height:100%;padding-bottom:clamp(14px,2.4vh,22px)}
+.world-seam::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;z-index:2;pointer-events:none;opacity:.5;background-image:repeating-linear-gradient(90deg,rgba(210,224,250,.4) 0 1px,transparent 1px 28px)}
+.world-seam::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;z-index:2;pointer-events:none}
+.world-seam .bridge-track{background:linear-gradient(90deg,rgba(255,255,255,.14),rgba(255,255,255,.3) 45%,rgba(255,255,255,.14))}
+.world-seam .bridge-tag{color:#9aa6c4}
+.world-seam .bridge-tag .bt-name{color:#eef2fc}
+.seam-sheen{position:absolute;top:0;bottom:0;left:0;width:34%;z-index:1;pointer-events:none;background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.07) 45%,rgba(255,255,255,.16) 50%,rgba(255,255,255,.07) 55%,transparent 100%);transform:translateX(-120%);animation:seamSweep 7.5s ease-in-out infinite}
+@keyframes seamSweep{0%,18%{transform:translateX(-120%)}70%,100%{transform:translateX(330%)}}
+
+/* 00 → 01  paper desk → liquid chrome */
+.world-seam.seam-01{background:
+  radial-gradient(42% 130% at 60% 125%,rgba(195,214,255,.34),transparent 70%),
+  radial-gradient(48% 100% at 24% 10%,rgba(120,150,255,.16),transparent 72%),
+  linear-gradient(180deg,#101014 0%,#0b0d15 42%,#080b12 74%,#060810 100%)}
+.seam-01::after{background:linear-gradient(90deg,transparent,rgba(200,216,248,.55) 10%,#ffffff 42%,rgba(170,195,245,.65) 80%,transparent);box-shadow:0 0 22px rgba(150,185,255,.5)}
+.seam-01 .bridge-tag{color:#a9b7d2}
+.seam-01 .bt-code{color:#dbe6ff}
+.seam-01 .bridge-track span{background:linear-gradient(90deg,transparent,#9fb6e0,#ffffff,transparent);filter:drop-shadow(0 0 6px rgba(170,200,255,.8))}
+.seam-01 .bridge-tag i{background:#dbe6ff;box-shadow:0 0 10px rgba(200,220,255,.9)}
+.seam-01 .bridge-tag-r .bt-code{color:#9fb6e0}
+
+/* 01 → 02  chrome vault → star field */
+.world-seam.seam-12{background:
+  radial-gradient(circle at 14% 66%,rgba(232,240,255,.85) 0 1px,transparent 1.8px),
+  radial-gradient(circle at 38% 82%,rgba(210,225,255,.7) 0 1px,transparent 1.8px),
+  radial-gradient(circle at 62% 58%,rgba(235,242,255,.9) 0 1.4px,transparent 2.2px),
+  radial-gradient(circle at 83% 76%,rgba(200,220,255,.75) 0 1px,transparent 1.8px),
+  radial-gradient(56% 130% at 74% 125%,rgba(84,112,235,.42),transparent 72%),
+  radial-gradient(40% 90% at 16% 25%,rgba(150,180,255,.13),transparent 70%),
+  linear-gradient(180deg,#060810 0%,#070a16 46%,#060b1a 74%,#04060e 100%)}
+.seam-12::after{background:linear-gradient(90deg,transparent,rgba(150,178,255,.5) 12%,rgba(220,234,255,.95) 46%,rgba(130,164,255,.6) 84%,transparent);box-shadow:0 0 20px rgba(110,150,255,.55)}
+.seam-12 .bridge-track span{background:linear-gradient(90deg,transparent,#6f95ff,#dfe9ff,transparent);filter:drop-shadow(0 0 6px rgba(120,160,255,.85))}
+.seam-12 .bridge-tag i{background:#9fb8ff;box-shadow:0 0 10px #7a9fff}
+.seam-12 .bt-code{color:#9fb8ff}
+.seam-12 .bridge-tag-r .bt-code{color:#cfe0ff}
+
+/* 02 → 03  orbit → holo foil */
+.world-seam.seam-23{background:
+  radial-gradient(circle at 18% 70%,rgba(226,236,255,.8) 0 1px,transparent 1.8px),
+  radial-gradient(circle at 44% 60%,rgba(230,220,255,.8) 0 1.2px,transparent 2px),
+  radial-gradient(circle at 76% 74%,rgba(255,214,244,.85) 0 1px,transparent 1.8px),
+  radial-gradient(62% 130% at 52% 130%,rgba(170,110,255,.4),transparent 72%),
+  radial-gradient(46% 100% at 88% 100%,rgba(255,122,217,.24),transparent 70%),
+  linear-gradient(180deg,#04060e 0%,#090716 42%,#0e081c 70%,#07050f 100%)}
+.seam-23::after{background:linear-gradient(90deg,transparent,#a6f4ff 12%,#ffd6f4 34%,#ffe9a8 52%,#c9a6ff 76%,transparent);box-shadow:0 0 24px rgba(220,160,255,.6)}
+.seam-23 .bridge-track span{background:linear-gradient(90deg,transparent,#a6f4ff,#ffd6f4,#ffe9a8,transparent);filter:drop-shadow(0 0 6px rgba(220,170,255,.85))}
+.seam-23 .bridge-tag i{background:#c9a6ff;box-shadow:0 0 10px rgba(200,160,255,.9)}
+.seam-23 .bt-code{color:#d6b8ff}
+.seam-23 .bridge-tag-r .bt-code{color:#ff9be0}
+
+/* 04 → 05  night mode → sunset horizon */
+.world-seam.seam-45{background:
+  radial-gradient(70% 140% at 68% 138%,rgba(255,166,196,.62),rgba(255,80,150,.28) 38%,transparent 70%),
+  radial-gradient(52% 100% at 18% 104%,rgba(120,90,255,.38),transparent 72%),
+  linear-gradient(180deg,#0A0A10 0%,#120b26 34%,#22104a 60%,#34115c 82%,#44116c 100%)}
+.seam-45::after{background:linear-gradient(90deg,transparent,#8ff0ff 14%,#ff8ad0 50%,#ffb36b 82%,transparent);box-shadow:0 0 22px rgba(255,120,190,.6)}
+.seam-45 .bridge-track span{background:linear-gradient(90deg,transparent,#8ff0ff,#ff8ad0,transparent);filter:drop-shadow(0 0 6px rgba(255,130,200,.8))}
+.seam-45 .bridge-tag i{background:#ff8ad0;box-shadow:0 0 10px rgba(255,130,200,.9)}
+.seam-45 .bt-code{color:#ff9bd8}
+.seam-45 .bridge-tag-r .bt-code{color:#8ff0ff}
+.seam-45 .bridge-tag{color:#d9c6ec}
+.seam-floor{position:absolute;left:-20%;right:-20%;bottom:-8px;height:78%;z-index:1;pointer-events:none;opacity:.42;
+  background-image:linear-gradient(rgba(255,130,215,.75) 1px,transparent 1px),linear-gradient(90deg,rgba(140,225,255,.6) 1px,transparent 1px);
+  background-size:62px 30px;transform:perspective(260px) rotateX(64deg);transform-origin:50% 100%;
+  -webkit-mask-image:linear-gradient(to top,#000 8%,rgba(0,0,0,.5) 45%,transparent 88%);mask-image:linear-gradient(to top,#000 8%,rgba(0,0,0,.5) 45%,transparent 88%)}
+
+@media (max-width:767px){
+  .world-seam{height:98px}
+  .world-seam .bridge-inner{gap:9px;padding-bottom:13px}
+  .world-seam .bridge-tag{font-size:8px;letter-spacing:.08em;gap:6px}
+}

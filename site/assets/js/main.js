@@ -1647,6 +1647,29 @@
       methods.parentNode.insertBefore(bridge, methods);
       themeBridge = bridge;
     }
+    // hand-off seams between the other themed modules (03 -> 04 uses the bridge above)
+    const seamDefs = [
+      ['#research', 'seam-01', '// 00 → 01', 'PAPER DESK', 'LIQUID CHROME', 'CHROME / Y2K'],
+      ['#systems', 'seam-12', '// 01 → 02', 'CHROME VAULT', 'STAR FIELD', 'CONSTELLATION'],
+      ['#ideas', 'seam-23', '// 02 → 03', 'ORBIT', 'HOLO FOIL AHEAD', 'HOLO CARD'],
+      ['#about', 'seam-45', '// 04 → 05', 'NIGHT_MODE', 'SUNSET HORIZON', 'VAPORWAVE']
+    ];
+    seamDefs.forEach(([sel, cls, code, name, nameR, codeR]) => {
+      const target = qs(sel);
+      if (!target || qs('.' + cls)) return;
+      const seam = document.createElement('div');
+      seam.className = 'world-seam ' + cls;
+      seam.setAttribute('aria-hidden', 'true');
+      seam.innerHTML = '<span class="seam-sheen"></span>' +
+        (cls === 'seam-45' ? '<span class="seam-floor"></span>' : '') +
+        '<div class="container bridge-inner">' +
+          '<div class="bridge-tag mono"><i></i><span class="bt-code">' + code + '</span><span class="bt-name">' + name + '</span></div>' +
+          '<div class="bridge-track"><span></span><span></span></div>' +
+          '<div class="bridge-tag bridge-tag-r mono"><span class="bt-name">' + nameR + '</span><span class="bt-code">' + codeR + '</span><i></i></div>' +
+        '</div>';
+      target.parentNode.insertBefore(seam, target);
+      themeSections.push(seam);
+    });
   }
 
   function boot() {
