@@ -905,14 +905,18 @@
      5. Generic scroll reveal + counters
      ------------------------------------------------------------ */
   const revealEls = qsa('.reveal, .reveal-lines');
+  // Replayable reveal: add .in once ~12% of the block is on screen; drop it again when the block
+  // has fully left the viewport, so scrolling back (up or down) plays the entrance again.
   const revealIO = new IntersectionObserver(entries => {
+    if (!motionOn || html.classList.contains('reduced')) return;
     entries.forEach(en => {
       if (en.isIntersecting) {
-        en.target.classList.add('in');
-        revealIO.unobserve(en.target);
+        if (en.intersectionRatio >= 0.12) en.target.classList.add('in');
+      } else {
+        en.target.classList.remove('in');
       }
     });
-  }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+  }, { threshold: [0, 0.12], rootMargin: '0px 0px -6% 0px' });
   revealEls.forEach(el => revealIO.observe(el));
 
   // stagger delays for grouped items
