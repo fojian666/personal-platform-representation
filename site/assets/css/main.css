@@ -1286,3 +1286,45 @@ html[data-cyber="b"] #about .footer-base{text-shadow:0 1px 10px rgba(12,4,30,.45
 @media (max-width:1100px){
   html[data-cyber="b"] #about .about-side::before{inset:-14px -14px -16px}
 }
+
+/* ---------- ABOUT: affiliation plate fits the vaporwave glass instead of a white slab ---------- */
+html[data-cyber="b"] #about .affil-plate{background:linear-gradient(180deg,rgba(24,11,58,.74),rgba(10,5,28,.74));border:1px solid rgba(255,190,235,.28);border-radius:14px;padding:16px 18px;margin:18px 0 8px;color:#f4ebff;
+  box-shadow:0 18px 44px -26px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.12);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+html[data-cyber="b"] #about .affil-logos img{filter:brightness(0) invert(1) drop-shadow(0 0 10px rgba(255,150,225,.45));opacity:.94}
+html[data-cyber="b"] #about .affil-rule{background:linear-gradient(180deg,transparent,rgba(255,180,235,.7),transparent)}
+html[data-cyber="b"] #about .affil-cap{color:#ffb3dd}
+
+/* ---------- NOW: belongs to 01, so it speaks Liquid Chrome like Research ---------- */
+html[data-cyber="b"] .numbers{
+  position:relative;overflow:hidden;color:#e9eefb;border-top:0;border-bottom:0;
+  background:
+    radial-gradient(56% 46% at 88% 8%,rgba(126,156,255,.2),transparent 64%),
+    radial-gradient(44% 40% at 4% 86%,rgba(196,210,238,.09),transparent 66%),
+    linear-gradient(180deg,#060810 0%,#0a0d15 55%,#060810 100%);
+}
+html[data-cyber="b"] .numbers::before{top:0;height:8px;background:repeating-linear-gradient(90deg,rgba(200,214,244,.4) 0 1px,transparent 1px 28px);opacity:.55}
+html[data-cyber="b"] .numbers::after{content:"";position:absolute;left:-12%;bottom:-42%;width:min(60vw,700px);aspect-ratio:1;z-index:0;pointer-events:none;opacity:.38;border-radius:50%;
+  background:radial-gradient(closest-side at 40% 36%,rgba(255,255,255,.9),transparent 54%),radial-gradient(closest-side at 66% 62%,rgba(150,176,232,.7),transparent 60%),radial-gradient(closest-side at 46% 80%,rgba(70,86,128,.8),transparent 64%);
+  filter:blur(38px);animation:chromeDrift 21s ease-in-out infinite alternate-reverse}
+html[data-cyber="b"] .numbers > .container{position:relative;z-index:1}
+html[data-cyber="b"] .numbers .container::before{color:#9fb0d0;background-image:linear-gradient(#c9d6f0,#c9d6f0)}
+html[data-cyber="b"] .now-heading{font-style:italic;font-weight:500;letter-spacing:-.02em;
+  background:linear-gradient(180deg,#ffffff 0%,#9aa7bd 22%,#f6f9ff 38%,#59647c 52%,#e9efff 66%,#7c879c 82%,#ffffff 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
+  padding:.08em .16em .2em;margin:-.08em -.16em -.2em;filter:drop-shadow(0 6px 24px rgba(120,150,255,.32))}
+html[data-cyber="b"] .now-lead{color:#b9c3d8}
+html[data-cyber="b"] .now-grid{gap:clamp(12px,1.4vw,20px)}
+html[data-cyber="b"] .now-item{border-left:0;padding:clamp(20px,1.8vw,28px);border-radius:6px;
+  background:linear-gradient(155deg,#f9fbfe 0%,#d9dfe9 46%,#eef2f8 100%) padding-box;
+  border:1px solid rgba(205,218,240,.5);
+  box-shadow:0 24px 56px -36px rgba(130,160,255,.45),inset 0 1px 0 #fff;
+  transition:transform .5s var(--ease),box-shadow .5s var(--ease),border-color .4s}
+html[data-cyber="b"] .now-item:first-child{padding-left:clamp(20px,1.8vw,28px)}
+html[data-cyber="b"] .now-item:hover{transform:translateY(-5px);border-color:rgba(255,255,255,.86);background:linear-gradient(155deg,#fff 0%,#dfe5ef 46%,#f2f5fa 100%) padding-box;box-shadow:0 30px 64px -34px rgba(150,180,255,.6),inset 0 0 0 1px rgba(255,255,255,.35)}
+html[data-cyber="b"] .now-kicker{color:#274b9e}
+html[data-cyber="b"] .now-item::after{background:linear-gradient(90deg,#fff,#9fb6e0 35%,#fff)}
+html[data-cyber="b"] .now-title{color:#0d1016}
+html[data-cyber="b"] .now-item:hover .now-title{color:#1d3f96;text-shadow:0 0 16px rgba(120,160,255,.35)}
+html[data-cyber="b"] .now-item p{color:#3a4354}
+@media (max-width:1100px){ html[data-cyber="b"] .now-grid{gap:18px} }
+@media (max-width:767px){ html[data-cyber="b"] .now-item{padding:22px 20px} }

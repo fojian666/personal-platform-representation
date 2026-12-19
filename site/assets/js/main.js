@@ -38,7 +38,7 @@
   const researchBar = qs('#researchBar');
   const paperCounter = qs('#paperCounter');
   const methodSection = qs('#methods');
-  const themeSections = ['#research', '#systems', '#ideas', '#methods', '#about'].map(sel => qs(sel)).filter(Boolean);
+  const themeSections = ['#research', '.numbers', '#systems', '#ideas', '#methods', '#about'].map(sel => qs(sel)).filter(Boolean);
   const methodRailFill = qs('#methodRailFill');
   const progressBar = qs('#progressBar');
   const motionToggle = qs('#motionToggle');
