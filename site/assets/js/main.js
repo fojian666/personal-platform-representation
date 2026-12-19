@@ -907,6 +907,9 @@
   const revealEls = qsa('.reveal, .reveal-lines');
   // Replayable reveal: add .in once ~12% of the block is on screen; drop it again when the block
   // has fully left the viewport, so scrolling back (up or down) plays the entrance again.
+  // Direction follows where a block sits when it is off screen: above the viewport -> it will be
+  // entered by scrolling up, so it drops in from the top (.from-top); below the viewport -> it will
+  // be entered by scrolling down, so it rises from the bottom (default .reveal, +42px).
   const revealIO = new IntersectionObserver(entries => {
     if (!motionOn || html.classList.contains('reduced')) return;
     entries.forEach(en => {
@@ -914,6 +917,7 @@
         if (en.intersectionRatio >= 0.12) en.target.classList.add('in');
       } else {
         en.target.classList.remove('in');
+        en.target.classList.toggle('from-top', en.boundingClientRect.bottom <= 0);
       }
     });
   }, { threshold: [0, 0.12], rootMargin: '0px 0px -6% 0px' });

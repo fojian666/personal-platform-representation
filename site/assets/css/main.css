@@ -183,6 +183,12 @@ body.on-dark .index a.active .idx-num{color:var(--dark-accent)}
 .reveal-lines{overflow:hidden;padding-bottom:.26em;margin-bottom:calc(clamp(14px,2vw,24px) - .17em)}
 .reveal-lines > span{display:inline-block;transform:translateY(108%);transition:transform 1.15s var(--ease);transition-delay:var(--d,0ms);will-change:transform}
 .reveal-lines.in > span{transform:none}
+/* entering while scrolling up: blocks drop in from above instead of rising from below */
+.reveal.from-top:not(.in){transform:translateY(-42px)}
+.reveal-lines.from-top:not(.in) > span{transform:translateY(-108%)}
+.about-info.from-top:not(.in) .info-row{transform:translateY(-16px)}
+.news.from-top:not(.in) li{transform:translateY(-14px)}
+.scope.from-top:not(.in) .scope-col li{transform:translateY(-14px)}
 
 /* ---------- buttons ---------- */
 .btn{position:relative;display:inline-flex;align-items:center;gap:12px;padding:14px 16px 14px 24px;border:1px solid var(--ink);border-radius:999px;font-size:14.5px;letter-spacing:.02em;line-height:1;white-space:nowrap;transition:background .4s var(--ease),color .4s var(--ease),border-color .4s;will-change:transform;overflow:hidden}
