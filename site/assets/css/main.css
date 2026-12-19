@@ -6,11 +6,11 @@
    Dials: DESIGN_VARIANCE 8 / MOTION_INTENSITY 10 / VISUAL_DENSITY 4
    ============================================================ */
 
-@font-face{font-family:"Newsreader";src:url("../fonts/Newsreader-400-normal.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:"Newsreader";src:url("../fonts/Newsreader-400-italic.woff2") format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"EB Garamond";src:url("../fonts/ebgaramond-roman.woff2") format("woff2");font-weight:400 800;font-style:normal;font-display:swap}
+@font-face{font-family:"EB Garamond";src:url("../fonts/ebgaramond-italic.woff2") format("woff2");font-weight:400 800;font-style:italic;font-display:swap}
 @font-face{font-family:"JetBrains Mono";src:url("../fonts/JetBrainsMono-400-normal.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 /* Chinese face: LXGW WenKai (SIL OFL 1.1), subset to the glyphs the site uses: 400 body / 500 display.
-   Latin is intentionally left to Newsreader / JetBrains Mono / PingFang in the stacks below. */
+   Latin is intentionally left to EB Garamond / JetBrains Mono / PingFang in the stacks below. */
 @font-face{font-family:"LXGW WenKai";src:url("../fonts/lxgw-wenkai-regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"LXGW WenKai";src:url("../fonts/lxgw-wenkai-medium.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
 
@@ -30,7 +30,7 @@
   --dark-muted:#A6A298;
   --dark-rule:rgba(239,236,226,.19);
   --dark-accent:#8497FF;
-  --font-serif:"Newsreader","LXGW WenKai","Songti SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun",serif;
+  --font-serif:"EB Garamond","LXGW WenKai","Songti SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun",serif;
   --font-sans:"LXGW WenKai","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   --font-mono:"JetBrains Mono","LXGW WenKai","SFMono-Regular",Menlo,Consolas,monospace;
   --ease:cubic-bezier(.16,1,.3,1);
@@ -76,7 +76,7 @@ section[id],#contact{scroll-margin-top:calc(var(--nav-h) + 20px)}
 .skip:focus{top:12px}
 
 .mono{font-family:var(--font-mono);font-weight:400}
-/* Chinese display headings use the Medium cut of WenKai; English keeps Newsreader 400 */
+/* Chinese display headings use the Medium cut of WenKai; English keeps EB Garamond 400 */
 html[lang="zh-CN"] .hero-title,
 html[lang="zh-CN"] .sys-title,
 html[lang="zh-CN"] .idea h3,
@@ -220,6 +220,9 @@ body.ready .hero-title .line:nth-child(3) .line-in{transition-delay:.27s}
 .hero-title em{font-style:italic;color:var(--accent);font-family:var(--font-serif);padding-right:.03em}
 /* Chinese has no true italic: keep the accent words upright instead of faking an oblique slant */
 html[lang="zh-CN"] .hero-title em{font-style:normal}
+/* English hero title: the whole heading (every line, including the magenta words) is EB Garamond Italic 500 */
+html[lang="en"] .hero-title{font-style:italic;font-weight:500}
+html[lang="en"] .hero-title em{font-family:inherit;font-style:italic;font-weight:inherit}
 .hero-title-en{font-size:clamp(2rem,7.25vw,7.35rem);line-height:1.01;letter-spacing:-.032em}
 .hero-title-en .line:nth-child(1){padding-left:0}
 .hero-title-en .line:nth-child(2){padding-left:.26em}
