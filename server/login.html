@@ -35,7 +35,7 @@
   .brand:hover .mark{transform:rotate(-6deg) translateY(-1px)}
   .brand .sub,.top-right{display:flex;align-items:center;gap:10px}
   .aff{font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
-  .lang-switch{display:inline-flex;align-items:center;justify-content:center;min-width:38px;padding:7px 11px;border:1px solid rgba(22,22,21,.32);border-radius:999px;font-family:var(--mono);font-size:10px;line-height:1;letter-spacing:.06em;color:var(--ink);cursor:pointer;transition:background .35s var(--ease),color .35s,border-color .35s,transform .3s var(--ease)}
+  .lang-switch{display:inline-flex;align-items:center;justify-content:center;min-width:38px;min-height:40px;padding:7px 11px;border:1px solid rgba(22,22,21,.32);border-radius:999px;font-family:var(--mono);font-size:10px;line-height:1;letter-spacing:.06em;color:var(--ink);cursor:pointer;transition:background .35s var(--ease),color .35s,border-color .35s,transform .3s var(--ease)}
   .lang-switch:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
   .lang-switch:active{transform:scale(.94)}
   .center{flex:1;display:flex;flex-direction:column;justify-content:center;width:min(880px,100%);padding:clamp(24px,5vh,64px) 0}
@@ -86,7 +86,7 @@
   body.granted .veil b{opacity:1;transform:none}
   @media (max-width:640px){
     .aff{display:none}
-    .lang-switch{padding:6px 9px;min-width:34px}
+    .lang-switch{padding:8px 9px;min-width:40px;min-height:40px}
     .title{font-size:clamp(2.7rem,13vw,4rem)}
     .field{flex-wrap:wrap}
     .submit{width:100%;justify-content:space-between;margin-top:8px}
@@ -146,7 +146,7 @@ document.documentElement.dataset.cyber='b';
     <div class="brand"><span class="mark" id="brandMark">研究档案</span><span class="sub" id="brandSub">RESEARCH ARCHIVE</span></div>
     <div class="top-right">
       <span class="aff" id="aff">南京邮电大学人工智能学院 / 学生研究档案</span>
-      <button type="button" class="lang-switch mono" id="langBtn" aria-label="Switch to English">EN</button>
+      <button type="button" class="lang-switch mono" id="langBtn" aria-label="EN — Switch to English">EN</button>
     </div>
   </header>
 
@@ -206,7 +206,7 @@ document.documentElement.dataset.cyber='b';
       footB: '单密钥访问 / 无需账号',
       veilB: '欢迎回来。',
       brand: '研究档案', brandSub: 'RESEARCH ARCHIVE',
-      switchLabel: 'EN', switchAria: 'Switch to English'
+      switchLabel: 'EN', switchAria: 'EN — Switch to English'
     },
     en: {
       docTitle: 'Enter access key | Research Archive',
@@ -226,7 +226,7 @@ document.documentElement.dataset.cyber='b';
       footB: 'Single-key access / no accounts',
       veilB: 'Welcome back.',
       brand: 'Research Archive', brandSub: 'NJUPT AI / 2026',
-      switchLabel: '中文', switchAria: '切换到中文'
+      switchLabel: '中文', switchAria: '中文 — 切换到中文'
     }
   };
   let lang = 'zh';

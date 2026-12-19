@@ -41,7 +41,6 @@
   const methodRailFill = qs('#methodRailFill');
   const progressBar = qs('#progressBar');
   const motionToggle = qs('#motionToggle');
-  const footerMark = qs('.footer-mark');
   const papers = qsa('.paper');
   const totalPapers = papers.length;
 
@@ -427,6 +426,13 @@
 
   function getPaperData() { return lang === 'en' ? PAPER_DATA_EN : PAPER_DATA_ZH; }
 
+  // Intrinsic pixel sizes of the dialog figures, so the browser can reserve the exact
+  // box before the (lazy-inserted) image decodes instead of shifting the layout.
+  const PAPER_IMG_DIMS = {
+    p1: [1500, 636], p2: [1500, 628], p3: [1500, 517],
+    p4: [1500, 500], p5: [1500, 1063], p6: [1170, 482]
+  };
+
   /* ------------------------------------------------------------
      3. Dialog
      ------------------------------------------------------------ */
@@ -443,13 +449,14 @@
     const metrics = p.metrics.map(([v, l]) => `<div class="m-metric"><b>${v}</b><span>${l}</span></div>`).join('');
     const points = p.approach.map(x => `<li>${x}</li>`).join('');
     const tags = p.tags.map(x => `<li>${x}</li>`).join('');
+    const dims = PAPER_IMG_DIMS[id] || [1500, 700];
     return `
       <div class="m-meta m-anim"><span>${p.num} / ${String(totalPapers).padStart(2, '0')}</span><span class="m-kicker">${p.kicker}</span></div>
       <h3 class="m-title m-anim" id="modalTitle">${p.title}</h3>
       <p class="m-sub m-anim">${p.subtitle}</p>
       <span class="m-status m-anim">${p.status}</span>
       <figure class="m-figure m-anim">
-        <img src="${p.img}" alt="${p.alt}" width="1500" height="700">
+        <img src="${p.img}" alt="${p.alt}" width="${dims[0]}" height="${dims[1]}">
         <figcaption>${p.caption}</figcaption>
       </figure>
       <div class="m-cols">
@@ -503,7 +510,17 @@
 
   papers.forEach(paper => {
     paper.setAttribute('aria-haspopup', 'dialog');
-    paper.addEventListener('click', e => openPaper(paper.dataset.paper, paper, e));
+    let downX = null, downY = null;
+    paper.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' && e.button === 0) { downX = e.clientX; downY = e.clientY; }
+    });
+    paper.addEventListener('click', e => {
+      // dragging to select text inside a card (or any drag gesture) must not open the dialog
+      if (downX !== null && (Math.abs(e.clientX - downX) > 8 || Math.abs(e.clientY - downY) > 8)) return;
+      const sel = window.getSelection && window.getSelection();
+      if (sel && !sel.isCollapsed && sel.toString().trim()) return;
+      openPaper(paper.dataset.paper, paper, e);
+    });
     paper.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPaper(paper.dataset.paper, paper, null); }
     });
@@ -664,7 +681,6 @@
     // Remember where the reader is. Inside the pinned paper pan we keep the relative
     // progress (same paper on screen); elsewhere we keep the absolute scroll offset.
     const prevY = window.scrollY;
-    const prevX = window.scrollX;
     const inPin = !isInitial && pinActive && pinDist > 0 && prevY > pinTop - 12 && prevY < pinTop + pinDist + 12;
     const pinProgress = inPin ? clamp((prevY - pinTop) / pinDist, 0, 1) : 0;
     if (langDecode) finishLangDecode();
@@ -733,7 +749,7 @@
     qsa('.hero-title').forEach(el => el.classList.toggle('hero-title-en', l === 'en'));
     if (langBtn) {
       langBtn.textContent = l === 'en' ? '中文' : 'EN';
-      langBtn.setAttribute('aria-label', l === 'en' ? '切换到中文' : 'Switch to English');
+      langBtn.setAttribute('aria-label', l === 'en' ? '中文 — 切换到中文' : 'EN — Switch to English');
     }
     // scramble caches original text in data-orig; drop it so a hover after switching uses the new copy
     qsa('[data-scramble]').forEach(el => { delete el.dataset.orig; });
@@ -773,43 +789,6 @@
   }
 
   /* ------------------------------------------------------------
-     4. Email copy
-     ------------------------------------------------------------ */
-  const emailBtn = qs('#emailBtn');
-  if (emailBtn) {
-    const copyLabel = qs('.email-copy', emailBtn);
-    let resetTimer = null;
-    emailBtn.addEventListener('click', async () => {
-      const text = emailBtn.dataset.email;
-      let ok = false;
-      try {
-        if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); ok = true; }
-      } catch (e) { ok = false; }
-      if (!ok) {
-        const ta = document.createElement('textarea');
-        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-        document.body.appendChild(ta); ta.select();
-        try { document.execCommand('copy'); ok = true; } catch (e) { ok = false; }
-        document.body.removeChild(ta);
-      }
-      if (!ok) {
-        try {
-          const range = document.createRange();
-          const txt = qs('.email-text', emailBtn);
-          range.selectNodeContents(txt);
-          const sel = window.getSelection();
-          sel.removeAllRanges();
-          sel.addRange(range);
-        } catch (e) {}
-      }
-      copyLabel.textContent = ok ? 'COPIED' : 'SELECTED';
-      emailBtn.classList.add('copied');
-      clearTimeout(resetTimer);
-      resetTimer = setTimeout(() => { copyLabel.textContent = 'COPY'; emailBtn.classList.remove('copied'); }, 1700);
-    });
-  }
-
-  /* ------------------------------------------------------------
      5. Generic scroll reveal + counters
      ------------------------------------------------------------ */
   const revealEls = qsa('.reveal, .reveal-lines');
@@ -832,8 +811,7 @@
   function formatCount(val, decimals, prefix, suffix) {
     const fixed = Number(val).toFixed(decimals);
     const [int, dec] = fixed.split('.');
-    const withSep = int.length > 3 ? int : int;
-    return (prefix || '') + withSep + (decimals > 0 ? '.' + dec : '') + (suffix || '');
+    return (prefix || '') + int + (decimals > 0 ? '.' + dec : '') + (suffix || '');
   }
 
   const counters = qsa('[data-count]');
@@ -1018,9 +996,9 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       gap = W < 700 ? 28 : 30;
       cols = Math.ceil(W / gap) + 2; rows = Math.ceil(H / gap) + 2;
-      if (reduceDraw) draw(0, 0);
+      if (reduceDraw) draw(0);
     }
-    function draw(t, scroll) {
+    function draw(t) {
       if (!ctx) return;
       ctx.clearRect(0, 0, W, H);
       const cyber = html.dataset.cyber === 'b';
@@ -1058,13 +1036,17 @@
         }
       }
     }
+    let lastDraw = 0;
     function loop(now) {
       if (!running) return;
+      rafId = requestAnimationFrame(loop);
+      // ~30 fps is plenty for a background field (same budget as the login gate canvas)
+      if (now - lastDraw < 33) return;
+      lastDraw = now;
       const t = now - t0;
       if (tmx < -900) { tmx = W * 0.68; tmy = H * 0.42; mx = tmx; my = tmy; }
       mx = lerp(mx, tmx, 0.05); my = lerp(my, tmy, 0.05);
-      draw(t, 0);
-      rafId = requestAnimationFrame(loop);
+      draw(t);
     }
     function start() {
       if (!ctx || !motionOn || reduceDraw) return;
@@ -1084,7 +1066,7 @@
       if (!motionOn) {
         reduceDraw = true;
         mx = W * 0.68; my = H * 0.42;
-        draw(0, 0);
+        draw(0);
         return;
       }
       reduceDraw = false;
@@ -1102,7 +1084,7 @@
       }, { passive: true });
       start();
     }
-    function drawOnce() { if (ctx) { reduceDraw = true; mx = W * 0.68; my = H * 0.42; draw(0, 0); } }
+    function drawOnce() { if (ctx) { reduceDraw = true; mx = W * 0.68; my = H * 0.42; draw(0); } }
     function setMotion(on) {
       if (!ctx) return;
       if (on) {
@@ -1120,7 +1102,6 @@
   /* ------------------------------------------------------------
      9. Scroll engine: single rAF loop
      ------------------------------------------------------------ */
-  let lastY = window.scrollY;
   let scrollRaf = null;
   let ticking = false;
   const sectionEls = { research: qs('#research'), systems: qs('#systems'), ideas: qs('#ideas'), methods: qs('#methods'), about: qs('#about') };
@@ -1128,8 +1109,16 @@
   const indexLinks = qsa('.index a');
 
   function setActiveSection(id) {
-    navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + id));
-    indexLinks.forEach(a => a.classList.toggle('active', a.dataset.index === id));
+    navLinks.forEach(a => {
+      const on = a.getAttribute('href') === '#' + id;
+      a.classList.toggle('active', on);
+      if (on) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+    });
+    indexLinks.forEach(a => {
+      const on = a.dataset.index === id;
+      a.classList.toggle('active', on);
+      if (on) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+    });
   }
   setActiveSection('top');
 
@@ -1154,11 +1143,8 @@
 
     progressBar.style.setProperty('--progress', p.toFixed(4));
 
-    // nav hide / show + scrolled state
+    // nav scrolled state (the bar stays visible; language and motion controls live in it)
     nav.classList.toggle('scrolled', y > 24);
-    if (y > lastY + 6 && y > vh * 0.7 && !modalOpen) nav.classList.add('hidden');
-    else if (y < lastY - 6 || y < 80 || modalOpen) nav.classList.remove('hidden');
-    lastY = y;
 
     // hero parallax + fade
     if (y < vh * 1.15) {
@@ -1170,15 +1156,6 @@
     }
 
     updatePaperFocus();
-
-    // footer big mark: scroll-driven fill sweep + parallax
-    if (footerMark) {
-      const fr = footerMark.getBoundingClientRect();
-      let fp = clamp((vh - fr.top) / (fr.height + vh * 0.55), 0, 1);
-      fp = Math.max(fp, clamp(1 - (maxY - y) / 140, 0, 1));
-      footerMark.style.setProperty('--fill', (easeOutCubic(fp) * 100).toFixed(1));
-      footerMark.style.setProperty('--fy', ((1 - fp) * 8).toFixed(2));
-    }
 
     // pinned horizontal research
     if (pinActive && pinDist > 0) {
@@ -1227,19 +1204,13 @@
     window.addEventListener('resize', onResize, { passive: true });
     onScroll();
   }
-  function stopScrollLoop() {
-    window.removeEventListener('scroll', onScroll);
-    window.removeEventListener('resize', onResize);
-    if (motionOn) { /* keep only when toggled off */ }
-  }
-
   let resizeTimer = null;
   function onResize() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       computePin();
       Field.resize();
-      if (motionOn) { lastY = -1; onScroll(); }
+      if (motionOn) onScroll();
     }, 160);
   }
 
@@ -1302,7 +1273,7 @@
     html.classList.toggle('reduced', !motionOn);
     if (motionToggle) {
       motionToggle.textContent = motionOn ? 'MOTION ON' : 'MOTION OFF';
-      motionToggle.setAttribute('aria-pressed', String(!motionOn));
+      motionToggle.setAttribute('aria-pressed', String(motionOn));
     }
     if (!motionOn) {
       // calm mode: show everything immediately
@@ -1324,7 +1295,6 @@
       if (nav) nav.classList.remove('on-dark');
       if (cursor) cursor.classList.remove('on-dark');
       papers.forEach(p => p.style.removeProperty('--off'));
-      if (footerMark) { footerMark.style.removeProperty('--fill'); footerMark.style.removeProperty('--fy'); }
       Field.drawOnce && Field.drawOnce();
     } else {
       html.classList.add('has-cursor');
@@ -1347,7 +1317,6 @@
         startScrollLoop();
         updateCursorLoop();
         revealEls.forEach(el => { if (!el.classList.contains('in')) revealIO.observe(el); });
-        lastY = -1;
         ticking = false;
         requestAnimationFrame(scrollFrame);
       }

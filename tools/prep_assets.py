@@ -48,3 +48,10 @@ if farm_candidates:
 
 # --- OG image
 to_webp(f"{HOME}/大学生创新创业大赛/成果工作区/01_论文/英文投稿包/figures_en/fig2_architecture_en.png", "og-cover.webp", 1200, 80, crop=(0,0,1,1))
+
+# --- Social card: JPG 1200x630 (most OG crawlers do not accept WebP) ---
+og = Image.open(os.path.join(OUT, "og-cover.webp")).convert("RGB")
+card = Image.new("RGB", (1200, 630), (241, 238, 229))
+og.thumbnail((1200, 630), Image.LANCZOS)
+card.paste(og, ((1200 - og.width) // 2, (630 - og.height) // 2))
+card.save(os.path.join(OUT, "og-cover.jpg"), "JPEG", quality=86, optimize=True, progressive=True)
