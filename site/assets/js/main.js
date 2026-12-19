@@ -38,6 +38,7 @@
   const researchBar = qs('#researchBar');
   const paperCounter = qs('#paperCounter');
   const methodSection = qs('#methods');
+  const themeSections = ['#research', '#systems', '#ideas', '#methods', '#about'].map(sel => qs(sel)).filter(Boolean);
   const methodRailFill = qs('#methodRailFill');
   const progressBar = qs('#progressBar');
   const motionToggle = qs('#motionToggle');
@@ -1278,17 +1279,27 @@
 
     updatePaperFocus();
 
-    // methods progress rail + dark nav state
+    // methods progress rail
     if (methodSection) {
       const r = methodSection.getBoundingClientRect();
-      const local = clamp((vh * 0.55 - r.top) / r.height, 0, 1);
       methodSection.style.setProperty('--mprog', clamp((vh - r.top) / (r.height + vh * 0.2), 0, 1).toFixed(4));
       if (methodRailFill) methodRailFill.style.setProperty('--mprog', clamp((vh - r.top - vh * 0.25) / (r.height * 0.78), 0, 1).toFixed(4));
-      const darkNow = r.top <= vh * 0.42 && r.bottom >= vh * 0.42;
-      nav.classList.toggle('on-dark', darkNow);
-      body.classList.toggle('on-dark', darkNow);
-      if (cursor) cursor.classList.toggle('on-dark', darkNow);
     }
+
+    // dark nav/cursor state: true whenever the probe line sits inside any night-themed module
+    const probeY = vh * 0.42;
+    let darkNow = false;
+    for (let i = 0; i < themeSections.length; i++) {
+      const r = themeSections[i].getBoundingClientRect();
+      if (r.top <= probeY && r.bottom >= probeY) { darkNow = true; break; }
+    }
+    if (!darkNow && themeBridge) {
+      const br = themeBridge.getBoundingClientRect();
+      if (br.top <= probeY && br.bottom >= probeY) darkNow = true;
+    }
+    nav.classList.toggle('on-dark', darkNow);
+    body.classList.toggle('on-dark', darkNow);
+    if (cursor) cursor.classList.toggle('on-dark', darkNow);
 
     // hero canvas visibility not needed (IntersectionObserver handles)
   }
@@ -1415,6 +1426,7 @@
       try { localStorage.setItem('archive-motion', motionOn ? 'on' : 'off'); } catch (e) {}
       applyMotionState(false);
       Field.setMotion(motionOn);
+      if (restartThemes) restartThemes();
       if (motionOn) {
         // restart every rAF loop that paused while motion was off, otherwise the custom
         // cursor ring freezes where it was clicked (on this very button) and, when the page
@@ -1437,6 +1449,172 @@
       if (img.complete && img.naturalWidth) mark(); else img.addEventListener('load', mark, { once: true });
       if (!img.complete) img.addEventListener('load', () => { syncResearch(); }, { once: true });
     });
+  }
+
+  /* ------------------------------------------------------------
+     11.5 Section worlds: constellation canvas, holo tilt, vapor scene
+     ------------------------------------------------------------ */
+  let restartThemes = null;
+  let themeBridge = null;
+  function initConstellation() {
+    const section = qs('#systems');
+    if (!section) return;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'sys-field';
+    canvas.setAttribute('aria-hidden', 'true');
+    section.insertBefore(canvas, section.firstChild);
+    const ctx = canvas.getContext && canvas.getContext('2d');
+    if (!ctx) return;
+    let W = 0, H = 0, dpr = 1, pts = [], raf = 0, visible = false;
+    const mouse = { x: -1, y: -1 };
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const still = () => !motionOn || html.classList.contains('reduced') || document.hidden;
+
+    function build() {
+      const rect = section.getBoundingClientRect();
+      W = Math.max(320, Math.round(rect.width));
+      H = Math.max(480, Math.round(rect.height));
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const count = W < 700 ? 44 : 92;
+      pts = Array.from({ length: count }, () => ({
+        x: Math.random() * W, y: Math.random() * H,
+        vx: rnd(-0.09, 0.09), vy: rnd(-0.07, 0.07),
+        r: rnd(0.7, 2.1), ph: Math.random() * Math.PI * 2,
+        tint: Math.random() < 0.24
+      }));
+    }
+
+    function draw(t) {
+      ctx.clearRect(0, 0, W, H);
+      const link = W < 700 ? 116 : 150;
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        if (!still()) {
+          p.x += p.vx; p.y += p.vy;
+          if (p.x < -24) p.x = W + 24; else if (p.x > W + 24) p.x = -24;
+          if (p.y < -24) p.y = H + 24; else if (p.y > H + 24) p.y = -24;
+          if (mouse.x >= 0) {
+            const dx = mouse.x - p.x, dy = mouse.y - p.y, d2 = dx * dx + dy * dy;
+            if (d2 < 42000 && d2 > 4) { p.x += dx * 0.00022; p.y += dy * 0.00022; }
+          }
+        }
+      }
+      // links between neighbouring stars
+      ctx.lineWidth = 0.7;
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i];
+        for (let j = i + 1; j < pts.length; j++) {
+          const b = pts[j];
+          const dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
+          if (d2 > link * link) continue;
+          const alpha = (1 - Math.sqrt(d2) / link) * 0.34;
+          ctx.strokeStyle = 'rgba(134,166,255,' + alpha.toFixed(3) + ')';
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
+        if (mouse.x >= 0) {
+          const mdx = mouse.x - a.x, mdy = mouse.y - a.y, md2 = mdx * mdx + mdy * mdy;
+          if (md2 < 32400) {
+            ctx.strokeStyle = 'rgba(170,200,255,' + ((1 - Math.sqrt(md2) / 180) * 0.32).toFixed(3) + ')';
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
+          }
+        }
+      }
+      // stars with a slow twinkle
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        const tw = 0.62 + 0.32 * Math.sin((t || 0) * 0.0015 + p.ph);
+        ctx.fillStyle = p.tint ? 'rgba(150,182,255,' + tw.toFixed(3) + ')' : 'rgba(232,240,255,' + tw.toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        if (p.r > 1.7) {
+          ctx.fillStyle = 'rgba(140,170,255,.16)';
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 3.2, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+
+    function loop(t) {
+      raf = 0;
+      if (!visible || still()) return;
+      draw(t);
+      raf = requestAnimationFrame(loop);
+    }
+    function start() {
+      if (!visible || still()) return;
+      if (!raf) raf = requestAnimationFrame(loop);
+    }
+
+    build();
+    draw(0);
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(entries => {
+        entries.forEach(en => { visible = en.isIntersecting; if (visible) start(); });
+      }, { threshold: 0.04 }).observe(section);
+    } else { visible = true; start(); }
+    let rz = 0;
+    const rebuild = () => { clearTimeout(rz); rz = setTimeout(() => { build(); draw(0); start(); }, 140); };
+    window.addEventListener('resize', rebuild);
+    if ('ResizeObserver' in window) {
+      let roRaf = 0;
+      new ResizeObserver(() => {
+        if (roRaf) return;
+        roRaf = requestAnimationFrame(() => { roRaf = 0; build(); draw(0); start(); });
+      }).observe(section);
+    }
+    section.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') { mouse.x = -1; return; }
+      const r = section.getBoundingClientRect();
+      mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
+    }, { passive: true });
+    section.addEventListener('pointerleave', () => { mouse.x = -1; mouse.y = -1; });
+    restartThemes = () => { build(); draw(0); start(); };
+  }
+
+  function initSectionThemes() {
+    const about = qs('#about');
+    if (about && !qs('.vapor-scene', about)) {
+      const scene = document.createElement('div');
+      scene.className = 'vapor-scene';
+      scene.setAttribute('aria-hidden', 'true');
+      scene.innerHTML = '<span class="vapor-sun"></span><span class="vapor-grid"></span>';
+      about.insertBefore(scene, about.firstChild);
+    }
+    const ideas = qs('#ideas');
+    if (ideas) {
+      qsa('.idea', ideas).forEach(card => {
+        let raf = 0, nx = 0, ny = 0;
+        const apply = () => {
+          raf = 0;
+          card.style.setProperty('--mx', (50 + nx * 50).toFixed(1) + '%');
+          card.style.setProperty('--my', (50 + ny * 50).toFixed(1) + '%');
+          card.style.setProperty('--hue', (210 + nx * 130 + ny * 60).toFixed(0));
+          card.style.setProperty('--holo-tilt', 'perspective(900px) rotateX(' + (-ny * 6.5).toFixed(2) + 'deg) rotateY(' + (nx * 7.5).toFixed(2) + 'deg)');
+        };
+        card.addEventListener('pointerenter', e => {
+          if (e.pointerType === 'touch' || !motionOn) return;
+          card.classList.add('holo-live');
+        });
+        card.addEventListener('pointermove', e => {
+          if (e.pointerType === 'touch' || !motionOn) return;
+          const r = card.getBoundingClientRect();
+          nx = clamp(((e.clientX - r.left) / r.width - 0.5) * 2, -1, 1);
+          ny = clamp(((e.clientY - r.top) / r.height - 0.5) * 2, -1, 1);
+          if (!raf) raf = requestAnimationFrame(apply);
+        });
+        card.addEventListener('pointerleave', () => {
+          card.classList.remove('holo-live');
+          card.style.removeProperty('--holo-tilt');
+          card.style.removeProperty('--hue');
+          card.style.setProperty('--mx', '50%');
+          card.style.setProperty('--my', '50%');
+        });
+      });
+    }
+    initConstellation();
   }
 
   function initCyberUI() {
@@ -1467,12 +1645,14 @@
           '<div class="bridge-tag bridge-tag-r mono"><span class="bt-name">ENTERING DARK SECTOR</span><span class="bt-code">NIGHT_MODE</span><i></i></div>' +
         '</div>';
       methods.parentNode.insertBefore(bridge, methods);
+      themeBridge = bridge;
     }
   }
 
   function boot() {
     applyLanguage(lang, { initial: true });
     initCyberUI();
+    initSectionThemes();
     initCursor();
     initMagnetic();
     initTilt();
