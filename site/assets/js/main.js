@@ -44,6 +44,12 @@
   const papers = qsa('.paper');
   const totalPapers = papers.length;
 
+  // Read-only surface: block text selection, copy / cut / paste, context menu and dragging.
+  const isEditable = e => !!(e.target && e.target.closest && e.target.closest('input, textarea'));
+  ['selectstart', 'copy', 'cut', 'paste', 'contextmenu', 'dragstart'].forEach(ev => {
+    document.addEventListener(ev, e => { if (!isEditable(e)) e.preventDefault(); }, true);
+  });
+
   /* ------------------------------------------------------------
      1. Pinned horizontal research pan: measurement
      ------------------------------------------------------------ */

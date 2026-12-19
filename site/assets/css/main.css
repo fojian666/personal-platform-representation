@@ -48,6 +48,11 @@ body{
   overflow-x:hidden;
 }
 body.loading{overflow:hidden;height:100vh}
+/* read-only surface: no text selection, copy, image drag or iOS long-press callout */
+html,body{-webkit-user-select:none;-moz-user-select:none;user-select:none;-webkit-touch-callout:none}
+body *{-webkit-user-select:none;-moz-user-select:none;user-select:none}
+input,textarea{-webkit-user-select:text;-moz-user-select:text;user-select:text;-webkit-touch-callout:default}
+img{-webkit-user-drag:none;user-drag:none}
 html.js[data-lang="en"]:not(.i18n-ready) .nav,
 html.js[data-lang="en"]:not(.i18n-ready) .index,
 html.js[data-lang="en"]:not(.i18n-ready) main,

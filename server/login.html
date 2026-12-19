@@ -23,6 +23,10 @@
     margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.7;
     -webkit-font-smoothing:antialiased;overflow:hidden;
   }
+  /* read-only page chrome; only the access-key input stays selectable */
+  html,body{-webkit-user-select:none;-moz-user-select:none;user-select:none;-webkit-touch-callout:none}
+  body *{-webkit-user-select:none;-moz-user-select:none;user-select:none}
+  input{-webkit-user-select:text;-moz-user-select:text;user-select:text;-webkit-touch-callout:default}
   canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:0;transition:opacity 1.4s var(--ease)}
   body.ready canvas{opacity:1}
   .grain{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.3;mix-blend-mode:multiply;
@@ -186,6 +190,10 @@ document.documentElement.dataset.cyber='b';
   const msg = document.getElementById('msg');
   const submitLabel = document.getElementById('submitLabel');
   const langBtn = document.getElementById('langBtn');
+  const isEditable = e => !!(e.target && e.target.closest && e.target.closest('input, textarea'));
+  ['selectstart', 'copy', 'cut', 'paste', 'contextmenu', 'dragstart'].forEach(ev => {
+    document.addEventListener(ev, e => { if (!isEditable(e)) e.preventDefault(); }, true);
+  });
   const LANG_KEY = 'archive-lang';
   const I18N = {
     zh: {
