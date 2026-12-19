@@ -15,14 +15,14 @@
 <meta property="og:site_name" content="研究档案">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="assets/favicon.svg?v=20261220h" type="image/svg+xml">
+<link rel="icon" href="assets/favicon.svg?v=20261220i" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/ebgaramond-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/ebgaramond-roman.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/zhuque-fangsong-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/lxgw-wenkai-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/lxgw-wenkai-medium.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="theme-color" content="#F1EEE5">
-<link rel="stylesheet" href="assets/css/main.css?v=20261220h">
+<link rel="stylesheet" href="assets/css/main.css?v=20261220i">
 <noscript><style>.loader,.cursor,.motion-toggle,.progress,.index{display:none!important}.reveal,.reveal-lines>span,.hero-title .line-in,.hero-statement,.hero-actions,.hero-foot,.hero-canvas,.dossier-head,.dossier-peek,.dossier-list li{opacity:1!important;transform:none!important}.research-pin{height:auto!important}.research-sticky{position:static!important;height:auto!important}.research-track{overflow-x:auto!important;transform:none!important}.marquee-track{animation:none!important}</style></noscript>
 <script>
 (function(){var d=document.documentElement;d.classList.remove('no-js');d.classList.add('js');
@@ -114,14 +114,14 @@ d.dataset.lang=l;if(l==='en')d.lang='en';})();
 
     <!-- DOSSIER: six papers as archive drawers (hover pulls the figure plate, click jumps to the paper) -->
     <aside class="dossier" id="dossier" aria-label="论文卷宗索引">
-      <div class="dossier-head mono"><span>卷宗索引 / DOSSIER INDEX</span><span>06 / 06</span></div>
+      <div class="dossier-head mono"><span>卷宗索引 / DOSSIER INDEX</span><span id="dossierCount">06 / 06</span></div>
       <ol class="dossier-list">
-        <li><button type="button" class="dossier-row" data-paper="p1" data-cursor="OPEN"><span class="d-no mono">01</span><span class="d-main"><span class="d-title">ParcelBridge-CA</span></span><span class="d-status mono">投稿包完成</span></button></li>
-        <li><button type="button" class="dossier-row" data-paper="p2" data-cursor="OPEN"><span class="d-no mono">02</span><span class="d-main"><span class="d-title">Verso</span></span><span class="d-status mono">初稿 10 页</span></button></li>
-        <li><button type="button" class="dossier-row" data-paper="p3" data-cursor="OPEN"><span class="d-no mono">03</span><span class="d-main"><span class="d-title">AnisoShift</span></span><span class="d-status mono">在投审稿</span></button></li>
-        <li><button type="button" class="dossier-row" data-paper="p4" data-cursor="OPEN"><span class="d-no mono">04</span><span class="d-main"><span class="d-title">CentraGate</span></span><span class="d-status mono">修改中</span></button></li>
-        <li><button type="button" class="dossier-row" data-paper="p5" data-cursor="OPEN"><span class="d-no mono">05</span><span class="d-main"><span class="d-title">UNMUTE</span></span><span class="d-status mono">合作投稿</span></button></li>
-        <li><button type="button" class="dossier-row" data-paper="p6" data-cursor="OPEN"><span class="d-no mono">06</span><span class="d-main"><span class="d-title">Relief</span></span><span class="d-status mono">初稿完成</span></button></li>
+        <li><button type="button" class="dossier-row" data-paper="p1" data-fig="FRAMEWORK" data-cursor="OPEN"><span class="d-no mono">01</span><span class="d-main"><span class="d-title">ParcelBridge-CA</span></span><span class="d-status mono">投稿包完成</span></button></li>
+        <li><button type="button" class="dossier-row" data-paper="p2" data-fig="PLACEMENT" data-cursor="OPEN"><span class="d-no mono">02</span><span class="d-main"><span class="d-title">Verso</span></span><span class="d-status mono">初稿 10 页</span></button></li>
+        <li><button type="button" class="dossier-row" data-paper="p3" data-fig="PUSH PLANNING" data-cursor="OPEN"><span class="d-no mono">03</span><span class="d-main"><span class="d-title">AnisoShift</span></span><span class="d-status mono">在投审稿</span></button></li>
+        <li><button type="button" class="dossier-row" data-paper="p4" data-fig="ERASURE" data-cursor="OPEN"><span class="d-no mono">04</span><span class="d-main"><span class="d-title">CentraGate</span></span><span class="d-status mono">修改中</span></button></li>
+        <li><button type="button" class="dossier-row" data-paper="p5" data-fig="READOUT" data-cursor="OPEN"><span class="d-no mono">05</span><span class="d-main"><span class="d-title">UNMUTE</span></span><span class="d-status mono">合作投稿</span></button></li>
+        <li><button type="button" class="dossier-row" data-paper="p6" data-fig="PROTOCOL" data-cursor="OPEN"><span class="d-no mono">06</span><span class="d-main"><span class="d-title">Relief</span></span><span class="d-status mono">初稿完成</span></button></li>
       </ol>
       <figure class="dossier-peek" id="dossierPeek" aria-hidden="true">
         <img id="dossierPeekImg" src="assets/img/p1-parcelbridge.webp" alt="" width="1500" height="636">
@@ -539,7 +539,7 @@ d.dataset.lang=l;if(l==='en')d.lang='en';})();
   </div>
 </div>
 
-<script src="assets/js/i18n-data.js?v=20261220h" defer></script>
-<script src="assets/js/main.js?v=20261220h" defer></script>
+<script src="assets/js/i18n-data.js?v=20261220i" defer></script>
+<script src="assets/js/main.js?v=20261220i" defer></script>
 </body>
 </html>

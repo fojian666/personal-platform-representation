@@ -640,30 +640,49 @@
     });
   });
   qsa('[data-close]', modal).forEach(el => el.addEventListener('click', closePaper));
+  document.addEventListener('keydown', e => {
+    if (!modalOpen) return;
+    if (e.key === 'Escape') { closePaper(); return; }
+    if (e.key === 'Tab') {
+      const f = qsa('button, [href], input, [tabindex]:not([tabindex="-1"])', modalPanel).filter(el => el.offsetParent !== null);
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
 
   /* ------------------------------------------------------------
      3.4 Hero dossier: six archive drawers
      Hover / focus a row to pull that paper's figure plate; click to jump to the paper.
      ------------------------------------------------------------ */
-  const dossierRows = qsa('.dossier-row');
+  const dossierEl = qs('#dossier');
+  const dossierRowSel = '.dossier-row';
+  const dossierRows = () => qsa(dossierRowSel);
   const dossierPeek = qs('#dossierPeek');
   const dossierPeekImg = qs('#dossierPeekImg');
   const dossierPeekCap = qs('#dossierPeekCap');
   const dossierPeekField = qs('#dossierPeekField');
-  const DOSSIER_FIGS = {
-    p1: 'FIG. 01 · FRAMEWORK', p2: 'FIG. 02 · PLACEMENT', p3: 'FIG. 03 · PUSH PLANNING',
-    p4: 'FIG. 04 · ERASURE', p5: 'FIG. 05 · READOUT', p6: 'FIG. 06 · PROTOCOL'
-  };
+  const dossierCount = qs('#dossierCount');
+  const heroFoot = qs('.hero-foot');
   let dossierSwapTimer = 0;
-  let dossierActive = 'p1';
+  let dossierActive = dossierRows().length ? dossierRows()[0].dataset.paper : '';
+
+  function dossierCapFor(id) {
+    const rows = dossierRows();
+    const row = rows.find(r => r.dataset.paper === id);
+    const idx = rows.indexOf(row);
+    const num = String(idx + 1).padStart(2, '0');
+    return 'FIG. ' + num + (row && row.dataset.fig ? ' · ' + row.dataset.fig : '');
+  }
   function showDossierPlate(id) {
     if (!dossierPeek || !dossierPeekImg) return;
     const p = getPaperData()[id];
     if (!p) return;
     dossierActive = id;
-    dossierRows.forEach(r => r.classList.toggle('is-active', r.dataset.paper === id));
+    dossierRows().forEach(r => r.classList.toggle('is-active', r.dataset.paper === id));
     if (dossierPeekImg.getAttribute('src') === p.img) {
-      if (dossierPeekCap) dossierPeekCap.textContent = DOSSIER_FIGS[id] || '';
+      if (dossierPeekCap) dossierPeekCap.textContent = dossierCapFor(id);
       if (dossierPeekField) dossierPeekField.textContent = p.kicker || '';
       return;
     }
@@ -674,7 +693,7 @@
       dossierPeekImg.setAttribute('src', p.img);
       dossierPeekImg.setAttribute('width', dims[0]);
       dossierPeekImg.setAttribute('height', dims[1]);
-      if (dossierPeekCap) dossierPeekCap.textContent = DOSSIER_FIGS[id] || '';
+      if (dossierPeekCap) dossierPeekCap.textContent = dossierCapFor(id);
       if (dossierPeekField) dossierPeekField.textContent = p.kicker || '';
       requestAnimationFrame(() => dossierPeek.classList.remove('is-swapping'));
     }, 170);
@@ -690,23 +709,89 @@
     if (smooth) setTimeout(() => goToPaper(idx, { wrap: false, duration: 900 }), 620);
     else goToPaper(idx, { wrap: false });
   }
-  dossierRows.forEach(row => {
-    const id = row.dataset.paper;
-    row.addEventListener('pointerenter', () => showDossierPlate(id));
-    row.addEventListener('focus', () => showDossierPlate(id));
-    row.addEventListener('click', () => jumpToPaper(id));
-  });
-  document.addEventListener('keydown', e => {
-    if (!modalOpen) return;
-    if (e.key === 'Escape') { closePaper(); return; }
-    if (e.key === 'Tab') {
-      const f = qsa('button, [href], input, [tabindex]:not([tabindex="-1"])', modalPanel).filter(el => el.offsetParent !== null);
-      if (!f.length) return;
-      const first = f[0], last = f[f.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  // delegated, so rows added later keep working
+  if (dossierEl) {
+    dossierEl.addEventListener('pointerover', e => {
+      const row = e.target.closest && e.target.closest(dossierRowSel);
+      if (row) showDossierPlate(row.dataset.paper);
+    });
+    dossierEl.addEventListener('focusin', e => {
+      const row = e.target.closest && e.target.closest(dossierRowSel);
+      if (row) showDossierPlate(row.dataset.paper);
+    });
+    dossierEl.addEventListener('click', e => {
+      const row = e.target.closest && e.target.closest(dossierRowSel);
+      if (row) jumpToPaper(row.dataset.paper);
+    });
+  }
+
+  /* The card only appears when the right-hand column really has room for it. Everything is
+     measured, never assumed: the HUD above and the footer below are the hard limits, and the
+     figure plate shrinks (or drops) before the drawer list ever gets cut off. More papers
+     simply make the list scroll inside its own box. */
+  const DOSSIER_MIN_W = 1180, DOSSIER_MIN_AVAIL = 250;
+  let dossierRaf = 0;
+  function layoutDossier() {
+    if (!dossierEl || !hero) return;
+    const n = dossierRows().length;
+    if (dossierCount && n) dossierCount.textContent = String(n).padStart(2, '0') + ' / ' + String(n).padStart(2, '0');
+
+    const wide = window.innerWidth >= DOSSIER_MIN_W;
+    if (!wide) { html.classList.remove('dossier-on'); return; }
+
+    const hud = qs('.hero-hud');
+    const hudShown = hud && getComputedStyle(hud).display !== 'none';
+    const heroRect = hero.getBoundingClientRect();
+    const top = (hudShown ? hud.getBoundingClientRect().bottom : heroRect.top + 96) + 24;
+    const bottom = (heroFoot ? heroFoot.getBoundingClientRect().top : heroRect.bottom - 40) - 20;
+    const avail = Math.round(bottom - top);
+    if (avail < DOSSIER_MIN_AVAIL) { html.classList.remove('dossier-on'); return; }
+
+    html.classList.add('dossier-on');
+    dossierEl.style.setProperty('--dossier-top', Math.round(top) + 'px');
+    dossierEl.style.setProperty('--dossier-h', avail + 'px');
+
+    // measure the real list instead of guessing row heights, so a longer archive still fits
+    const list = qs('.dossier-list', dossierEl);
+    if (!list) return;
+    const headH = qs('.dossier-head', dossierEl).getBoundingClientRect().height;
+    const rowsH = list.scrollHeight;
+    const room = avail - headH - 15;               // what the drawer list may use
+    if (rowsH <= room) {
+      // every drawer is visible: spend the leftover on the figure plate
+      const plateImg = clamp(Math.round(room - rowsH - 39 - 4), 0, 104);
+      dossierEl.classList.remove('is-scroll');
+      dossierEl.classList.toggle('is-nopeek', plateImg < 52);
+      dossierEl.style.setProperty('--peek-h', plateImg + 'px');
+    } else {
+      // a long archive: drop the plate and let the list scroll inside its own box
+      dossierEl.classList.add('is-scroll');
+      dossierEl.classList.add('is-nopeek');
+      dossierEl.style.setProperty('--peek-h', '0px');
     }
-  });
+  }
+  function scheduleDossier() {
+    if (dossierRaf) return;
+    dossierRaf = requestAnimationFrame(() => { dossierRaf = 0; layoutDossier(); });
+  }
+  if (dossierEl) {
+    layoutDossier();
+    window.addEventListener('resize', scheduleDossier, { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutDossier);
+    window.addEventListener('load', layoutDossier);
+    // the archive can grow at runtime (new papers rendered in): re-measure when it does
+    if ('ResizeObserver' in window) new ResizeObserver(scheduleDossier).observe(qs('.dossier-list', dossierEl));
+    if ('MutationObserver' in window) {
+      new MutationObserver(scheduleDossier).observe(qs('.dossier-list', dossierEl), { childList: true });
+    }
+  }
+  function syncDossierLang() {
+    if (dossierPeekField) {
+      const dp = getPaperData()[dossierActive];
+      if (dp) dossierPeekField.textContent = dp.kicker || '';
+    }
+    layoutDossier();
+  }
 
   /* ------------------------------------------------------------
      3.5 Instant language switch (no reload, in-place DOM swap)
@@ -913,10 +998,7 @@
       const mc = qs('.modal-close');
       if (mc && m.modalCloseAria) mc.setAttribute('aria-label', m.modalCloseAria[l]);
     }
-    if (dossierPeekField) {
-      const dp = getPaperData()[dossierActive];
-      if (dp) dossierPeekField.textContent = dp.kicker || '';
-    }
+    syncDossierLang();
     qsa('.hero-title').forEach(el => {
       el.classList.toggle('hero-title-en', l === 'en');
       el.classList.toggle('hero-title-zh', l !== 'en');

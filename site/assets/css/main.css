@@ -1524,22 +1524,29 @@ html[data-world="vapor"] .cursor.is-open .cursor-label{color:#fff8ee}
 
 /* ============================================================
    HERO DOSSIER — the six papers as archive drawers
-   (in-flow by default; right-hand column on tall desktop viewports)
+   Hidden by default; main.js measures the right-hand column and only switches it on
+   (html.dossier-on) when there is real room. --dossier-top / --dossier-h / --peek-h
+   come from that measurement, so the card never overlaps the HUD or the footer.
    ============================================================ */
-.dossier{position:relative;z-index:3;display:flex;flex-direction:column;width:100%;margin:clamp(26px,4.4vh,40px) 0 0}
-.dossier-head{order:1;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);padding-bottom:8px;border-bottom:1px solid var(--rule);opacity:0;transform:translateY(14px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.dossier{display:none}
+html.dossier-on .dossier{display:flex;flex-direction:column;position:absolute;z-index:3;right:calc(var(--pad) + 88px);top:var(--dossier-top,380px);width:340px;max-height:var(--dossier-h,420px);margin:0}
+.dossier-head{order:1;flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:9.5px;line-height:1;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);padding-bottom:8px;border-bottom:1px solid var(--rule);opacity:0;transform:translateY(14px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
 body.ready .dossier-head{opacity:1;transform:none;transition-delay:.86s}
 
 /* figure plate: shows the hovered paper's figure, like the card clipped to a drawer */
-.dossier-peek{order:2;position:relative;margin:9px 0 0;padding:8px;background:var(--paper-3);border:1px solid var(--rule);overflow:hidden;opacity:0;transform:translateY(16px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.dossier-peek{order:2;flex:0 0 auto;position:relative;margin:9px 0 0;padding:8px;background:var(--paper-3);border:1px solid var(--rule);overflow:hidden;opacity:0;transform:translateY(16px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
 body.ready .dossier-peek{opacity:1;transform:none;transition-delay:.96s}
-.dossier-peek img{display:block;width:100%;height:104px;object-fit:contain;mix-blend-mode:multiply;background-image:radial-gradient(rgba(22,22,21,.16) 1px,transparent 1.2px);background-size:16px 16px;background-position:6px 6px;transition:opacity .26s ease,transform .6s var(--ease)}
+.dossier-peek img{display:block;width:100%;height:var(--peek-h,96px);object-fit:contain;mix-blend-mode:multiply;background-image:radial-gradient(rgba(22,22,21,.16) 1px,transparent 1.2px);background-size:16px 16px;background-position:6px 6px;transition:opacity .26s ease,transform .6s var(--ease)}
 .dossier-peek.is-swapping img{opacity:0;transform:scale(.985)}
 .dossier-peek figcaption{display:flex;justify-content:space-between;gap:10px;margin-top:7px;font-size:9px;line-height:1;letter-spacing:.14em;color:var(--muted)}
 .dossier-peek figcaption span:last-child{color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* no room for a figure: keep the drawers, drop the plate */
+.dossier.is-nopeek .dossier-peek{display:none}
 
-.dossier-list{order:3;list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column}
-.dossier-list li{opacity:0;transform:translateY(14px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.dossier-list{order:3;flex:1 1 auto;min-height:0;list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;overflow:hidden}
+.dossier.is-scroll .dossier-list{overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none}
+.dossier.is-scroll .dossier-list::-webkit-scrollbar{display:none}
+.dossier-list li{flex:0 0 auto;opacity:0;transform:translateY(14px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
 body.ready .dossier-list li{opacity:1;transform:none}
 body.ready .dossier-list li:nth-child(1){transition-delay:1.02s}
 body.ready .dossier-list li:nth-child(2){transition-delay:1.07s}
@@ -1561,31 +1568,7 @@ body.ready .dossier-list li:nth-child(6){transition-delay:1.27s}
 .dossier-row:hover .d-title,.dossier-row:focus-visible .d-title{color:var(--accent)}
 .dossier-row.is-active{background:var(--paper-3)}
 .dossier-row.is-active::before{transform:scaleY(1)}
-
-/* tall desktop: park the dossier in the right-hand column, under the HUD */
-@media (min-width:1180px) and (min-height:800px){
-  .dossier{position:absolute;right:calc(var(--pad) + 88px);top:clamp(352px,42vh,404px);width:340px;margin:0}
-}
-
-/* short desktop viewports: shrink the plate so the drawer stack clears the footer */
-@media (min-width:1180px) and (max-height:860px){
-  .dossier{top:clamp(340px,41vh,380px)}
-  .dossier-peek img{height:82px}
-  .dossier-row{padding-top:6px;padding-bottom:6px}
-}
-/* below the right-column breakpoint: two columns of drawers, shorter plate */
-@media (max-width:1179px){
-  .dossier-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(18px,3vw,34px)}
-  .dossier-peek img{height:84px}
-}
-/* tablet: keep the plate at figure width instead of a full-width letterbox */
-@media (min-width:768px) and (max-width:1179px){
-  .dossier-peek{max-width:560px}
-}
-@media (max-width:767px){
-  .dossier-list{grid-template-columns:minmax(0,1fr)}
-  .dossier-peek img{height:92px}
-}
+/* touch devices: no hover, so the plate and the pull-out are pointless */
 @media (hover:none){
   .dossier-peek{display:none}
   .dossier-row:hover,.dossier-row:focus-visible{transform:none}
