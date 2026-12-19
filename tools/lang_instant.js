@@ -92,7 +92,7 @@ const settleLang = async p => { await p.waitForFunction(() => !document.document
     await sleep(150);
     await p.evaluate(() => document.querySelector('#langBtn').click()); await settleLang(p);
     const m1 = await p.evaluate(() => ({ h: [...document.querySelectorAll('.m-h')].map(x => x.textContent), p: document.querySelector('.m-p').textContent.slice(0, 14), close: document.querySelector('.modal-close').getAttribute('aria-label'), open: document.querySelector('#modal').classList.contains('open'), scroll: document.querySelector('.modal-scroll').scrollTop, title: document.querySelector('.m-title').textContent, cjk: (/[\u4e00-\u9fff]/.test(document.querySelector('#modalScroll').innerText)) }));
-    log('open modal re-renders in English on switch', m1.open && m1.h.join(',') === 'QUESTION,APPROACH,RESULTS' && m1.p.startsWith('Urban cellular') && m1.close === 'Close details' && !m1.cjk && Math.abs(m1.scroll - 240) < 4 && m1.title === 'ParcelBridge-CA', JSON.stringify({ m0, m1 }));
+    log('open modal re-renders in English on switch', m1.open && m1.h.join(',') === 'QUESTION,APPROACH,RESULTS' && m1.p.startsWith('Land changes') && m1.close === 'Close details' && !m1.cjk && Math.abs(m1.scroll - 240) < 4 && m1.title === 'ParcelBridge-CA', JSON.stringify({ m0, m1 }));
     await p.screenshot({ path: 'shots/i2-en-modal.png' });
     await p.evaluate(() => document.querySelector('#langBtn').click()); await settleLang(p);
     const m2 = await p.evaluate(() => ({ h: [...document.querySelectorAll('.m-h')].map(x => x.textContent), close: document.querySelector('.modal-close').getAttribute('aria-label'), p: document.querySelector('.m-p').textContent.slice(0, 12) }));

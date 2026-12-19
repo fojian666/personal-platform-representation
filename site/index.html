@@ -15,13 +15,13 @@
 <meta property="og:site_name" content="研究档案">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="assets/favicon.svg?v=20261219o" type="image/svg+xml">
+<link rel="icon" href="assets/favicon.svg?v=20261219p" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/ebgaramond-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/ebgaramond-roman.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/lxgw-wenkai-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/lxgw-wenkai-medium.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="theme-color" content="#F1EEE5">
-<link rel="stylesheet" href="assets/css/main.css?v=20261219o">
+<link rel="stylesheet" href="assets/css/main.css?v=20261219p">
 <noscript><style>.loader,.cursor,.motion-toggle,.progress,.index{display:none!important}.reveal,.reveal-lines>span,.hero-title .line-in,.hero-statement,.hero-actions,.hero-foot,.hero-canvas{opacity:1!important;transform:none!important}.research-pin{height:auto!important}.research-sticky{position:static!important;height:auto!important}.research-track{overflow-x:auto!important;transform:none!important}.marquee-track{animation:none!important}</style></noscript>
 <script>
 (function(){var d=document.documentElement;d.classList.remove('no-js');d.classList.add('js');
@@ -153,7 +153,7 @@ d.dataset.lang=l;if(l==='en')d.lang='en';})();
               <div class="paper-meta mono"><span>01 / 06</span><span>空间模拟 / GIS</span></div>
               <h3 class="paper-title">ParcelBridge-CA</h3>
               <p class="paper-sub">融合规划审批文本与元胞自动机的城市扩展模拟研究</p>
-              <p class="paper-q">台账里写着“已批未建”的意图，但大模型会编造坐标，存量翻修又会淹没信号。怎样让审批文本真正进入元胞自动机？</p>
+              <p class="paper-q">纸面上的审批，早已写下“已批未建”的将来；格网里的元胞自动机，却只认得过去的土地。怎样让这些字落成正确的坐标与时间？</p>
               <ul class="paper-tags"><li>确定性 GIS 对齐</li><li>按需 Qwen3-4B + 熔断</li><li>ER<sub>train</sub> 载体判别</li><li>0.95√s<sub>c</sub> 桥接</li></ul>
               <div class="paper-foot">
                 <span class="paper-status">投稿包完成 / 拟投 Applied Geography</span>
@@ -170,7 +170,7 @@ d.dataset.lang=l;if(l==='en')d.lang='en';})();
               <div class="paper-meta mono"><span>02 / 06</span><span>3D 视觉 / 空间推理</span></div>
               <h3 class="paper-title">Verso</h3>
               <p class="paper-sub">单图遮挡感知物体落位的嵌套可行距离场</p>
-              <p class="paper-q">被遮挡物体的背面没有像素监督，深度损失对背面厚度的梯度恒为零。怎样一步找到“放得下、不碰撞、正面可见”的位置？</p>
+              <p class="paper-q">被遮住的背面没有像素，深度损失在那里也收不到梯度。能否一步找到那个放得下、不碰撞、正面还被看见的位置？</p>
               <ul class="paper-tags"><li>嵌套可行距离场</li><li>六维厚度包络</li><li>sEDT</li><li>接触射线融合</li></ul>
               <div class="paper-foot">
                 <span class="paper-status">工作论文 / CVPR 风格初稿</span>
@@ -187,7 +187,7 @@ d.dataset.lang=l;if(l==='en')d.lang='en';})();
               <div class="paper-meta mono"><span>03 / 06</span><span>机器人 / 桌面重排</span></div>
               <h3 class="paper-title">AnisoShift</h3>
               <p class="paper-sub">利用观测射线不对称性的单视角桌面推挤落位规划</p>
-              <p class="paper-q">单帧 RGB-D 里，物体背后的支撑缺口沿视线最宽。各向同性膨胀要么挡通道，要么留下隐藏碰撞。能否用有方向的余量规划最小推挤？</p>
+              <p class="paper-q">单帧 RGB-D 里，物体背后的空隙沿视线最宽。各向同性膨胀要么堵住通道，要么留下隐藏碰撞。能不能用有方向的余量，换一次最小推挤的安全落位？</p>
               <ul class="paper-tags"><li>三侧射线余量</li><li>主动集线性规划</li><li>Phase-I 对偶修复</li><li>扫掠足迹无环图</li></ul>
               <div class="paper-foot">
                 <span class="paper-status">在投 / ICME 2027</span>
@@ -204,7 +204,7 @@ d.dataset.lang=l;if(l==='en')d.lang='en';})();
               <div class="paper-meta mono"><span>04 / 06</span><span>扩散模型 / 概念擦除</span></div>
               <h3 class="paper-title">CentraGate</h3>
               <p class="paper-sub">扩散模型中无需权重编辑的大规模连续概念擦除</p>
-              <p class="paper-q">连续擦除 100 个概念时，闭式权重编辑撞上线性张成天花板，整句过滤又误伤共现实体。能否冻结 U-Net，只靠推理期门控做到擦得掉、保得住、可恢复？</p>
+              <p class="paper-q">连续擦去一百个概念，闭式权重编辑会撞上“线性张成”的天花板，整句过滤又伤及同框的无辜者。能否冻结 U-Net，只在推理时轻轻设一道门：擦得掉、保得住，还能原样还回来？</p>
               <ul class="paper-tags"><li>Linear-Span Wall</li><li>均值中心化</li><li>双尺度门控投影</li><li>O(1) 精确恢复</li></ul>
               <div class="paper-foot">
                 <span class="paper-status">稿件 / 目标 ICCV 2027</span>
@@ -221,7 +221,7 @@ d.dataset.lang=l;if(l==='en')d.lang='en';})();
               <div class="paper-meta mono"><span>05 / 06</span><span>NLP / 讽刺识别</span></div>
               <h3 class="paper-title">UNMUTE</h3>
               <p class="paper-sub">超越阈值：用稀疏 MLP 掩码让大语言模型中的反讽重新发声</p>
-              <p class="paper-q">指令微调后的模型排序更准，F1 反而更低：分数偏移后，默认阈值把反讽都判成了字面义。不改权重，只蒙住最后一层极少数 MLP 单元会怎样？</p>
+              <p class="paper-q">指令微调让模型的排序更准，默认阈值下的 F1 却更低——分数整体漂移，一句反讽被按成字面。若不改一粒权重，只轻轻蒙住最后一层极少数 MLP 单元，会怎样？</p>
               <ul class="paper-tags"><li>128 条无标签提示</li><li>稀疏 MLP 掩码</li><li>带符号读出投影</li><li>跨基座检验</li></ul>
               <div class="paper-foot">
                 <span class="paper-status">ACL 投稿稿 / 合作完成</span>
@@ -238,7 +238,7 @@ d.dataset.lang=l;if(l==='en')d.lang='en';})();
               <div class="paper-meta mono"><span>06 / 06</span><span>NLP / 情感评测</span></div>
               <h3 class="paper-title">Relief</h3>
               <p class="paper-sub">How You Ask Changes What You Measure: 大模型释然判断中的读出依赖</p>
-              <p class="paper-q">航班因暴雨取消：盼着团聚的人会失望，厌倦应酬的人却会释然。同一段故事，直接问“更好了还是更糟了”常被判错；换成从六种具体情绪里选，却能选中“释然”。是模型不懂，还是问法改变了测量？</p>
+              <p class="paper-q">同一场暴雨，落在两个人身上是两种天气：盼着团聚的人失望，厌倦应酬的人释然。故事未改，只把“正 / 负”换成六种具体情绪，判断便翻了面。是模型不懂，还是问法改变了测量？</p>
               <ul class="paper-tags"><li>VCB-150 最小对</li><li>读出依赖</li><li>结构化事实检查</li><li>crowd-enVENT · EBS</li></ul>
               <div class="paper-foot">
                 <span class="paper-status">工作论文 / 初稿完成（未投）</span>
@@ -501,7 +501,7 @@ d.dataset.lang=l;if(l==='en')d.lang='en';})();
   </div>
 </div>
 
-<script src="assets/js/i18n-data.js?v=20261219o" defer></script>
-<script src="assets/js/main.js?v=20261219o" defer></script>
+<script src="assets/js/i18n-data.js?v=20261219p" defer></script>
+<script src="assets/js/main.js?v=20261219p" defer></script>
 </body>
 </html>

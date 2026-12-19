@@ -150,283 +150,295 @@
      ------------------------------------------------------------ */
   const PAPER_DATA_ZH = {
     p1: {
-      num: '01', kicker: '空间模拟 / GIS',
-      title: 'ParcelBridge-CA',
-      subtitle: '融合规划审批文本与元胞自动机的城市扩展模拟研究',
-      status: '投稿包完成 / 拟投 Applied Geography',
-      img: 'assets/img/p1-parcelbridge.webp',
-      alt: 'ParcelBridge-CA 框架总览图',
-      caption: 'Figure: ParcelBridge-CA architecture, English submission pack.',
-      problem: '现有土地利用元胞自动机主要依赖历史土地覆被与自然区位因子外推，读不懂已经记录在施工许可与供地批文中的近期开发意向。直接把大语言模型接进来又会遇到三重麻烦：模型直接推断坐标会产生空间幻觉；审批文本的空间载体、时间窗与新增斑块尺度不匹配；老城区存量翻修混杂，加上多地类竞争中的高维持惯性，会淹没真正的外围新增信号。',
+      num: "01",
+      kicker: "空间模拟 / GIS",
+      title: "ParcelBridge-CA",
+      subtitle: "融合规划审批文本与元胞自动机的城市扩展模拟研究",
+      status: "投稿包完成 / 拟投 Applied Geography",
+      img: "assets/img/p1-parcelbridge.webp",
+      alt: "ParcelBridge-CA 框架总览图",
+      caption: "Figure: ParcelBridge-CA architecture, English submission pack.",
+      problem: "土地的变化常常先写在纸上：一纸施工许可、一份供地批文，已经透露哪块地将在何时醒来。传统元胞自动机却只读历史覆被与区位因子，看不见这些尚未落地的意图。把大模型直接请进来，又会撞上三重暗礁：它会编造坐标；批文的空间载体、时间窗与新增斑块尺度彼此错位；老城翻修的存量噪声与多地类的维持惯性，又会淹没真正的外围信号。怎样让纸面上的“已批未建”，在格网里被准确认出？",
       approach: [
-        '神经符号解耦与熔断：本地 Qwen3-4B 只判别开发意向并给出原文摘录；坐标投影、地块关联、审批时间窗与生态红线管控全部交给确定性 GIS。校验不通过就清零文本权重，回退到无文本基线；台账已有规范法定工程代码时不调用模型。',
-        '建模前筛空间载体：依据训练期历史转化富集比 E[R] 与新增斑块尺度，细碎斑块区绑定法定地块，连片外延区改用 150 m 点位缓冲，并把审批记录按中窗对齐以兼顾覆盖与施工滞后。',
-        '跨动力学概率桥接：在多地类 FLUS-CA 中按背景维持概率标定平方根校准 0.95√s_c，让外围获批地块跨过原类惯性门槛，且无需逐城重新调参。'
+        "让语义与空间各司其职：本地 Qwen3-4B 只读懂批文里的开发意向并指出原句；坐标投影、地块关联、审批时窗与生态红线，全交给确定性的 GIS。任何一步校验失败，文本权重便归零，退回无文本的基线；台账已有规范法定工程代码时，不惊动模型。",
+        "先辨认土地以何种形态生长：看训练期的转化富集比 E[R] 与新增斑块尺度——细碎处绑定法定地块，连片处改以 150 m 点位缓冲；审批记录再按中窗对齐，既追得上施工，也等得起滞后。",
+        "为惯性搭一座桥：在多地类 FLUS-CA 里，由背景维持概率定出 0.95√s_c 的平方根校准，让外围获批地块越过原类的维持门槛，而不必逐城重新调参。"
       ],
       metrics: [
-        ['+153.6%', '斯塔滕岛二类 CA FoM 上界（加 Qwen3-4B），基础方案 +145.9%'],
-        ['0.3035', '墨尔本二类 CA FoM，超过逐像元 LLM-CA'],
-        ['+143.4% 至 +243.3%', '奥斯汀多地类 Type-FoM 提升区间（零缺口收敛 / 马尔可夫 1,000 轮）'],
-        ['p = 0.0017', '连云港区级汇总与无文本基准 TOST 等价；跳过汇总后 +35.4%']
+        ["+153.6%", "斯塔滕岛二类 CA FoM 上界（叠加 Qwen3-4B）；基础方案 +145.9%"],
+        ["0.3035", "墨尔本二类 CA FoM，越过逐像元 LLM-CA 基线"],
+        ["+143.4% 至 +243.3%", "奥斯汀多地类 Type-FoM 提升区间（零缺口收敛 / 马尔可夫 1,000 轮）"],
+        ["p = 0.0017", "连云港区级汇总与无文本基准 TOST 等价；跳过汇总后 +35.4%"]
       ],
-      output: '六个跨三大洲研究区统一评测。附发明专利申请文件、软件著作权 V1.0 与 14 套期刊投稿包；论文主张 112/112 条可追溯到原始 JSON。',
-      tags: ['元胞自动机', '审批文本', 'Qwen3-4B', 'PostGIS', '0.95√s_c 校准']
+      output: "从斯塔滕岛到墨尔本，从奥斯汀到连云港——六个研究区、三大洲，同一套评测。附发明专利申请文件、软件著作权 V1.0 与 14 套期刊投稿包；112/112 条主张都可回到原始 JSON。",
+      tags: ["元胞自动机", "审批文本", "Qwen3-4B", "PostGIS", "0.95√s_c 校准"]
     },
     p2: {
-      num: '02', kicker: '3D 视觉 / 空间推理',
-      title: 'Verso',
-      subtitle: '单图遮挡感知物体落位的嵌套可行距离场',
-      status: '工作论文 / CVPR 风格初稿（10 页）',
-      img: 'assets/img/p2-verso.webp',
-      alt: 'Verso 单图遮挡感知落位与一步微移示意',
-      caption: 'Figure: occlusion-aware placement and one-step correction on real tabletop data.',
-      problem: '单张已校准桌面图像只揭示桌面平面与可见轮廓，每个遮挡物的背面厚度和被挡住的桌沿都隐藏在一族与图像一致的三维场景里。二维落位网络看不见厚度；像素级深度损失对被遮挡的背面梯度恒为零。能否只用联合落位成败做监督，一步找到“桌面包含、不碰撞、正面商标可见”的位置？',
+      num: "02",
+      kicker: "3D 视觉 / 空间推理",
+      title: "Verso",
+      subtitle: "单图遮挡感知物体落位的嵌套可行距离场",
+      status: "工作论文 / CVPR 风格初稿（10 页）",
+      img: "assets/img/p2-verso.webp",
+      alt: "Verso 单图遮挡感知落位与一步微移示意",
+      caption: "Figure: occlusion-aware placement and one-step correction on real tabletop data.",
+      problem: "单张已校准的桌面照片，只肯交出桌面平面与可见的轮廓；每一件遮挡物的背面厚度、每一段被挡住的桌沿，都藏在同一族与图像相符的三维场景里。二维落位网络看不见厚度，像素级深度损失对不可见的背面又给不出梯度。能不能只借“放得成或放不成”的联合反馈，一步找到那个桌面容得下、物体碰不着、正面商标仍看得见的位置？",
       approach: [
-        '嵌套可行距离场：用解析相机几何无参数计算可见桌面包含与正面可见度，再用有符号欧氏距离变换 sEDT 把单调嵌套的安全区转成零交叉距离场，在单核 CPU 上完成排序与一步位置修正。',
-        '厚度包络学习：联合落位成败反馈直接监督不可见的背面厚度包络（六维几何厚度包络），绕开像素级深度监督的盲区。',
-        '抗深度噪声：轻量接触射线融合与解析高斯误差传播，应对真实单目深度噪声，在未见尺寸与杂乱实拍桌面上保持稳定。'
+        "把几何写进距离：用解析相机几何、不学一个参数地算出桌面包含与正面可见度；再用有符号欧氏距离变换 sEDT，把层层嵌套的安全区化成零交叉的距离场，让排序与一步微移在一枚 CPU 核心上完成。",
+        "向看不见的地方要厚度：让联合落位的成败直接监督那层不可见的背面厚度包络（六维几何厚度包络），绕过像素级深度监督照不到的死角。",
+        "在噪声里站稳：轻量接触射线融合与解析高斯误差传播，接住真实单目深度的抖动；未见过的尺寸、杂乱的实拍桌面，依然不晃。"
       ],
       metrics: [
-        ['+7 至 +13 pp', 'Hit@1 超过二维、VLM 与单目深度基线'],
-        ['4.1 ms', '单核 CPU 完成排序与一步位置修正'],
-        ['×2 以上', '大尺寸商品盒一步修正成功率提升'],
-        ['0 重训', '冻结跨相机迁移，无需 RGB-D 真值']
+        ["+7 至 +13 pp", "Hit@1 超过二维、VLM 与单目深度基线"],
+        ["4.1 ms", "单核 CPU 完成排序与一步修正"],
+        ["×2 以上", "大尺寸商品盒的一步修正成功率翻倍有余"],
+        ["0 重训", "冻结权重即可跨相机迁移，无需 RGB-D 真值"]
       ],
-      output: '评测覆盖 YCB-Video、HOPE 与 NOCS REAL275；零重训、纯 CPU / MPS 推理，可按需输出可复现实验记录。',
-      tags: ['可行距离场', 'sEDT', '遮挡推理', 'YCB-Video', '不确定性传播']
+      output: "在 YCB-Video、HOPE 与 NOCS REAL275 上走过一遍；零重训、纯 CPU / MPS 推理，可复现实验记录按需展开。",
+      tags: ["可行距离场", "sEDT", "遮挡推理", "YCB-Video", "不确定性传播"]
     },
     p3: {
-      num: '03', kicker: '机器人 / 桌面重排',
-      title: 'AnisoShift',
-      subtitle: '利用观测射线不对称性的单视角桌面推挤落位规划',
-      status: '在投 / ICME 2027',
-      img: 'assets/img/p3-anisoshift.webp',
-      alt: 'AnisoShift 观测射线不对称与局部推挤规划示意',
-      caption: 'Figure: hidden-back clashes and safe make-room pushes on NOCS and HOPE scenes.',
-      problem: '在杂乱桌面上只凭一帧 RGB-D 为物体腾出落位空间，是一个两难：忽视遮挡后方的碰撞（零余量），或采用各向同性膨胀挡住通道。真实可见性缺口沿视线方向呈强不对称，能否把方向性写进几何与线性规划，并用最小的推挤代价换来安全落位？',
+      num: "03",
+      kicker: "机器人 / 桌面重排",
+      title: "AnisoShift",
+      subtitle: "利用观测射线不对称性的单视角桌面推挤落位规划",
+      status: "在投 / ICME 2027",
+      img: "assets/img/p3-anisoshift.webp",
+      alt: "AnisoShift 观测射线不对称与局部推挤规划示意",
+      caption: "Figure: hidden-back clashes and safe make-room pushes on NOCS and HOPE scenes.",
+      problem: "在杂乱桌面上只凭一帧 RGB-D 为物体腾一处落位，是一个两难：忽略遮挡后方的碰撞，余量便为零；各向同性地膨胀，又把通道堵死。真实世界里，可见性的缺口沿视线方向拉得很长、呈强不对称——能否把这份方向性写进几何与线性规划，用最小的推挤代价，换一个安全的落位？",
       approach: [
-        '三侧射线余量：从真实 RGB-D 估计物体背后、两侧的 scene-disjoint 支持缺口，写进固定的法向凸多边形约束，保留观测射线的不对称。',
-        '单调主动集线性规划：把余量嵌入线性规划求最小推挤；不可行时用 Phase-I 对偶引导局部分离轴修复；扫掠足迹图检查推挤顺序无环。',
-        '系统级验证：在 HOPE-val 与 NOCS REAL275 真实桌面、浮空推杆与 100 场景 7-DoF Franka 仿真中做端到端闭环。'
+        "三侧射线余量：从真实 RGB-D 里估计物体背后与两侧 scene-disjoint 的支持缺口，把它们写成固定法向的凸多边形约束，保住观测射线的不对称。",
+        "单调主动集线性规划：让余量进入线性规划，求最小推挤；若不可行，由 Phase-I 对偶引导局部分离轴修复；再用扫掠足迹图确认推挤顺序无环。",
+        "系统级验证：在 HOPE-val 与 NOCS REAL275 的真实桌面、浮空推杆，以及 100 个场景的 7-DoF Franka 仿真里，走完端到端闭环。"
       ],
       metrics: [
-        ['+19.25 pp', '端到端成功率对比各向同性基线（±12 cm 内）'],
-        ['4.50×', '真实数据中遮挡物背后支持缺口相对侧向的最大宽度比'],
-        ['+21.9 pp', 'Franka 严格控制成功提升；扰动减少 93% 至 95%'],
-        ['13-54 ms', 'NOCS / HOPE 场景规划耗时']
+        ["+19.25 pp", "端到端成功率对比各向同性基线（±12 cm 内）"],
+        ["4.50×", "真实数据中，背后支持缺口相对侧向的最大宽度比"],
+        ["+21.9 pp", "Franka 严格成功提升；扰动减少 93%–95%"],
+        ["13-54 ms", "NOCS / HOPE 场景的规划耗时"]
       ],
-      output: '投稿稿含中英文对照精读稿、三位盲审专家意见与法证一致性审计报告。',
-      tags: ['RGB-D', '线性规划', '遮挡推理', '桌面重排', 'Franka 仿真']
+      output: "投稿稿里附中英文对照精读稿、三位盲审专家意见，以及一份法证一致性审计报告。",
+      tags: ["RGB-D", "线性规划", "遮挡推理", "桌面重排", "Franka 仿真"]
     },
     p4: {
-      num: '04', kicker: '扩散模型 / 概念擦除',
-      title: 'CentraGate',
-      subtitle: '突破扩散模型连续概念擦除三难困境的均值中心化双尺度门控投影',
-      status: '稿件 / 目标 ICCV 2027',
-      img: 'assets/img/p4-centragate.webp',
-      alt: 'CentraGate 与基线在未见提示保真、组合保留、改写擦除上的定性对比',
-      caption: 'Figure: real SD 1.5 and SDXL generations under T = 100 and T = 1000 erasure banks.',
-      problem: '真实部署需要连续擦除 T 远大于 1 的概念库且不重训：闭式线性权重编辑会撞上“线性张成天花板”，未概念表征失真并拖垮图像保真；整句语义过滤会误伤共现的保留实体；只改 token 的门控又漏掉改写的间接指代。能否冻结 U-Net，只在推理期做门控，同时做到擦得掉、保得住、可恢复？',
+      num: "04",
+      kicker: "扩散模型 / 概念擦除",
+      title: "CentraGate",
+      subtitle: "突破扩散模型连续概念擦除三难困境的均值中心化双尺度门控投影",
+      status: "稿件 / 目标 ICCV 2027",
+      img: "assets/img/p4-centragate.webp",
+      alt: "CentraGate 与基线在未见提示保真、组合保留、改写擦除上的定性对比",
+      caption: "Figure: real SD 1.5 and SDXL generations under T = 100 and T = 1000 erasure banks.",
+      problem: "真正部署时，概念库总是越擦越长，T 远大于 1，而模型不能重训：闭式线性权重编辑会撞上“线性张成天花板”，未见过的概念随之失真，图像保真一并滑落；整句语义过滤会误伤共现的保留实体；只改 token 的门控又漏掉改写的间接指代。能不能冻结 U-Net，只在推理期亮起门控，同时做到擦得掉、保得住、可恢复？",
       approach: [
-        'Linear-Span Wall：证明任意线性交叉注意力权重编辑在连续擦除下都会落到同一不可见概念失真墙，并给出 60 秒诊断证明。',
-        '均值中心化双尺度门控：在 500 条不交叠无标签短语上估计均值并移除 CLIP 各向异性锥；token 级局部定位保留共现实体，EOS 全局语义归因捕捉无词面重叠的改写。',
-        'O(1) 精确选择性恢复：模块化概念库删除任意一行即可完全恢复该概念，对剩余 T-1 个概念零干扰；门控开销仅 +1.44 ms（0.11%）。'
+        "“线性张成墙”：证明任意线性交叉注意力权重编辑，在连续擦除下都会落到同一堵不可见概念失真墙；并给出 60 秒可读完的诊断证明。",
+        "均值中心化双尺度门控：在 500 条不交叠的无标签短语上估计均值、移去 CLIP 各向异性的锥；token 级的局部定位护住共现实体，EOS 的全局归因捕捉无词面重叠的改写。",
+        "O(1) 精确选择性恢复：模块化概念库只要删去对应的一行，那个概念便完整归来，对其余 T-1 个概念零干扰；门控开销只添 +1.44 ms（0.11%）。"
       ],
       metrics: [
-        ['0.9421 vs 0.8022', 'T=100 未见提示 ImgSim，对比 DP-PriorLock（p=0.0001）'],
-        ['+0.0770', '组合保留 CompR，0.2729 vs 0.1960（p=0.0001）'],
-        ['0.2184→0.1946', '改写提示擦除指标 Para（SD 1.5，T=100）'],
-        ['0.97-0.98', 'T=10 至 100 未见提示保真几乎不随库增大而下降']
+        ["0.9421 vs 0.8022", "T=100 未见提示 ImgSim，对比 DP-PriorLock（p=0.0001）"],
+        ["+0.0770", "组合保留 CompR：0.2729 对 0.1960（p=0.0001）"],
+        ["0.2184→0.1946", "改写提示上的擦除指标 Para（SD 1.5，T=100）"],
+        ["0.97-0.98", "T 从 10 到 100，未见提示保真几乎不随库增大而走低"]
       ],
-      output: '真实 SD 1.5 / SDXL 生成评测（T=100 下 480 张 512×512 真实图、独立 CLIP-ViT-B/32），U-Net 权重 100% 冻结。',
-      tags: ['扩散模型', '概念擦除', 'CLIP 各向异性', '子空间投影', '零权重编辑']
+      output: "在真实 SD 1.5 / SDXL 上生成评测：T=100 时 480 张 512×512 图像、独立 CLIP-ViT-B/32；U-Net 权重 100% 冻结。",
+      tags: ["扩散模型", "概念擦除", "CLIP 各向异性", "子空间投影", "零权重编辑"]
     },
     p5: {
-      num: '05', kicker: 'NLP / 讽刺识别',
-      title: 'UNMUTE',
-      subtitle: '超越阈值：用稀疏 MLP 掩码让大语言模型中的反讽重新发声',
-      status: 'ACL 投稿稿 / 合作完成',
-      img: 'assets/img/p5-unmute.webp',
-      alt: 'UNMUTE 稀疏 MLP 掩码与读出分数重排机制示意',
-      caption: 'Figure: Beyond the Threshold, UNMUTE sparse MLP mask overview.',
-      problem: '指令微调后的模型能把讽刺样例排得更准，却在默认阈值下拿到更低的 F1：分数整体偏移，默认决策把大量反讽判成字面义。怎样不更新任何权重、也不为每个模型重新标注数据，只修正这个阈值偏移？',
+      num: "05",
+      kicker: "NLP / 讽刺识别",
+      title: "UNMUTE",
+      subtitle: "超越阈值：用稀疏 MLP 掩码让大语言模型中的反讽重新发声",
+      status: "ACL 投稿稿 / 合作完成",
+      img: "assets/img/p5-unmute.webp",
+      alt: "UNMUTE 稀疏 MLP 掩码与读出分数重排机制示意",
+      caption: "Figure: Beyond the Threshold, UNMUTE sparse MLP mask overview.",
+      problem: "指令微调之后，模型本可以把讽刺样例排得更准，默认阈值下的 F1 反而更低：分数像潮水一样整体偏移，默认决策把许多反讽按成了字面义。能否不更新任何权重，也不为每个模型重新标注数据，只把这道偏移轻轻拨回？",
       approach: [
-        '带符号激活加权读出投影：用 128 条无标签提示确定分数偏移方向，按带符号的激活加权读出投影给最后一层 MLP 单元排序。',
-        '固定稀疏掩码：选一个固定大小的稀疏掩码，跨所有输入保持不变，不改模型权重；明文提示、4-bit NF4 量化与任务标签条件下都可用。',
-        '跨基座与跨协议检验：三个反讽基准、十个检查点、多种基座家族，并显式检验收益对读出协议的依赖。'
+        "带符号的激活加权读出投影：只需 128 条无标签提示，便判定分数偏移的方向；再按带符号的激活加权读出投影，为最后一层 MLP 单元排定次序。",
+        "一枚固定稀疏掩码：选定固定大小的稀疏掩码，跨所有输入保持不变，不改模型权重；明文提示、4-bit NF4 量化与任务标签下都可落子。",
+        "跨基座与跨协议：三个反讽基准、十个检查点、多个基座家族；并坦率检验这份收益对读出协议的依赖。"
       ],
       metrics: [
-        ['+45,530', '净纠正的严格反转次数（十个检查点合计）'],
-        ['+6.59 pp', '平衡准确率提升（总准确率 -1.14）'],
-        ['128 条', '无标签提示即可确定偏移方向与掩码'],
-        ['1.10 倍', '净纠正量超过所测试的 Residual Steering 基线']
+        ["+45,530", "十个检查点合计，净纠正的严格反转次数"],
+        ["+6.59 pp", "平衡准确率提升（总准确率 -1.14）"],
+        ["128 条", "无标签提示即可定偏移方向与掩码"],
+        ["1.10 倍", "净纠正量超过所测的 Residual Steering 基线"]
       ],
-      output: '含补充材料与可复现实验配置；收益明确依赖读出协议，不写成无条件普适提升。',
-      tags: ['讽刺识别', 'MLP 干预', '稀疏掩码', '阈值偏移', '跨基座']
+      output: "附补充材料与可复现实验配置；这份收益明确依赖读出协议，我们只把它写成有条件的回升，而非无条件的普适提升。",
+      tags: ["讽刺识别", "MLP 干预", "稀疏掩码", "阈值偏移", "跨基座"]
     },
     p6: {
-      num: '06', kicker: 'NLP / 情感评测',
-      title: 'Relief',
-      subtitle: 'How You Ask Changes What You Measure: 大模型释然判断中的读出依赖',
-      status: '工作论文 / 初稿完成（未投）',
-      img: 'assets/img/p6-readout.webp',
-      alt: '四阶段行为协议诊断总览：VCB-150 最小对、M1/M2 读出、结构化事实检查与外部验证',
-      caption: 'Figure: four-stage behavioral protocol diagnostic — VCB-150 minimal pairs, M1/M2 readouts, structured elicitation, and external validation (draft).',
-      problem: '同一句表面负面的事件，可能对应两种相反的情绪：航班因暴雨取消，对盼着团聚的人是失望，对厌倦应酬的人却是释然。常见二元情感评测里，模型却在后一种情形上系统性失手；而同一段故事、同一套定义，只把“正/负”改成“从六种具体情绪里选”，判断又会翻转。到底是模型读不懂，还是提问方式改变了被测量的东西？',
+      num: "06",
+      kicker: "NLP / 情感评测",
+      title: "Relief",
+      subtitle: "How You Ask Changes What You Measure: 大模型释然判断中的读出依赖",
+      status: "工作论文 / 初稿完成（未投）",
+      img: "assets/img/p6-readout.webp",
+      alt: "四阶段行为协议诊断总览：VCB-150 最小对、M1/M2 读出、结构化事实检查与外部验证",
+      caption: "Figure: four-stage behavioral protocol diagnostic — VCB-150 minimal pairs, M1/M2 readouts, structured elicitation, and external validation (draft).",
+      problem: "同一场暴雨，落在两个人身上是两种天气：盼着团聚的人听见失望，厌倦应酬的人听见释然。故事、定义、六个情绪词都未改，只把“正 / 负”二选一换成从六种具体情绪里挑一个，判断便翻了面。是模型没有读懂，还是提问的方式，悄悄改写了被测量的东西？",
       approach: [
-        'VCB-150 最小对：30 个日常场景 × 5 种条件共 150 题；固定表面负面事件，只改主角先前的处境，配对负担取消（NEG-CANCEL）与正向非典型（POS-ATYP）、负面叠加（NEG-COMP）及规范对照；10 位读者完成两份问卷，区分“相较未发生的反事实变化”与“事件后的整体感受”。',
-        '四阶段行为诊断：二元与思维链基线（Exp 1）→ 同一六情绪词表下 M1 二元 vs M2 细粒度映射（Module 1）→ 同轮结构化事实诱发 PriorState / EventEffect / FinalValence（Module 2）→ 外部语料 crowd-enVENT 1,200 条与 EBS 150 事件 × 5 情绪（Module 3）。',
-        '代价与边界：在 90 条负面标签对照上逐题统计 wrong→right / right→wrong；比较 AUROC、F1 与阈值扫描上界；并查第四模型家族 Phi-4-14B、提示改写、OLMo-2 基座→SFT→DPO→Instruct 轨迹、13 情绪扩展与量化稳健性。'
+        "VCB-150 最小对：30 个日常场景 × 5 种条件，共 150 题；表面负面的事件不动，只改主角先前的处境，配成负担取消（NEG-CANCEL）、正向非典型（POS-ATYP）、负面叠加（NEG-COMP）与规范对照。10 位读者答两份问卷，分清“相较未发生的反事实变化”与“事件之后的整体感受”。",
+        "四阶段行为诊断：二元与思维链基线（Exp 1）→ 同一张六情绪词表下的 M1 二元与 M2 细粒度映射（Module 1）→ 同轮结构化事实诱发 PriorState / EventEffect / FinalValence（Module 2）→ 外部语料 crowd-enVENT 1,200 条与 EBS 150 事件 × 5 情绪（Module 3）。",
+        "把代价与边界一并摊开：90 条负面标签对照逐题数 wrong→right / right→wrong；比较 AUROC、F1 与阈值扫描上界；再查第四模型家族 Phi-4-14B、提示改写、OLMo-2 从基座到 SFT→DPO→Instruct 的轨迹、13 情绪扩展与量化稳健性。"
       ],
       metrics: [
-        ['83.3%–100% → 0%–50%', '四种对照接近饱和，负担取消 NEG-CANCEL 仅 0%–50%（二元与思维链基线）'],
-        ['+23.3 至 +40.0 pp', '同故事、同六情绪词表，M1 二元 → M2 细粒度在 3/4 核心模型上的提升；NEG-CANCEL 零题级回退'],
-        ['0 / 20–22', '同轮结构化事实检查：中间事实全对且终答可解析时，三个改进模型的最终极性错误数'],
-        ['88.9% vs 52.1%', 'crowd-enVENT 上 Mistral-7B 的 M2 极性准确率与精确释然召回率：极性对了，仍可能认错具体情绪']
+        ["83.3%–100% → 0%–50%", "四种对照近乎饱和；负担取消 NEG-CANCEL 却跌到 0%–50%（二元与思维链基线）"],
+        ["+23.3 至 +40.0 pp", "同故事、同六情绪词表：M1 二元 → M2 细粒度在 3/4 核心模型上回升；NEG-CANCEL 零题级回退"],
+        ["0 / 20–22", "同轮结构化事实检查：中间事实全对且终答可解析时，三个改进模型的最终极性错误数"],
+        ["88.9% vs 52.1%", "crowd-enVENT 上 Mistral-7B 的 M2 极性准确率与精确释然召回率：极性对了，仍可能认错具体情绪"]
       ],
-      output: 'VCB-150 + crowd-enVENT（1,200 条，7 模型 4 家族）+ EBS（150 事件 × 5 情绪，3,000 次评估），并给出协议依赖评测的报告规范。行为层面诊断，未改权重或激活；初稿完成，尚未投稿。',
-      tags: ['读出依赖', '最小对', '结构化诱发', '构念效度', '外部验证']
+      output: "VCB-150、crowd-enVENT（1,200 条，7 模型 4 家族）与 EBS（150 事件 × 5 情绪，3,000 次评估）三方会合；并附协议依赖评测的报告规范。行为层面的诊断，未改权重或激活；初稿完成，尚未投稿。",
+      tags: ["读出依赖", "最小对", "结构化诱发", "构念效度", "外部验证"]
     }
   };
 
   const PAPER_DATA_EN = {
     p1: {
-      num: '01', kicker: 'Spatial Simulation / GIS',
-      title: 'ParcelBridge-CA',
-      subtitle: 'Fusing planning-permit text with cellular automata for urban expansion simulation',
-      status: 'Submission package ready / targeting Applied Geography',
-      img: 'assets/img/p1-parcelbridge.webp',
-      alt: 'ParcelBridge-CA framework overview',
-      caption: 'Figure: ParcelBridge-CA architecture, English submission pack.',
-      problem: 'Urban cellular automata mostly extrapolate from historical land cover and natural drivers; they cannot read the recent development intentions recorded in construction permits and land-supply approvals. Plugging a large language model in directly raises three issues: models hallucinate coordinates; the spatial carrier and time window of permit text mismatch the scale of new patches; and infill renovation in mature districts, together with strong inertia in multi-class competition, drowns the real peripheral signal.',
+      num: "01",
+      kicker: "Spatial Simulation / GIS",
+      title: "ParcelBridge-CA",
+      subtitle: "Fusing planning-permit text with cellular automata for urban expansion simulation",
+      status: "Submission package ready / targeting Applied Geography",
+      img: "assets/img/p1-parcelbridge.webp",
+      alt: "ParcelBridge-CA framework overview",
+      caption: "Figure: ParcelBridge-CA architecture, English submission pack.",
+      problem: "Land changes first on paper: a construction permit, a land-supply approval already whispers where and when the next parcel will wake. Conventional cellular automata read only historical cover and locational drivers; they cannot hear intentions not yet built. Inviting a large language model in directly runs onto three reefs: it invents coordinates; the spatial carrier, time window, and new-patch scale of permits fall out of step; and infill renovation plus strong persistence across land classes drowns the true peripheral signal. Can the “approved but not yet built” on paper be recognised, accurately, in the grid?",
       approach: [
-        'Neural-symbolic decoupling with a fail-closed check: a local Qwen3-4B only classifies development intent and quotes source text; coordinate projection, parcel linkage, permit time windows and red-line control are all handled deterministically by GIS. Any failed check zeroes the text weight and falls back to the no-text baseline; when statutory codes exist in the ledger, the model is never called.',
-        'Pre-modelling carrier screening: based on the training-period enrichment ratio E[R] and new-patch scale, fragmented growth is bound to statutory parcels while contiguous sprawl uses a 150 m point buffer; records are aligned to a middle window to cover both main waves and construction lag.',
-        'Cross-dynamics probability bridge: in multi-class FLUS-CA, a square-root calibration 0.95√s_c is set from background persistence probabilities so permitted peripheral parcels cross the inertia threshold, without per-city recalibration.'
+        "Let meaning and space keep to their own work: a local Qwen3-4B only reads development intent and quotes the source line; coordinate projection, parcel linkage, permit windows, and ecological red lines stay entirely with deterministic GIS. If any check fails, the text weight falls to zero and the no-text baseline returns; when statutory codes already exist in the ledger, the model is never woken.",
+        "Read how the land grows before modelling it: from the training-period enrichment ratio E[R] and new-patch scale, fragmented growth binds to statutory parcels while contiguous sprawl takes a 150 m point buffer; permit records align to a middle window, close enough to construction yet patient with its lag.",
+        "Build a bridge across inertia: in multi-class FLUS-CA, a square-root calibration 0.95√s_c set from background persistence lets permitted peripheral parcels cross their old-class threshold, without retuning for each city."
       ],
       metrics: [
-        ['+153.6%', 'Staten Island binary CA FoM upper bound (with Qwen3-4B); base variant +145.9%'],
-        ['0.3035', 'Melbourne binary CA FoM, above per-pixel LLM-CA'],
-        ['+143.4% to +243.3%', 'Austin multi-class Type-FoM gain range (zero-gap convergence / Markov 1,000 rounds)'],
-        ['p = 0.0017', 'Lianyungang district aggregation statistically equivalent to the no-text baseline (TOST); skipping aggregation gives +35.4%']
+        ["+153.6%", "Staten Island binary CA FoM upper bound (with Qwen3-4B); base variant +145.9%"],
+        ["0.3035", "Melbourne binary CA FoM, past the per-pixel LLM-CA baseline"],
+        ["+143.4% to +243.3%", "Austin multi-class Type-FoM gain (zero-gap convergence / Markov 1,000 rounds)"],
+        ["p = 0.0017", "Lianyungang district aggregation equivalent to the no-text baseline (TOST); skipping aggregation gives +35.4%"]
       ],
-      output: 'Six study areas across three continents. Includes an invention patent application, software copyright V1.0, and 14 journal submission packages; 112/112 claims traceable to raw JSON.',
-      tags: ['Cellular automata', 'Permit text', 'Qwen3-4B', 'PostGIS', '0.95√s_c calibration']
+      output: "From Staten Island to Melbourne, from Austin to Lianyungang—six study areas across three continents, one evaluation harness. With an invention patent application, software copyright V1.0, and 14 journal submission packages; all 112/112 claims trace back to raw JSON.",
+      tags: ["Cellular automata", "Permit text", "Qwen3-4B", "PostGIS", "0.95√s_c calibration"]
     },
     p2: {
-      num: '02', kicker: '3D Vision / Spatial Reasoning',
-      title: 'Verso',
-      subtitle: 'Nested feasible distance fields for occlusion-aware object placement from a single image',
-      status: 'Working paper / CVPR-style draft (10 pages)',
-      img: 'assets/img/p2-verso.webp',
-      alt: 'Verso occlusion-aware placement and one-step correction',
-      caption: 'Figure: occlusion-aware placement and one-step correction on real tabletop data.',
-      problem: 'A single calibrated tabletop image reveals only the table plane and visible contours; the back thickness of every occluder and the hidden rear edge live in a family of 3D scenes consistent with the image. 2D placement networks cannot see thickness, and pixel-level depth losses have zero gradient with respect to occluded back thickness. Can joint placement success supervise a one-step, table-contained, collision-free, front-visible placement?',
+      num: "02",
+      kicker: "3D Vision / Spatial Reasoning",
+      title: "Verso",
+      subtitle: "Nested feasible distance fields for occlusion-aware object placement from a single image",
+      status: "Working paper / CVPR-style draft (10 pages)",
+      img: "assets/img/p2-verso.webp",
+      alt: "Verso occlusion-aware placement and one-step correction",
+      caption: "Figure: occlusion-aware placement and one-step correction on real tabletop data.",
+      problem: "A single calibrated tabletop image gives up only the table plane and the visible contours; the back thickness of every occluder, the hidden edge of the table, live inside a family of 3D scenes consistent with that one picture. 2D placement networks cannot see thickness, and pixel-wise depth losses have zero gradient over the occluded back. Can joint success/failure feedback alone supervise a one-step placement that the table contains, collisions avoid, and the front label still shows?",
       approach: [
-        'Nested feasible distance fields: analytic camera geometry computes table containment and front visibility with zero learned parameters; a signed Euclidean distance transform turns the monotone nested safe region into a zero-crossing distance field for ranking and one-step correction on a single CPU core.',
-        'Thickness envelope learning: joint placement success/failure feedback supervises the unseen back-thickness envelope (a six-dimensional geometric thickness envelope), bypassing the blind spot of pixel-level depth supervision.',
-        'Robust to depth noise: lightweight contact-ray fusion plus analytic Gaussian error propagation handles real monocular depth noise, staying stable on unseen sizes and cluttered real tables.'
+        "Write geometry into distance: analytic camera geometry gives table containment and front visibility with no learned parameter; a signed Euclidean distance transform (sEDT) then turns the nested safe region into a zero-crossing distance field, so ranking and one-step correction run on a single CPU core.",
+        "Ask thickness of the unseen: joint placement success and failure supervise the unseen back-thickness envelope (a six-dimensional geometric thickness envelope) directly, slipping past the blind spot of pixel-wise depth supervision.",
+        "Stand firm in noise: lightweight contact-ray fusion with analytic Gaussian error propagation absorbs the tremor of real monocular depth, staying steady on unseen sizes and cluttered real tables."
       ],
       metrics: [
-        ['+7 to +13 pp', 'Hit@1 over 2D, VLM and monocular-depth baselines'],
-        ['4.1 ms', 'Single-core CPU sorting and one-step position correction'],
-        ['More than 2x', 'One-step correction success rate on large retail boxes'],
-        ['Zero retraining', 'Frozen cross-camera transfer, no RGB-D ground truth needed']
+        ["+7 to +13 pp", "Hit@1 over 2D, VLM and monocular-depth baselines"],
+        ["4.1 ms", "Single-core CPU sorting and one-step correction"],
+        ["More than 2x", "One-step correction success on large retail boxes, more than doubled"],
+        ["Zero retraining", "Frozen weights transfer across cameras; no RGB-D ground truth needed"]
       ],
-      output: 'Evaluated on YCB-Video, HOPE and NOCS REAL275; zero retraining, CPU/MPS only, with reproducible experiment records.',
-      tags: ['Feasible distance field', 'sEDT', 'Occlusion reasoning', 'YCB-Video', 'Uncertainty propagation']
+      output: "Tested across YCB-Video, HOPE and NOCS REAL275; zero retraining, CPU/MPS inference only, with reproducible experiment records available on request.",
+      tags: ["Feasible distance field", "sEDT", "Occlusion reasoning", "YCB-Video", "Uncertainty propagation"]
     },
     p3: {
-      num: '03', kicker: 'Robotics / Tabletop Rearrangement',
-      title: 'AnisoShift',
-      subtitle: 'Exploiting viewing-ray asymmetry for single-view tabletop push-to-place planning',
-      status: 'Submitted / ICME 2027',
-      img: 'assets/img/p3-anisoshift.webp',
-      alt: 'AnisoShift viewing-ray asymmetry and local push planning',
-      caption: 'Figure: hidden-back clashes and safe make-room pushes on NOCS and HOPE scenes.',
-      problem: 'Making room on a cluttered table from a single RGB-D frame faces a dilemma: ignore occluded-rear collisions (zero margin) or inflate isotropically and block corridors. Real visibility deficits are strongly asymmetric along the viewing ray. Can directionality enter the geometry and the linear program, trading minimal pushes for safe placement?',
+      num: "03",
+      kicker: "Robotics / Tabletop Rearrangement",
+      title: "AnisoShift",
+      subtitle: "Exploiting viewing-ray asymmetry for single-view tabletop push-to-place planning",
+      status: "Submitted / ICME 2027",
+      img: "assets/img/p3-anisoshift.webp",
+      alt: "AnisoShift viewing-ray asymmetry and local push planning",
+      caption: "Figure: hidden-back clashes and safe make-room pushes on NOCS and HOPE scenes.",
+      problem: "To make room on a cluttered table from a single RGB-D frame is to stand between two failures: ignore collisions behind occlusion and the margin is zero; inflate isotropically and the corridor closes. In real scenes, the visibility deficit stretches along the viewing ray, strongly asymmetric. Can that directionality be written into geometry and a linear program—trading the fewest pushes for a safe place to land?",
       approach: [
-        'Three-sided ray margins: scene-disjoint support deficits behind and beside each object are estimated from real RGB-D data and written into fixed-normal convex-polygon constraints, preserving viewing-ray asymmetry.',
-        'Monotone active-set linear program: margins enter an LP for minimal pushes; when infeasible, Phase-I duals guide local separating-axis repair, and a swept-footprint graph checks acyclic push order.',
-        'System-level validation: end-to-end closed loop on HOPE-val and NOCS REAL275 real tabletops, floating pushers, and 100-scene 7-DoF Franka rollouts.'
+        "Three-sided ray margins: scene-disjoint support deficits behind and beside each object are estimated from real RGB-D and written into fixed-normal convex-polygon constraints, keeping the viewing-ray asymmetry alive.",
+        "Monotone active-set linear program: margins enter an LP for minimal pushes; when infeasible, Phase-I duals guide a local separating-axis repair, and a swept-footprint graph checks that the push order stays acyclic.",
+        "System-level validation: an end-to-end closed loop on HOPE-val and NOCS REAL275 real tabletops, floating pushers, and 100-scene 7-DoF Franka rollouts."
       ],
       metrics: [
-        ['+19.25 pp', 'End-to-end success over isotropic baselines (within ±12 cm)'],
-        ['4.50x', 'Maximum ratio of rear support deficit to lateral deficit in real data'],
-        ['+21.9 pp', 'Strict execution success gain on Franka; disturbances cut by 93%-95%'],
-        ['13-54 ms', 'Planning time on NOCS / HOPE scenes']
+        ["+19.25 pp", "End-to-end success over isotropic baselines (within ±12 cm)"],
+        ["4.50x", "Widest ratio of rear support deficit to lateral deficit in real data"],
+        ["+21.9 pp", "Strict execution success on Franka; disturbances cut by 93%–95%"],
+        ["13-54 ms", "Planning time on NOCS / HOPE scenes"]
       ],
-      output: 'Submission draft includes a bilingual close-reading note, three blind reviews and a forensic consistency audit.',
-      tags: ['RGB-D', 'Linear programming', 'Occlusion reasoning', 'Tabletop rearrangement', 'Franka simulation']
+      output: "The submission draft carries a bilingual close-reading note, three blind reviews, and a forensic consistency audit.",
+      tags: ["RGB-D", "Linear programming", "Occlusion reasoning", "Tabletop rearrangement", "Franka simulation"]
     },
     p4: {
-      num: '04', kicker: 'Diffusion Models / Concept Erasure',
-      title: 'CentraGate',
-      subtitle: 'Breaking the continual erasure trilemma beyond the linear-span wall via mean-centered dual-scale gated projection',
-      status: 'Manuscript / targeting ICCV 2027',
-      img: 'assets/img/p4-centragate.webp',
-      alt: 'CentraGate qualitative comparison with baselines on unseen-prompt fidelity, composition retention, and paraphrase erasure',
-      caption: 'Figure: real SD 1.5 and SDXL generations under T = 100 and T = 1000 erasure banks.',
-      problem: 'Deployment requires continually erasing T >> 1 concepts without retraining: closed-form weight editors hit the linear-span wall and distort unseen concepts, prompt filters erase co-occurring retained entities, and token-only gates miss indirect paraphrases. Can a frozen U-Net with inference-time gating erase, preserve, and restore?',
+      num: "04",
+      kicker: "Diffusion Models / Concept Erasure",
+      title: "CentraGate",
+      subtitle: "Breaking the continual erasure trilemma beyond the linear-span wall via mean-centered dual-scale gated projection",
+      status: "Manuscript / targeting ICCV 2027",
+      img: "assets/img/p4-centragate.webp",
+      alt: "CentraGate qualitative comparison with baselines on unseen-prompt fidelity, composition retention, and paraphrase erasure",
+      caption: "Figure: real SD 1.5 and SDXL generations under T = 100 and T = 1000 erasure banks.",
+      problem: "In deployment, the erasure bank keeps growing—T far beyond 1—while the model cannot be retrained: closed-form linear weight editors hit the “linear-span wall”, unseen concepts distort, and image fidelity slips with them; whole-prompt semantic filters wound co-occurring retained entities; token-only gates miss indirect references under paraphrase. Can a frozen U-Net be gated only at inference, so that concepts are erased, the rest preserved, and any erased concept restored?",
       approach: [
-        'The Linear-Span Wall: proves that any linear cross-attention weight editor hits the same unseen-concept distortion wall under continual erasure, with a 60-second diagnostic proof.',
-        'Mean-centered dual-scale gating: means estimated on 500 disjoint unlabeled phrases remove the CLIP anisotropy cone; token-level localization preserves co-occurring entities, while global EOS attribution catches paraphrases with no lexical overlap.',
-        'O(1) exact selective restoration: deleting one row from the modular concept bank restores that concept with zero interference to the remaining T-1 concepts; gate overhead is +1.44 ms (0.11%).'
+        "The Linear-Span Wall: any linear cross-attention weight editor, under continual erasure, is shown to reach the same distortion wall for unseen concepts—with a diagnostic proof readable in sixty seconds.",
+        "Mean-centered dual-scale gating: means estimated on 500 disjoint unlabeled phrases remove the cone of CLIP anisotropy; token-level localisation protects co-occurring entities, while global EOS attribution catches paraphrases with no lexical overlap.",
+        "O(1) exact selective restoration: deleting one row from the modular concept bank returns that concept whole, with zero interference to the other T-1; gate overhead is just +1.44 ms (0.11%)."
       ],
       metrics: [
-        ['0.9421 vs 0.8022', 'Unseen-prompt ImgSim at T=100 against DP-PriorLock (p=0.0001)'],
-        ['+0.0770', 'Composition retention CompR, 0.2729 vs 0.1960 (p=0.0001)'],
-        ['0.2184 to 0.1946', 'Paraphrased erasure Para on SD 1.5, T=100'],
-        ['0.97-0.98', 'Unseen-prompt fidelity stays flat from T=10 to T=100']
+        ["0.9421 vs 0.8022", "Unseen-prompt ImgSim at T=100 against DP-PriorLock (p=0.0001)"],
+        ["+0.0770", "Composition retention CompR: 0.2729 vs 0.1960 (p=0.0001)"],
+        ["0.2184 to 0.1946", "Paraphrased erasure Para on SD 1.5, T=100"],
+        ["0.97-0.98", "Unseen-prompt fidelity barely moves from T=10 to T=100"]
       ],
-      output: 'Real SD 1.5 / SDXL generations (480 real 512x512 images at T=100, independent CLIP-ViT-B/32); U-Net weights 100% frozen.',
-      tags: ['Diffusion models', 'Concept erasure', 'CLIP anisotropy', 'Subspace projection', 'Zero weight editing']
+      output: "Real SD 1.5 / SDXL generations — 480 real 512x512 images at T=100, judged by an independent CLIP-ViT-B/32; 100% of U-Net weights stay frozen.",
+      tags: ["Diffusion models", "Concept erasure", "CLIP anisotropy", "Subspace projection", "Zero weight editing"]
     },
     p5: {
-      num: '05', kicker: 'NLP / Sarcasm Detection',
-      title: 'UNMUTE',
-      subtitle: 'Beyond the Threshold: Unmuting Sarcasm in LLMs with Sparse MLP Masks',
-      status: 'ACL submission / with a collaborator',
-      img: 'assets/img/p5-unmute.webp',
-      alt: 'UNMUTE sparse MLP mask and readout score offset mechanism',
-      caption: 'Figure: Beyond the Threshold, UNMUTE sparse MLP mask overview.',
-      problem: 'An instruction-tuned model can rank sarcastic examples more accurately than its base checkpoint yet achieve a lower F1 at the default threshold: a global score offset makes the default decision call many sarcastic inputs literal. How can the offset be fixed without updating any weight or re-labeling data per model?',
+      num: "05",
+      kicker: "NLP / Sarcasm Detection",
+      title: "UNMUTE",
+      subtitle: "Beyond the Threshold: Unmuting Sarcasm in LLMs with Sparse MLP Masks",
+      status: "ACL submission / with a collaborator",
+      img: "assets/img/p5-unmute.webp",
+      alt: "UNMUTE sparse MLP mask and readout score offset mechanism",
+      caption: "Figure: Beyond the Threshold, UNMUTE sparse MLP mask overview.",
+      problem: "After instruction tuning, a model can rank sarcastic examples better than before, and still score a lower F1 at the default threshold: the scores drift like a tide, and the default cut reads much irony as literal. Can the offset be corrected without updating a single weight or re-labelling data for each model?",
       approach: [
-        'Signed activation-weighted readout projection: 128 unlabeled prompts determine the direction of the score offset, and last-layer MLP units are ranked by the projection of their signed, activation-weighted readout.',
-        'Fixed sparse mask: one fixed-size sparse mask is shared across all inputs and leaves weights unchanged; works with plaintext prompts, 4-bit NF4 quantization, and task labels.',
-        'Cross-backbone and cross-protocol tests: three sarcasm benchmarks, ten checkpoints, multiple model families, plus an explicit check that gains depend on the readout protocol.'
+        "Signed activation-weighted readout projection: 128 unlabeled prompts are enough to tell which way the score offset leans; the last-layer MLP units are then ranked by the projection of their signed, activation-weighted readout.",
+        "One fixed sparse mask: a sparse mask of fixed size, shared by every input, leaves all weights untouched; it works under plaintext prompts, 4-bit NF4 quantization, and task labels.",
+        "Across backbones and protocols: three sarcasm benchmarks, ten checkpoints, several model families—and an explicit test of how much these gains depend on the readout protocol."
       ],
       metrics: [
-        ['+45,530', 'Net strict inversions corrected across ten checkpoints'],
-        ['+6.59 pp', 'Balanced accuracy gain (overall accuracy -1.14)'],
-        ['128 prompts', 'Unlabeled prompts suffice to fix offset direction and mask size'],
-        ['1.10x', 'Net corrections exceed the tested Residual Steering baseline']
+        ["+45,530", "Net strict inversions corrected across ten checkpoints"],
+        ["+6.59 pp", "Balanced-accuracy gain (overall accuracy -1.14)"],
+        ["128 prompts", "Unlabeled prompts suffice to fix offset direction and mask size"],
+        ["1.10x", "Net corrections exceed the tested Residual Steering baseline"]
       ],
-      output: 'Includes supplementary material and reproducible configurations; gains are reported as protocol-dependent rather than universally unconditional.',
-      tags: ['Sarcasm detection', 'MLP intervention', 'Sparse mask', 'Threshold offset', 'Cross-backbone']
+      output: "With supplementary material and reproducible configurations; these gains are explicitly protocol-dependent—reported as a conditional recovery, never a blanket one.",
+      tags: ["Sarcasm detection", "MLP intervention", "Sparse mask", "Threshold offset", "Cross-backbone"]
     },
     p6: {
-      num: '06', kicker: 'NLP / Emotion Evaluation',
-      title: 'Relief',
-      subtitle: 'How You Ask Changes What You Measure: Readout Dependence in LLM Relief Judgments',
-      status: 'Working paper / draft complete (not submitted)',
-      img: 'assets/img/p6-readout.webp',
-      alt: 'Four-stage behavioral protocol diagnostic: VCB-150 minimal pairs, M1/M2 readouts, structured fact checks, and external validation',
-      caption: 'Figure: four-stage behavioral protocol diagnostic — VCB-150 minimal pairs, M1/M2 readouts, structured elicitation, and external validation (draft).',
-      problem: 'A superficially negative event can map to opposite emotions: a flight cancelled by a storm is disappointment for someone eager to reunite, but relief for someone dreading the visit. On binary emotion benchmarks, models fail systematically on the latter—yet the same story and the same definitions flip once “positive/negative” becomes a choice among six specific emotions. Is the model failing to understand, or is the question changing what gets measured?',
+      num: "06",
+      kicker: "NLP / Emotion Evaluation",
+      title: "Relief",
+      subtitle: "How You Ask Changes What You Measure: Readout Dependence in LLM Relief Judgments",
+      status: "Working paper / draft complete (not submitted)",
+      img: "assets/img/p6-readout.webp",
+      alt: "Four-stage behavioral protocol diagnostic: VCB-150 minimal pairs, M1/M2 readouts, structured fact checks, and external validation",
+      caption: "Figure: four-stage behavioral protocol diagnostic — VCB-150 minimal pairs, M1/M2 readouts, structured elicitation, and external validation (draft).",
+      problem: "The same rainstorm falls as two different weathers: a disappointment to the one longing to reunite, a relief to the one dreading the visit. The story, the definitions, the six emotion words are all unchanged; only “positive / negative” gives way to a choice among six specific emotions—and the judgment turns. Has the model failed to understand, or has the question quietly rewritten what is being measured?",
       approach: [
-        'VCB-150 minimal pairs: 30 everyday scenarios × 5 conditions = 150 items; holding the surface-negative event fixed while changing the protagonist\'s prior state, pairing burden cancellation (NEG-CANCEL) with positive-atypical, negative-compounding, and canonical controls; ten readers completed two questionnaires separating counterfactual change from overall post-event feeling.',
-        'Four-stage behavioral diagnostic: direct binary and CoT baselines (Exp 1) → M1 binary vs M2 fine-grained mapping over the same six-emotion vocabulary (Module 1) → same-turn structured fact elicitation of PriorState / EventEffect / FinalValence (Module 2) → external corpora crowd-enVENT (1,200 narratives) and EBS (150 events × 5 emotions, 3,000 evaluations) (Module 3).',
-        'Cost and boundary checks: item-level wrong→right / right→wrong transitions across 90 negative-label controls; AUROC, F1 and a threshold-sweep upper bound; a fourth model family (Phi-4-14B), prompt paraphrases, the OLMo-2 Base→SFT→DPO→Instruct trajectory, a 13-emotion extension, and quantization robustness.'
+        "VCB-150 minimal pairs: 30 everyday scenarios × 5 conditions, 150 items; the surface-negative event stays fixed while only the protagonist’s prior state changes, pairing burden cancellation (NEG-CANCEL) with positive-atypical, negative-compounding, and canonical controls. Ten readers answer two questionnaires, separating “change compared with non-occurrence” from “overall feeling after the event”.",
+        "A four-stage behavioural diagnostic: binary and CoT baselines (Exp 1) → M1 binary versus M2 fine-grained mapping over the same six-emotion vocabulary (Module 1) → same-turn structured elicitation of PriorState / EventEffect / FinalValence (Module 2) → external corpora crowd-enVENT (1,200 narratives) and EBS (150 events × 5 emotions, 3,000 evaluations) (Module 3).",
+        "Costs and boundaries laid open: item-level wrong→right / right→wrong counts across 90 negative-label controls; AUROC, F1 and a threshold-sweep upper bound; then a fourth model family (Phi-4-14B), prompt paraphrases, the OLMo-2 Base→SFT→DPO→Instruct trajectory, a 13-emotion extension, and quantisation robustness."
       ],
       metrics: [
-        ['83.3%–100% → 0%–50%', 'Four control conditions near saturation, while NEG-CANCEL reaches only 0%–50% (direct and CoT baselines)'],
-        ['+23.3 to +40.0 pp', 'M1 binary → M2 fine-grained gain in 3/4 core models over the same six-emotion vocabulary, with zero NEG-CANCEL regressions'],
-        ['0 / 20–22', 'Final polarity errors under structured elicitation when both facts are correct and the final answer is parseable (three improving models)'],
-        ['88.9% vs 52.1%', 'Mistral-7B on crowd-enVENT: M2 mapped polarity accuracy vs exact relief recall — right polarity can still hide exact-emotion confusion']
+        ["83.3%–100% → 0%–50%", "Four control conditions near saturation, while NEG-CANCEL falls to 0%–50% (direct and CoT baselines)"],
+        ["+23.3 to +40.0 pp", "Same story, same six-emotion vocabulary: M1 binary → M2 fine-grained recovery in 3/4 core models, zero NEG-CANCEL regressions"],
+        ["0 / 20–22", "Final polarity errors under same-turn structured elicitation when both facts are correct and the final answer is parseable (three improving models)"],
+        ["88.9% vs 52.1%", "Mistral-7B on crowd-enVENT: M2 mapped polarity accuracy vs exact relief recall — right polarity can still hide exact-emotion confusion"]
       ],
-      output: 'VCB-150 + crowd-enVENT (1,200 items; seven models, four families) + EBS (150 events × 5 emotions, 3,000 evaluations), with reporting rules for protocol-dependent evaluation. Behavioral diagnostic; no weight or activation interventions. Draft complete, not submitted.',
-      tags: ['Readout dependence', 'Minimal pairs', 'Structured elicitation', 'Construct validity', 'External validation']
+      output: "VCB-150 joins crowd-enVENT (1,200 items; seven models, four families) and EBS (150 events × 5 emotions, 3,000 evaluations), together with reporting rules for protocol-dependent evaluation. A behavioural diagnostic—no weights or activations touched. Draft complete, not yet submitted.",
+      tags: ["Readout dependence", "Minimal pairs", "Structured elicitation", "Construct validity", "External validation"]
     }
   };
 

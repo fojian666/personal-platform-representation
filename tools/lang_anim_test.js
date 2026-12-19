@@ -103,7 +103,7 @@ const settle = async (p, timeout = 3000) => { await p.waitForFunction(() => !doc
     await p.screenshot({ path: 'shots/lg4-modal-mid.png' });
     await settle(p);
     const modEnd = await p.evaluate(() => ({ open: document.querySelector('#modal').classList.contains('open'), h: [...document.querySelectorAll('.m-h')].map(x => x.textContent), p: document.querySelector('.m-p').textContent.slice(0, 16), scroll: document.querySelector('.modal-scroll').scrollTop, close: document.querySelector('.modal-close').getAttribute('aria-label'), cjk: /[\u4e00-\u9fff]/.test(document.querySelector('#modalScroll').innerText) }));
-    log('open modal decodes to English and keeps its scroll', modMid.anim && modMid.wash && modEnd.open && modEnd.h.join(',') === 'QUESTION,APPROACH,RESULTS' && modEnd.p.startsWith('Urban cellular') && Math.abs(modEnd.scroll - 180) < 4 && modEnd.close === 'Close details' && !modEnd.cjk, JSON.stringify({ modMid: { anim: modMid.anim, open: modMid.open, h: modMid.h }, modEnd }));
+    log('open modal decodes to English and keeps its scroll', modMid.anim && modMid.wash && modEnd.open && modEnd.h.join(',') === 'QUESTION,APPROACH,RESULTS' && modEnd.p.startsWith('Land changes') && Math.abs(modEnd.scroll - 180) < 4 && modEnd.close === 'Close details' && !modEnd.cjk, JSON.stringify({ modMid: { anim: modMid.anim, open: modMid.open, h: modMid.h }, modEnd }));
     await p.keyboard.press('Escape'); await sleep(400);
     log('desktop decode errors = 0', errs.length === 0, errs.join(' | '));
     await ctx.close();
