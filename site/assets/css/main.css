@@ -831,6 +831,10 @@ html[data-cyber="b"] .hero-title em{
 html[data-cyber="b"] .hero-title .line:nth-child(2) .line-in{animation-delay:-1.9s}
 html[data-cyber="b"] .hero-title .line:nth-child(3) .line-in{animation-delay:-3.2s}
 html[data-cyber="b"] .hero-title .line:nth-child(2) em{animation-delay:-2.7s}
+/* background-clip:text only paints inside the element's background box, so pad the boxes that carry the
+   gradient to cover italic overhangs / descenders (negative margins keep the layout unchanged) */
+html[data-cyber="b"] .hero-title .line-in{padding:.18em .16em .2em .14em;margin:-.18em -.16em -.2em -.14em}
+html[data-cyber="b"] .hero-title em{padding:.04em .1em;margin:-.04em -.1em}
 @keyframes heroTitleFlow{from{background-position:0% 0}to{background-position:100% 0}}
 @keyframes heroGlitch{
   0%,92%,100%{text-shadow:none;transform:none}
