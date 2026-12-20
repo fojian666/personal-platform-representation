@@ -1546,16 +1546,7 @@
   }
   setActiveSection('top');
 
-  const sectionIO = new IntersectionObserver(entries => {
-    entries.forEach(en => {
-      if (en.isIntersecting) setActiveSection(en.target.id);
-    });
-  }, { rootMargin: '-42% 0px -52% 0px', threshold: 0 });
-  Object.values(sectionEls).forEach(el => el && sectionIO.observe(el));
-  const heroIO = new IntersectionObserver(entries => {
-    entries.forEach(en => { if (en.isIntersecting) setActiveSection('top'); });
-  }, { rootMargin: '-42% 0px -52% 0px', threshold: 0 });
-  heroIO.observe(hero);
+  // Active section highlight is unified with syncWorldState() / scrollFrame() so nav, index, HUD, and CmdK never disagree.
 
   const WORLD_TO_SECTION = { paper: 'top', chrome: 'research', stars: 'systems', holo: 'ideas', cyber: 'methods', vapor: 'about' };
 
@@ -3444,6 +3435,7 @@
       }
       if (!items.length) {
         listRailEl = null;
+        list.scrollTop = 0;
         list.innerHTML = `<div class="cmd-empty">${lang === 'en' ? 'No matching archive entries.' : '未找到匹配的卷宗、系统或指令。'}</div>`;
         renderPreview(null);
         return;
@@ -3463,6 +3455,7 @@
         </button>`;
       });
       list.innerHTML = htmlOut;
+      if (activeIdx === 0) list.scrollTop = 0;
       listRailEl = qs('#cmdListRail', list);
       qsa('.cmd-item', list).forEach(el => {
         el.addEventListener('click', () => runItem(Number(el.dataset.cmdIdx)));
