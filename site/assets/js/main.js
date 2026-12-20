@@ -1557,9 +1557,47 @@
   }, { rootMargin: '-42% 0px -52% 0px', threshold: 0 });
   heroIO.observe(hero);
 
+  const WORLD_TO_SECTION = { paper: 'top', chrome: 'research', stars: 'systems', holo: 'ideas', cyber: 'methods', vapor: 'about' };
+
+  function syncWorldState() {
+    const y = window.scrollY;
+    const vh = window.innerHeight;
+    const maxY = Math.max(1, document.documentElement.scrollHeight - vh);
+    const p = clamp(y / maxY, 0, 1);
+    const probeY = vh * 0.50;
+    const navProbeY = 34;
+    let navWipe = null;
+    let probeWipe = null;
+    for (let i = 0; i < worldWipes.length; i++) {
+      const w = worldWipes[i];
+      const r = w.el.getBoundingClientRect();
+      const travel = Math.max(1, r.height - vh);
+      const wp = motionOn ? clamp(-r.top / travel, 0, 1) : (r.top + r.height * 0.5 > probeY ? 0 : 1);
+      const cutY = (1 - wp) * vh;
+      if (r.top <= navProbeY && r.bottom >= navProbeY) navWipe = { w, cutY };
+      if (r.top <= probeY && r.bottom >= probeY) probeWipe = { w, cutY };
+    }
+    let world = 'paper';
+    if (probeWipe) {
+      world = probeWipe.cutY > probeY ? probeWipe.w.from : probeWipe.w.to;
+    } else {
+      for (let i = 0; i < worldDefs.length; i++) {
+        const r = worldDefs[i][1].getBoundingClientRect();
+        if (r.top <= probeY && r.bottom >= probeY) { world = worldDefs[i][0]; break; }
+      }
+    }
+    if (world !== activeWorld) { activeWorld = world; html.dataset.world = world; }
+    if (WORLD_TO_SECTION[world]) setActiveSection(WORLD_TO_SECTION[world]);
+    updateLiveTelemetry(p, world);
+    return { y, vh, p, probeY, navProbeY, navWipe, probeWipe, world };
+  }
+
   function scrollFrame() {
     ticking = false;
-    if (!motionOn) return;
+    if (!motionOn) {
+      syncWorldState();
+      return;
+    }
     const y = window.scrollY;
     const vh = window.innerHeight;
     const maxY = Math.max(1, document.documentElement.scrollHeight - vh);
@@ -1589,7 +1627,7 @@
     }
 
     // scroll-driven sticky world wipes: update --p (0 -> 1) and sync nav/world across the dividing blade
-    const probeY = vh * 0.42;
+    const probeY = vh * 0.50;
     const navProbeY = 34;
     let navWipe = null;
     let probeWipe = null;
@@ -1690,6 +1728,7 @@
       }
     }
     if (world !== activeWorld) { activeWorld = world; html.dataset.world = world; }
+    if (WORLD_TO_SECTION[world]) setActiveSection(WORLD_TO_SECTION[world]);
     updateLiveTelemetry(p, world);
   }
 
@@ -2621,6 +2660,10 @@
     if (miniHudSectorEl) miniHudSectorEl.textContent = label;
     if (miniHudDepthEl) miniHudDepthEl.textContent = pct;
     if (miniHudBarEl) miniHudBarEl.style.setProperty('--hud-depth', pct);
+    const cmdFoot = qs('#cmdFootStatus');
+    if (cmdOpen && cmdFoot && !cmdFoot.classList.contains('cmd-toast')) {
+      cmdFoot.textContent = `${label} · ${pct}`;
+    }
   }
 
   /* ------------------------------------------------------------
@@ -3126,7 +3169,7 @@
           run: () => {
             SFX.toggle();
             allItems = buildItems();
-            render(input.value, activeIdx);
+            render(input.value, activeIdx, { animate: false, instantPill: true });
             flashToast(SFX.isOn() ? 'SFX ENABLED ✓' : 'SFX MUTED ✓');
           }
         },
@@ -3142,7 +3185,7 @@
             const mt = qs('#motionToggle');
             if (mt) mt.click();
             allItems = buildItems();
-            render(input.value, activeIdx);
+            render(input.value, activeIdx, { animate: false, instantPill: true });
             flashToast(motionOn ? 'MOTION ON ✓' : 'MOTION OFF ✓');
           }
         },
@@ -3216,24 +3259,81 @@
       return out;
     }
 
-    function renderTabs(q) {
+    let tabPillEl = null;
+    let listRailEl = null;
+
+    function ensureTabsDOM() {
       if (!tabsEl) return;
+      if (qs('.cmd-tab-pill', tabsEl) && qsa('.cmd-tab', tabsEl).length === SCOPES.length) {
+        tabPillEl = qs('.cmd-tab-pill', tabsEl);
+        return;
+      }
+      tabsEl.innerHTML = '<span class="cmd-tab-pill" aria-hidden="true"></span>' + SCOPES.map(sc =>
+        `<button type="button" class="cmd-tab" data-scope="${sc}" role="tab" aria-selected="false"><span></span><b>0</b></button>`
+      ).join('');
+      tabPillEl = qs('.cmd-tab-pill', tabsEl);
+      qsa('.cmd-tab', tabsEl).forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (scope === btn.dataset.scope) { input.focus(); return; }
+          scope = btn.dataset.scope;
+          SFX.tick();
+          render(input.value, 0, { animate: true, instantPill: false });
+          input.focus();
+        });
+      });
+    }
+
+    function syncTabPill(instant = false) {
+      if (!tabsEl || !tabPillEl) return;
+      const activeBtn = qs(`.cmd-tab[data-scope="${scope}"]`, tabsEl);
+      if (!activeBtn) { tabPillEl.style.opacity = '0'; return; }
+      if (instant || !motionOn) tabPillEl.classList.add('no-trans');
+      tabPillEl.style.width = `${activeBtn.offsetWidth}px`;
+      tabPillEl.style.height = `${activeBtn.offsetHeight}px`;
+      tabPillEl.style.transform = `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0)`;
+      tabPillEl.style.opacity = '1';
+      if (instant || !motionOn) {
+        void tabPillEl.offsetWidth;
+        tabPillEl.classList.remove('no-trans');
+      }
+      if (tabsEl.scrollWidth > tabsEl.clientWidth + 2) {
+        activeBtn.scrollIntoView({ behavior: instant || !motionOn ? 'auto' : 'smooth', block: 'nearest', inline: 'nearest' });
+      }
+    }
+
+    function syncListRail(instant = false) {
+      if (!listRailEl) return;
+      const activeEl = qs(`.cmd-item[data-cmd-idx="${activeIdx}"]`, list);
+      if (!activeEl) { listRailEl.style.opacity = '0'; return; }
+      if (instant || !motionOn) listRailEl.classList.add('no-trans');
+      listRailEl.style.height = `${activeEl.offsetHeight}px`;
+      listRailEl.style.transform = `translate3d(0, ${activeEl.offsetTop}px, 0)`;
+      listRailEl.style.opacity = '1';
+      if (instant || !motionOn) {
+        void listRailEl.offsetWidth;
+        listRailEl.classList.remove('no-trans');
+      }
+    }
+
+    function renderTabs(q, instantPill = false) {
+      if (!tabsEl) return;
+      ensureTabsDOM();
       const labels = lang === 'en'
         ? { all: 'ALL', papers: 'PAPERS', systems: 'SYSTEMS', ideas: 'IDEAS', sectors: 'SECTORS', commands: 'COMMANDS' }
         : { all: '全部', papers: '论文', systems: '系统', ideas: '想法', sectors: '板块', commands: '指令' };
       const matched = q ? allItems.filter(it => it.kw.includes(q) || it.title.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q)) : allItems;
-      tabsEl.innerHTML = SCOPES.map(sc => {
-        const cnt = sc === 'all' ? matched.length : matched.filter(it => it.scope === sc).length;
-        return `<button type="button" class="cmd-tab${scope === sc ? ' active' : ''}" data-scope="${sc}" role="tab" aria-selected="${scope === sc}">${labels[sc]}<b>${cnt}</b></button>`;
-      }).join('');
       qsa('.cmd-tab', tabsEl).forEach(btn => {
-        btn.addEventListener('click', () => {
-          scope = btn.dataset.scope;
-          SFX.tick();
-          render(input.value);
-          input.focus();
-        });
+        const sc = btn.dataset.scope;
+        const cnt = sc === 'all' ? matched.length : matched.filter(it => it.scope === sc).length;
+        const isActive = scope === sc;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-selected', String(isActive));
+        const labelSpan = qs('span', btn);
+        const countB = qs('b', btn);
+        if (labelSpan) labelSpan.textContent = labels[sc] || sc;
+        if (countB) countB.textContent = String(cnt);
       });
+      syncTabPill(instantPill);
     }
 
     function renderPreview(it) {
@@ -3330,10 +3430,11 @@
       if (btn) btn.addEventListener('click', () => { SFX.click(); it.run(); });
     }
 
-    function render(query, keepIdx) {
+    function render(query, keepIdx, opts = {}) {
+      const { animate = false, instantPill = false } = opts;
       const q = (query || '').trim().toLowerCase();
       if (clearBtn) clearBtn.classList.toggle('show', !!q);
-      renderTabs(q);
+      renderTabs(q, instantPill);
       const scoped = scope === 'all' ? allItems : allItems.filter(it => it.scope === scope);
       items = q ? scoped.filter(it => it.kw.includes(q) || it.title.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q)) : scoped;
       activeIdx = typeof keepIdx === 'number' && items.length ? clamp(keepIdx, 0, items.length - 1) : 0;
@@ -3342,39 +3443,50 @@
         footStatus.textContent = `${lastTelemetrySector} · ${lastTelemetryPct}`;
       }
       if (!items.length) {
+        listRailEl = null;
         list.innerHTML = `<div class="cmd-empty">${lang === 'en' ? 'No matching archive entries.' : '未找到匹配的卷宗、系统或指令。'}</div>`;
         renderPreview(null);
         return;
       }
-      let htmlOut = '', lastGroup = '';
+      let htmlOut = '<span class="cmd-list-rail" id="cmdListRail" aria-hidden="true"></span>', lastGroup = '';
+      const doAnim = animate && motionOn;
       items.forEach((it, i) => {
         if (it.group !== lastGroup) {
           htmlOut += `<div class="cmd-group">${escHtml(it.group)}</div>`;
           lastGroup = it.group;
         }
-        htmlOut += `<button type="button" class="cmd-item${i === activeIdx ? ' active' : ''}" data-cmd-idx="${i}" role="option" aria-selected="${i === activeIdx}">
+        const staggerStyle = doAnim ? ` style="--stagger:${Math.min(i, 10) * 18}ms"` : '';
+        htmlOut += `<button type="button" class="cmd-item${i === activeIdx ? ' active' : ''}${doAnim ? ' cmd-item-enter' : ''}" data-cmd-idx="${i}" role="option" aria-selected="${i === activeIdx}"${staggerStyle}>
           <span class="cmd-item-ico">${escHtml(it.ico)}</span>
           <span class="cmd-item-main"><span class="cmd-item-title">${hlText(it.title, q)}</span><span class="cmd-item-sub">${hlText(it.sub, q)}</span></span>
           <span class="cmd-item-tag">${escHtml(it.tag)}</span>
         </button>`;
       });
       list.innerHTML = htmlOut;
+      listRailEl = qs('#cmdListRail', list);
       qsa('.cmd-item', list).forEach(el => {
         el.addEventListener('click', () => runItem(Number(el.dataset.cmdIdx)));
         el.addEventListener('pointerenter', () => setActive(Number(el.dataset.cmdIdx), false));
       });
+      syncListRail(true);
       renderPreview(items[activeIdx]);
     }
 
     function setActive(i, scrollInto = true) {
       if (!items.length) return;
-      activeIdx = (i + items.length) % items.length;
+      const nextIdx = (i + items.length) % items.length;
+      if (nextIdx === activeIdx) {
+        syncListRail(false);
+        return;
+      }
+      activeIdx = nextIdx;
       qsa('.cmd-item', list).forEach((el, idx) => {
         const on = idx === activeIdx;
         el.classList.toggle('active', on);
         el.setAttribute('aria-selected', String(on));
         if (on && scrollInto) el.scrollIntoView({ block: 'nearest' });
       });
+      syncListRail(false);
       renderPreview(items[activeIdx]);
     }
 
@@ -3388,13 +3500,15 @@
     function openCmd() {
       if (cmdOpen) return;
       cmdOpen = true;
+      syncWorldState();
       scope = 'all';
       allItems = buildItems();
       overlay.classList.add('open');
       overlay.setAttribute('aria-hidden', 'false');
       body.classList.add('cmd-open');
       input.value = '';
-      render('');
+      render('', 0, { animate: true, instantPill: true });
+      requestAnimationFrame(() => { syncTabPill(true); syncListRail(true); });
       SFX.open();
       setTimeout(() => input.focus(), 20);
     }
@@ -3410,9 +3524,10 @@
 
     openCommandPalette = openCmd;
     if (trigger) trigger.addEventListener('click', openCmd);
-    if (clearBtn) clearBtn.addEventListener('click', () => { input.value = ''; render(''); input.focus(); });
+    if (clearBtn) clearBtn.addEventListener('click', () => { input.value = ''; render('', 0, { animate: true, instantPill: true }); input.focus(); });
     qsa('[data-cmd-close]', overlay).forEach(el => el.addEventListener('click', closeCmd));
-    input.addEventListener('input', () => render(input.value));
+    input.addEventListener('input', () => render(input.value, 0, { animate: false, instantPill: true }));
+    window.addEventListener('resize', () => { if (cmdOpen) { syncTabPill(true); syncListRail(true); } }, { passive: true });
     input.addEventListener('keydown', e => {
       if (e.key === 'ArrowDown') { e.preventDefault(); setActive(activeIdx + 1); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(activeIdx - 1); }
@@ -3421,7 +3536,7 @@
         const dir = e.shiftKey ? -1 : 1;
         scope = SCOPES[(SCOPES.indexOf(scope) + dir + SCOPES.length) % SCOPES.length];
         SFX.tick();
-        render(input.value);
+        render(input.value, 0, { animate: true, instantPill: false });
       }
       else if (e.key === 'Enter') { e.preventDefault(); runItem(activeIdx); }
       else if (e.key === 'Escape') { e.preventDefault(); closeCmd(); }
@@ -3704,6 +3819,8 @@
     if (!motionOn) {
       applyMotionState(false);
       Field.init();
+      startScrollLoop();
+      syncWorldState();
       return;
     }
     applyMotionState(true);
