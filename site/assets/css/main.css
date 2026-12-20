@@ -2270,8 +2270,9 @@ html[data-world="vapor"]{
   font-weight:400;
   transform-style:preserve-3d;
 }
-.wipe-title::before,
-.wipe-title::after{
+/* 03 -> 04 Cyber-only RGB Chromatic Split Ghosts */
+.wipe-34 .wipe-title::before,
+.wipe-34 .wipe-title::after{
   content:attr(data-text);
   position:absolute;
   inset:0;
@@ -2284,13 +2285,13 @@ html[data-world="vapor"]{
   background-clip:border-box;
   will-change:transform,opacity;
 }
-.wipe-title::before{
+.wipe-34 .wipe-title::before{
   color:var(--blade-a);
   opacity:calc(var(--heat, 0) * .56);
   transform:translate3d(calc(var(--heat, 0) * -9px),calc(var(--heat, 0) * -2px),0) skewX(calc(var(--heat, 0) * -6deg));
   filter:blur(calc(var(--heat, 0) * 1.4px));
 }
-.wipe-title::after{
+.wipe-34 .wipe-title::after{
   color:var(--blade-b);
   opacity:calc(var(--heat, 0) * .56);
   transform:translate3d(calc(var(--heat, 0) * 9px),calc(var(--heat, 0) * 2px),0) skewX(calc(var(--heat, 0) * 6deg));
@@ -2505,6 +2506,119 @@ html[data-world="vapor"]{
 .wipe-23{--blade-a:#82a8ff;--blade-b:#d58cff;--blade-glow:rgba(195,135,255,.38)}
 .wipe-34{--blade-a:#d58cff;--blade-b:#3ef2ff;--blade-glow:rgba(62,242,255,.40)}
 .wipe-45{--blade-a:#3ef2ff;--blade-b:#ff7bc8;--blade-glow:rgba(255,123,200,.42)}
+
+/* 00 -> 01: Letterpress Ink Sink x Liquid Mercury Condensation & Specular Sweep */
+.wipe-01 .is-from .wipe-copy{
+  transform:translate3d(0,calc(var(--p, 0) * 20px),0) scale(calc(1 - var(--p, 0) * 0.04));
+  opacity:calc(1 - var(--p, 0) * 0.42);
+}
+.wipe-01 .is-from .wipe-title{
+  letter-spacing:calc(-.02em - var(--p, 0) * .035em);
+}
+.wipe-01 .is-to .wipe-copy{
+  transform:translate3d(0,calc((1 - var(--p, 0)) * 26px),0);
+}
+.wipe-01 .is-to .wipe-title .wc{
+  background:linear-gradient(110deg,#8fa2be 0%,#cad8ee 34%,#ffffff 48%,#e6f0ff 54%,#6f809c 74%,#b8c9e4 100%);
+  background-size:240% 100%;
+  background-position:calc(120% - var(--p, 0) * 140%) 0;
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  transform:scaleY(calc(1 + max(0, 0.72 - var(--p, 0)) * 0.42)) translate3d(0,calc(max(0, 0.72 - var(--p, 0)) * 18px),0);
+  filter:blur(calc(max(0, 0.65 - var(--p, 0)) * 4.5px));
+  transition:none;
+}
+
+/* 01 -> 02: Zero-Gravity Drift Out x Constellation Orbital Lock-In */
+.wipe-12 .is-from .wipe-copy{
+  transform:none;
+  opacity:calc(1 - var(--p, 0) * 0.55);
+}
+.wipe-12 .is-from .wipe-title .wc{
+  transform:translate3d(calc(var(--ox, 0px) * var(--p, 0) * 0.9),calc(var(--oy, 0px) * var(--p, 0) * -0.9),0) scale(calc(1 - var(--p, 0) * 0.16));
+  filter:blur(calc(var(--p, 0) * 2.2px));
+  transition:none;
+}
+.wipe-12 .is-to .wipe-copy{
+  transform:none;
+}
+.wipe-12 .is-to .wipe-title .wc{
+  --conv:clamp(0,calc((0.78 - var(--p, 0)) / 0.78),1);
+  transform:translate3d(calc(var(--ox, 0px) * var(--conv)),calc(var(--oy, 0px) * var(--conv)),0) scale(calc(1 - var(--conv) * 0.2));
+  opacity:calc(1 - var(--conv) * 0.62);
+  text-shadow:0 0 calc(var(--heat, 0) * 24px) rgba(155,198,255,.82);
+  transition:none;
+}
+
+/* 02 -> 03: 3D Card Fold-Out x Staggered Holo Foil Flip-In */
+.wipe-23 .is-from .wipe-copy{
+  transform:translate3d(0,calc(var(--p, 0) * -22px),0);
+  opacity:calc(1 - var(--p, 0) * 0.55);
+}
+.wipe-23 .is-from .wipe-title .wc{
+  transform-origin:50% 60%;
+  transform:rotateX(calc(var(--p, 0) * 74deg)) scale(calc(1 - var(--p, 0) * 0.1));
+  transition:none;
+}
+.wipe-23 .is-to .wipe-copy{
+  transform:translate3d(0,calc((1 - var(--p, 0)) * 20px),0);
+}
+.wipe-23 .is-to .wipe-title .wc{
+  --fl:clamp(0,calc((var(--p, 0) - 0.12 - var(--cu, 0) * 0.32) / 0.34),1);
+  transform-origin:50% 55%;
+  transform:rotateX(calc((1 - var(--fl)) * -82deg)) translate3d(0,calc((1 - var(--fl)) * 16px),0);
+  opacity:calc(0.18 + var(--fl) * 0.82);
+  background:linear-gradient(108deg,#8ef7ff 0%,#d8b8ff 36%,#ff9ee0 66%,#9cf6ff 100%);
+  background-size:260% 100%;
+  background-position:calc(var(--p, 0) * 140% + var(--cu, 0) * 45%) 0;
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  transition:none;
+}
+
+/* 04 -> 05: CRT Scanline Shear Out x 80s VHS Sunset Focus-Pull & Horizon Echo */
+.wipe-45 .is-from .wipe-copy{
+  transform:translate3d(0,calc(var(--p, 0) * -22px),0);
+  opacity:calc(1 - var(--p, 0) * 0.58);
+}
+.wipe-45 .is-from .wipe-title .wc{
+  transform:translate3d(calc(var(--ox, 0px) * var(--p, 0) * 0.65),0,0) skewX(calc(var(--p, 0) * -14deg));
+  transition:none;
+}
+.wipe-45 .is-to .wipe-copy{
+  transform:translate3d(0,calc((1 - var(--p, 0)) * 34px),0);
+}
+.wipe-45 .is-to .wipe-title{
+  letter-spacing:calc(-.02em + max(0, 0.78 - var(--p, 0)) * .16em);
+  filter:blur(calc(max(0, 0.72 - var(--p, 0)) * 4px));
+}
+.wipe-45 .is-to .wipe-title::before,
+.wipe-45 .is-to .wipe-title::after{
+  content:attr(data-text);
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:baseline;
+  justify-content:center;
+  pointer-events:none;
+  background:none;
+  -webkit-background-clip:border-box;
+  background-clip:border-box;
+}
+.wipe-45 .is-to .wipe-title::before{
+  color:#ff6ec7;
+  opacity:calc(var(--heat, 0) * .42);
+  transform:translate3d(0,calc(var(--heat, 0) * -7px),0);
+  filter:blur(calc(var(--heat, 0) * 2.2px));
+}
+.wipe-45 .is-to .wipe-title::after{
+  color:#ffd27a;
+  opacity:calc(var(--heat, 0) * .38);
+  transform:translate3d(0,calc(var(--heat, 0) * 7px),0);
+  filter:blur(calc(var(--heat, 0) * 2.4px));
+}
 
 @media (max-width:1120px){
   .wipe-blade{padding-inline:16px}

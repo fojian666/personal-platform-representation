@@ -1604,7 +1604,7 @@
         w.el.style.setProperty('--p', wp.toFixed(4));
         const heat = clamp(1 - Math.abs(wp - 0.5) * 3.1, 0, 1);
         w.el.style.setProperty('--heat', heat.toFixed(4));
-        if (r.bottom > -120 && r.top < vh + 120) {
+        if (w.fx === 'cyber' && r.bottom > -120 && r.top < vh + 120) {
           const stepTick = Math.floor(wp * 140);
           const toWave = clamp((wp - 0.16) / 0.54, 0, 1) * 1.22;
           const toN = Math.max(1, w.toChars.length - 1);
@@ -3486,36 +3486,42 @@
     // 5 full-screen sticky scroll-driven world wipes (Option C)
     const wipeSpecs = [
       {
-        sel: '#research', cls: 'wipe-01', code: '// 00 → 01',
+        sel: '#research', cls: 'wipe-01', fx: 'mercury', code: '// 00 → 01',
         from: 'paper', fromDark: false, fromNum: '00', fromTitle: 'PAPER DESK', fromSub: 'ARCHIVAL STUDY',
         to: 'chrome', toDark: true, toNum: '01', toTitle: 'LIQUID CHROME', toSub: 'RESEARCH ARCHIVE'
       },
       {
-        sel: '#systems', cls: 'wipe-12', code: '// 01 → 02',
+        sel: '#systems', cls: 'wipe-12', fx: 'orbit', code: '// 01 → 02',
         from: 'chrome', fromDark: true, fromNum: '01', fromTitle: 'LIQUID CHROME', fromSub: 'BLUEPRINT VAULT',
         to: 'stars', toDark: true, toNum: '02', toTitle: 'CONSTELLATION', toSub: 'SYSTEMS ORBIT'
       },
       {
-        sel: '#ideas', cls: 'wipe-23', code: '// 02 → 03',
+        sel: '#ideas', cls: 'wipe-23', fx: 'prism', code: '// 02 → 03',
         from: 'stars', fromDark: true, fromNum: '02', fromTitle: 'CONSTELLATION', fromSub: 'STAR FIELD',
         to: 'holo', toDark: true, toNum: '03', toTitle: 'HOLO CARD', toSub: 'OPEN IDEAS'
       },
       {
-        sel: '#methods', cls: 'wipe-34', code: '// 03 → 04',
+        sel: '#methods', cls: 'wipe-34', fx: 'cyber', code: '// 03 → 04',
         from: 'holo', fromDark: true, fromNum: '03', fromTitle: 'HOLO CARD', fromSub: 'PRISM DECK',
         to: 'cyber', toDark: true, toNum: '04', toTitle: 'CYBERPUNK', toSub: 'METHODS LOG'
       },
       {
-        sel: '#about', cls: 'wipe-45', code: '// 04 → 05',
+        sel: '#about', cls: 'wipe-45', fx: 'vhs', code: '// 04 → 05',
         from: 'cyber', fromDark: true, fromNum: '04', fromTitle: 'CYBERPUNK', fromSub: 'NIGHT SECTOR',
         to: 'vapor', toDark: true, toNum: '05', toTitle: 'VAPORWAVE', toSub: 'SUNSET HORIZON'
       }
     ];
-    const splitWipeChars = str => Array.from(str).map((ch, idx) =>
-      ch === ' '
-        ? '<span class="wc is-space">&nbsp;</span>'
-        : '<span class="wc" style="--ci:' + idx + '">' + ch + '</span>'
-    ).join('');
+    const splitWipeChars = str => {
+      const arr = Array.from(str);
+      const denom = Math.max(1, arr.length - 1);
+      return arr.map((ch, idx) => {
+        if (ch === ' ') return '<span class="wc is-space">&nbsp;</span>';
+        const cu = (idx / denom).toFixed(3);
+        const ox = (Math.sin(idx * 2.35 + 0.7) * 28).toFixed(1);
+        const oy = (Math.cos(idx * 1.95 + 1.1) * 34).toFixed(1);
+        return '<span class="wc" style="--ci:' + idx + ';--cu:' + cu + ';--ox:' + ox + 'px;--oy:' + oy + 'px">' + ch + '</span>';
+      }).join('');
+    };
     worldWipes = [];
     wipeSpecs.forEach(sp => {
       const target = qs(sp.sel);
@@ -3556,6 +3562,7 @@
       };
       worldWipes.push({
         el,
+        fx: sp.fx,
         pctEl: qs('.wipe-pct', el),
         fromChars: mapChars('.is-from', sp.fromTitle),
         toChars: mapChars('.is-to', sp.toTitle),
