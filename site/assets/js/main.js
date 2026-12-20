@@ -46,7 +46,7 @@
   const totalPapers = papers.length;
 
   // Read-only surface: block text selection, copy / cut / paste, context menu and dragging.
-  const isEditable = e => !!(e.target && e.target.closest && e.target.closest('input, textarea'));
+  const isEditable = e => !!(e.target && e.target.closest && e.target.closest('input, textarea, .chat-msg-body'));
   ['selectstart', 'copy', 'cut', 'paste', 'contextmenu', 'dragstart'].forEach(ev => {
     document.addEventListener(ev, e => { if (!isEditable(e)) e.preventDefault(); }, true);
   });
@@ -1157,6 +1157,7 @@
       if (mc && m.modalCloseAria) mc.setAttribute('aria-label', m.modalCloseAria[l]);
     }
     syncDossierLang();
+    syncDockLang();
     if (langBtn) {
       langBtn.textContent = l === 'en' ? '中文' : 'EN';
       langBtn.setAttribute('aria-label', l === 'en' ? '中文 — 切换到中文' : 'EN — Switch to English');
@@ -2996,17 +2997,34 @@
      16. Pro Research Spotlight Command Palette (⌘K / Ctrl+K)
      ------------------------------------------------------------ */
   let openCommandPalette = () => {};
+  let syncDockLang = () => {};
   function initCommandPalette() {
     const overlay = qs('#cmdOverlay');
+    const dialog = qs('#cmdDialog');
+    const floatTab = qs('#floatTab');
+    const dockBar = qs('#dockBar');
+    const dockModes = qs('#dockModes');
+    const dockModePill = qs('#dockModePill');
+    const dockResetPos = qs('#dockResetPos');
+    const dockMinBtn = qs('#dockMinBtn');
+    const paneConsole = qs('#cmdPaneConsole');
+    const paneChat = qs('#cmdPaneChat');
     const input = qs('#cmdInput');
     const clearBtn = qs('#cmdClear');
     const tabsEl = qs('#cmdTabs');
     const list = qs('#cmdList');
     const preview = qs('#cmdPreview');
+    const chatFeed = qs('#chatFeed');
+    const chatInput = qs('#chatInput');
+    const chatSend = qs('#chatSend');
+    const chatClear = qs('#chatClear');
     const footStatus = qs('#cmdFootStatus');
+    const footHints = qs('#cmdFootHints');
     const footCount = qs('#cmdFootCount');
-    const trigger = qs('#cmdTrigger');
-    if (!overlay || !input || !list || !preview) return;
+    if (!overlay || !dialog || !input || !list || !preview) return;
+    let dockMode = 'console';
+    let lastChatPaperId = null;
+    let chatInitialized = false;
 
     const SCOPES = ['all', 'papers', 'systems', 'ideas', 'sectors', 'commands'];
     let scope = 'all', allItems = [], items = [], activeIdx = 0, toastTimer = 0;
@@ -3451,7 +3469,10 @@
       if (!items.length) {
         listRailEl = null;
         list.scrollTop = 0;
-        list.innerHTML = `<div class="cmd-empty">${lang === 'en' ? 'No matching archive entries.' : '未找到匹配的卷宗、系统或指令。'}</div>`;
+        const rawQ = (query || '').trim();
+        list.innerHTML = `<div class="cmd-empty"><div>${lang === 'en' ? 'No matching archive entries.' : '未找到匹配的卷宗、系统或指令。'}</div>${rawQ ? `<button type="button" class="cmd-empty-ask mono" id="cmdAskBotBtn">${lang === 'en' ? `Ask Assistant "${escHtml(rawQ)}" →` : `问对话助手「${escHtml(rawQ)}」→`}</button>` : ''}</div>`;
+        const askBtn = qs('#cmdAskBotBtn', list);
+        if (askBtn) askBtn.addEventListener('click', () => { SFX.click(); setDockMode('chat', false); submitChatQuery(rawQ); });
         renderPreview(null);
         return;
       }
@@ -3505,8 +3526,533 @@
       it.run();
     }
 
-    function openCmd() {
-      if (cmdOpen) return;
+    /* --- Draggable Floating Behavior (collapsed tab & expanded window) --- */
+    function makeDraggable(handleEl, targetEl, storageKey, opts = {}) {
+      if (!handleEl || !targetEl) return { clampPos: () => {}, resetPos: () => {} };
+      const minTop = opts.minTop || 12;
+      const pad = opts.pad || 12;
+      const ignoreSel = opts.ignoreSel || 'button, input, textarea, a';
+      let moved = false;
+
+      function applyPos(left, top) {
+        const rect = targetEl.getBoundingClientRect();
+        const w = rect.width || targetEl.offsetWidth || 200;
+        const h = rect.height || targetEl.offsetHeight || 44;
+        const maxL = Math.max(pad, window.innerWidth - w - pad);
+        const maxT = Math.max(minTop, window.innerHeight - h - pad);
+        const cl = clamp(Math.round(left), pad, maxL);
+        const ct = clamp(Math.round(top), minTop, maxT);
+        targetEl.style.left = cl + 'px';
+        targetEl.style.top = ct + 'px';
+        targetEl.style.right = 'auto';
+        targetEl.style.bottom = 'auto';
+        return { left: cl, top: ct };
+      }
+
+      function loadSaved() {
+        try {
+          const raw = localStorage.getItem(storageKey);
+          if (!raw) return;
+          const pos = JSON.parse(raw);
+          if (typeof pos.left === 'number' && typeof pos.top === 'number') applyPos(pos.left, pos.top);
+        } catch (_) {}
+      }
+
+      function clampPos() {
+        if (!targetEl.style.left || targetEl.style.left === 'auto') return;
+        const r = targetEl.getBoundingClientRect();
+        applyPos(r.left, r.top);
+      }
+
+      function resetPos() {
+        targetEl.style.left = '';
+        targetEl.style.top = '';
+        targetEl.style.right = '';
+        targetEl.style.bottom = '';
+        try { localStorage.removeItem(storageKey); } catch (_) {}
+      }
+
+      let dragging = false, pointerId = null, startX = 0, startY = 0, origL = 0, origT = 0;
+      handleEl.addEventListener('pointerdown', e => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (ignoreSel && e.target.closest && e.target.closest(ignoreSel)) return;
+        const r = targetEl.getBoundingClientRect();
+        dragging = true;
+        moved = false;
+        pointerId = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+        origL = r.left;
+        origT = r.top;
+        try { handleEl.setPointerCapture(pointerId); } catch (_) {}
+      });
+      handleEl.addEventListener('pointermove', e => {
+        if (!dragging || e.pointerId !== pointerId) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (!moved && Math.hypot(dx, dy) > 5) {
+          moved = true;
+          targetEl.classList.add('is-dragging');
+        }
+        if (moved) applyPos(origL + dx, origT + dy);
+      });
+      function endDrag(e) {
+        if (!dragging || (pointerId !== null && e.pointerId !== pointerId)) return;
+        dragging = false;
+        try { handleEl.releasePointerCapture(pointerId); } catch (_) {}
+        pointerId = null;
+        targetEl.classList.remove('is-dragging');
+        if (moved) {
+          const r = targetEl.getBoundingClientRect();
+          const saved = applyPos(r.left, r.top);
+          try { localStorage.setItem(storageKey, JSON.stringify(saved)); } catch (_) {}
+          if (opts.onDragEnd) opts.onDragEnd();
+        } else if (opts.onClick) {
+          opts.onClick(e);
+        }
+      }
+      handleEl.addEventListener('pointerup', endDrag);
+      handleEl.addEventListener('pointercancel', endDrag);
+      loadSaved();
+      return { clampPos, resetPos };
+    }
+
+    const tabDrag = makeDraggable(floatTab, floatTab, 'archive-float-tab-pos', {
+      minTop: 12,
+      pad: 12,
+      ignoreSel: '',
+      onClick: () => openCmd()
+    });
+    const dockDrag = makeDraggable(dockBar, dialog, 'archive-dock-pos', {
+      minTop: 72,
+      pad: 12,
+      ignoreSel: 'button, input, textarea, a, .dock-modes'
+    });
+
+    if (floatTab) {
+      floatTab.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCmd(); }
+      });
+    }
+
+    /* --- Dual-Mode Switch (Console ↔ Built-in Archive AI Chat) --- */
+    function syncModePill(instant = false) {
+      if (!dockModes || !dockModePill) return;
+      const activeBtn = qs('.dock-mode-btn.active', dockModes);
+      if (!activeBtn) return;
+      if (instant) dockModePill.classList.add('no-trans');
+      dockModePill.style.width = activeBtn.offsetWidth + 'px';
+      dockModePill.style.height = activeBtn.offsetHeight + 'px';
+      dockModePill.style.transform = `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0)`;
+      dockModePill.style.opacity = '1';
+      if (instant) {
+        void dockModePill.offsetWidth;
+        dockModePill.classList.remove('no-trans');
+      }
+    }
+
+    function updateFootHints() {
+      if (!footHints) return;
+      if (dockMode === 'chat') {
+        footHints.innerHTML = lang === 'en'
+          ? '<span>↵ Send</span><span>Drag Titlebar</span><span>ESC Minimize</span>'
+          : '<span>↵ 发送</span><span>拖顶栏移动</span><span>ESC 收起</span>';
+      } else {
+        footHints.innerHTML = lang === 'en'
+          ? '<span>↑↓ Navigate</span><span>Tab Scope</span><span>↵ Run</span>'
+          : '<span>↑↓ 导航</span><span>Tab 分类</span><span>↵ 执行</span>';
+      }
+      if (footCount) {
+        footCount.textContent = dockMode === 'chat'
+          ? (lang === 'en' ? 'LOCAL · 0 API' : '本地索引 · 零 API')
+          : `${items.length} / ${allItems.length}`;
+      }
+    }
+
+    function setDockMode(nextMode, instant = false) {
+      dockMode = nextMode === 'chat' ? 'chat' : 'console';
+      qsa('.dock-mode-btn', dockModes).forEach(btn => {
+        const on = btn.dataset.dockMode === dockMode;
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-selected', String(on));
+      });
+      if (paneConsole) paneConsole.hidden = dockMode !== 'console';
+      if (paneChat) paneChat.hidden = dockMode !== 'chat';
+      syncModePill(instant);
+      updateFootHints();
+      if (dockMode === 'chat') {
+        if (!chatInitialized) renderChatWelcome();
+        setTimeout(() => { if (chatInput) chatInput.focus(); }, 20);
+      } else {
+        requestAnimationFrame(() => { syncTabPill(true); syncListRail(true); });
+        setTimeout(() => input.focus(), 20);
+      }
+    }
+
+    /* --- Zero-API Intelligent Archive Assistant --- */
+    const PAPER_ALIASES = {
+      p1: ['p1', '01', 'parcelbridge', 'parcel', 'ca', 'gis', 'postgis', '元胞', '城市扩展', '审批文本', '斯塔滕', '奥斯汀', '墨尔本', '连云港', '第一篇', '第1篇'],
+      p2: ['p2', '02', 'verso', '可逆', '双层', '反向', '编辑', '第二篇', '第2篇'],
+      p3: ['p3', '03', 'anisoshift', 'aniso', 'push', '推挤', '桌面', 'rgb-d', 'rgbd', '各向异性', '第三篇', '第3篇'],
+      p4: ['p4', '04', 'centragate', 'centra', 'erasure', '擦除', '概念擦除', '扩散', 'diffusion', 'flux', '第四篇', '第4篇'],
+      p5: ['p5', '05', 'unmute', '缄默', '语义', '路由', '多语言', '第五篇', '第5篇'],
+      p6: ['p6', '06', 'relief', 'valence', '情绪', '效价', '评判', '协议依赖', '第六篇', '第6篇']
+    };
+
+    function matchPapersInText(qLow) {
+      const found = [];
+      const zh = typeof PAPER_DATA_ZH !== 'undefined' ? PAPER_DATA_ZH : getPaperData();
+      const en = typeof PAPER_DATA_EN !== 'undefined' ? PAPER_DATA_EN : getPaperData();
+      PAPER_ORDER.forEach(id => {
+        const aliases = PAPER_ALIASES[id] || [];
+        const pz = zh[id], pe = en[id];
+        const extra = [
+          pz && pz.title, pe && pe.title,
+          ...(pz && pz.tags || []), ...(pe && pe.tags || [])
+        ].filter(Boolean).map(s => String(s).toLowerCase());
+        const hit = aliases.some(a => qLow.includes(a)) || extra.some(t => t.length >= 3 && qLow.includes(t));
+        if (hit) found.push(id);
+      });
+      return found;
+    }
+
+    function formatPaperMetricsList(p) {
+      return '<ul>' + (p.metrics || []).map(([v, l]) => `<li><strong>${escHtml(v)}</strong> — ${escHtml(l)}</li>`).join('') + '</ul>';
+    }
+
+    function jumpToEl(sel) {
+      const el = qs(sel);
+      if (el) el.scrollIntoView({ behavior: motionOn ? 'smooth' : 'auto', block: 'start' });
+    }
+
+    function answerArchiveQuery(raw) {
+      const q = (raw || '').trim();
+      const qLow = q.toLowerCase();
+      const isEn = lang === 'en';
+      const data = getPaperData();
+      const matchedPapers = matchPapersInText(qLow);
+
+      // 1. Direct Workstation Action Intents
+      if (/(切换语言|switch lang|英文版|中文版|english|切换英文|切换中文)/.test(qLow) && !matchedPapers.length) {
+        const target = /英文|english/.test(qLow) ? 'en' : (/中文|chinese/.test(qLow) ? 'zh' : (lang === 'en' ? 'zh' : 'en'));
+        applyLanguage(target);
+        return {
+          html: `<p>${target === 'en' ? 'Switched the archive interface to <strong>English</strong>.' : '已将全站界面实时切换为<strong>中文</strong>。'}</p>`,
+          actions: [{ label: target === 'en' ? 'Switch Back → 中文' : '切回 English', run: () => applyLanguage(target === 'en' ? 'zh' : 'en') }]
+        };
+      }
+      if (/(知识图谱|打开图谱|graph view|knowledge graph|研究脉络)/.test(qLow)) {
+        jumpToEl('#research');
+        setResearchView('graph');
+        return {
+          html: `<p>${isEn ? 'Switched Research to the interactive <strong>Knowledge Graph</strong> view and scrolled to Section 01.' : '已切换到<strong>研究脉络知识图谱</strong>视图，并滚动至 01 Research 板块。节点支持拖拽与点击直达卷宗。'}</p>`,
+          actions: [{ label: isEn ? 'Back to Gallery' : '切回画廊视图', run: () => { jumpToEl('#research'); setResearchView('gallery'); } }]
+        };
+      }
+      if (/(画廊视图|gallery view|切回画廊)/.test(qLow)) {
+        jumpToEl('#research');
+        setResearchView('gallery');
+        return {
+          html: `<p>${isEn ? 'Switched Research back to <strong>Gallery</strong> view.' : '已切回 01 Research <strong>论文画廊</strong>视图。'}</p>`,
+          actions: [{ label: isEn ? 'Open Graph' : '打开知识图谱', run: () => { jumpToEl('#research'); setResearchView('graph'); } }]
+        };
+      }
+      if (/(音效|静音|声音|sfx|sound|mute)/.test(qLow) && !qLow.includes('unmute')) {
+        const nextSfx = SFX.toggle();
+        return {
+          html: `<p>${isEn ? `UI sound effects are now <strong>${nextSfx ? 'ON' : 'OFF'}</strong>.` : `交互音效已切换为 <strong>${nextSfx ? '开启 (SFX ON)' : '静音 (SFX OFF)'}</strong>。`}</p>`
+        };
+      }
+      if (/(减弱动效|冷静模式|动效|motion|calm)/.test(qLow)) {
+        const btn = qs('#motionToggle');
+        if (btn) btn.click();
+        return {
+          html: `<p>${isEn ? `Motion mode is now <strong>${motionOn ? 'FULL' : 'CALM'}</strong>.` : `全站动效模式已切换为 <strong>${motionOn ? '完整动效' : '冷静减弱模式'}</strong>。`}</p>`
+        };
+      }
+      if (/(全部.*bibtex|所有.*bibtex|all bibtex|批量.*引用)/.test(qLow)) {
+        const allBib = PAPER_ORDER.map(id => buildBibTeX(id)).join('\n\n');
+        copyTextSafe(allBib);
+        flashToast('COPIED ALL 6 BIBTEX ✓');
+        return {
+          html: `<p>${isEn ? 'Copied all <strong>6 BibTeX entries</strong> to your clipboard.' : '已将全部 <strong>6 篇论文的 BibTeX</strong> 复制到剪贴板。'}</p>`
+        };
+      }
+      if (/(随机|抽一篇|random paper|surprise)/.test(qLow)) {
+        const pickId = PAPER_ORDER[Math.floor(Math.random() * PAPER_ORDER.length)];
+        const p = data[pickId];
+        lastChatPaperId = pickId;
+        return {
+          html: `<p>${isEn ? 'Picked a random dossier for you:' : '随机为你抽取一篇卷宗：'} <strong>${escHtml(p.num)} · ${escHtml(p.title)}</strong></p><p>${escHtml(p.subtitle)}</p>${formatPaperMetricsList(p)}`,
+          actions: [
+            { label: isEn ? 'Open Dossier' : '打开论文详情', primary: true, run: () => openPaper(pickId, null, null) },
+            { label: 'Copy BibTeX', run: () => copyTextSafe(buildBibTeX(pickId)).then(() => flashToast(`COPIED ${p.title} BIBTEX ✓`)) }
+          ]
+        };
+      }
+      if (/(锁定|退出访问|lock site|logout)/.test(qLow)) {
+        return {
+          html: `<p>${isEn ? 'Click below to lock the site and return to the KeyGate screen.' : '点击下方按钮即可锁定当前会话并返回 KeyGate 密钥验证界面。'}</p>`,
+          actions: [{ label: isEn ? 'Lock Now' : '立即锁定站点', primary: true, run: () => { const b = qs('#keygateLock'); if (b) b.click(); else window.location.reload(); } }]
+        };
+      }
+
+      // 2. Multi-Paper Comparison
+      const isCompare = /(对比|比较|区别|差异|vs\b|versus|compare|diff)/.test(qLow) || matchedPapers.length >= 2;
+      if (isCompare && matchedPapers.length >= 2) {
+        const pair = matchedPapers.slice(0, 2);
+        const [pA, pB] = pair.map(id => data[id]);
+        lastChatPaperId = pair[0];
+        const cardHtml = pair.map(id => {
+          const p = data[id];
+          const topM = (p.metrics || []).slice(0, 2).map(([v, l]) => `<b>${escHtml(v)}</b><span>${escHtml(l)}</span>`).join('');
+          return `<div class="chat-cmp-card"><h5>${escHtml(p.num)} · ${escHtml(p.title)}</h5><span>${escHtml(p.kicker)} · <code>${escHtml(p.status)}</code></span><span>${escHtml(p.subtitle)}</span>${topM}</div>`;
+        }).join('');
+        return {
+          html: `<p>${isEn ? `Side-by-side comparison of <strong>${escHtml(pA.title)}</strong> and <strong>${escHtml(pB.title)}</strong>:` : `<strong>${escHtml(pA.title)}</strong> 与 <strong>${escHtml(pB.title)}</strong> 核心维度对比：`}</p><div class="chat-cmp-grid">${cardHtml}</div>`,
+          actions: [
+            { label: `${isEn ? 'Open' : '打开'} ${pA.title}`, primary: true, run: () => openPaper(pair[0], null, null) },
+            { label: `${isEn ? 'Open' : '打开'} ${pB.title}`, run: () => openPaper(pair[1], null, null) },
+            { label: isEn ? 'View in Graph' : '在图谱中查看', run: () => { jumpToEl('#research'); setResearchView('graph'); } }
+          ]
+        };
+      }
+
+      // 3. Single Paper Deep Q&A (explicit match OR follow-up pronoun referencing lastChatPaperId)
+      const followUp = !matchedPapers.length && lastChatPaperId && /(它|这篇|指标|方法|做法|问题|状态|产出|结论|bibtex|引用|metric|method|approach|problem|status|output)/.test(qLow);
+      const targetPaperId = matchedPapers[0] || (followUp ? lastChatPaperId : null);
+      if (targetPaperId && data[targetPaperId]) {
+        const p = data[targetPaperId];
+        lastChatPaperId = targetPaperId;
+        if (/(bibtex|引用|cite)/.test(qLow)) {
+          const bib = buildBibTeX(targetPaperId);
+          copyTextSafe(bib);
+          flashToast(`COPIED ${p.title} BIBTEX ✓`);
+          return {
+            html: `<p>${isEn ? `Copied BibTeX for <strong>${escHtml(p.title)}</strong>:` : `已复制 <strong>${escHtml(p.title)}</strong> 的 BibTeX 到剪贴板：`}</p><p><code>${escHtml(bib.split('\n')[0])} ...</code></p>`,
+            actions: [{ label: isEn ? 'Open Dossier' : '打开卷宗', primary: true, run: () => openPaper(targetPaperId, null, null) }]
+          };
+        }
+        const askMetrics = /(指标|结果|数据|提升|分数|表现|metric|result|score|benchmark)/.test(qLow);
+        const askMethod = /(方法|做法|架构|怎么实现|原理|approach|method|how|architecture)/.test(qLow);
+        const askProblem = /(问题|背景|动机|痛点|为什么|problem|motivation|why)/.test(qLow);
+        const askOutput = /(产出|投稿|状态|进度|专利|软著|output|status|venue)/.test(qLow);
+        let bodyHtml = `<p><strong>${escHtml(p.num)} · ${escHtml(p.title)}</strong> — ${escHtml(p.subtitle)} <code>${escHtml(p.status)}</code></p>`;
+        if (askMetrics) {
+          bodyHtml += `<p>${isEn ? 'Key verified metrics:' : '核心量化指标：'}</p>${formatPaperMetricsList(p)}`;
+        } else if (askMethod) {
+          bodyHtml += `<p>${isEn ? 'Core approach:' : '核心方法路径：'}</p><ul>${(p.approach || []).map(a => `<li>${escHtml(a)}</li>`).join('')}</ul>`;
+        } else if (askProblem) {
+          bodyHtml += `<p>${escHtml(p.problem)}</p>`;
+        } else if (askOutput) {
+          bodyHtml += `<p>${escHtml(p.output)}</p>`;
+        } else {
+          bodyHtml += `<p>${escHtml(p.problem)}</p><p>${isEn ? 'Key metrics:' : '代表指标：'}</p>${formatPaperMetricsList(p)}`;
+        }
+        return {
+          html: bodyHtml,
+          actions: [
+            { label: isEn ? 'Open Full Dossier' : '打开完整卷宗', primary: true, run: () => openPaper(targetPaperId, null, null) },
+            { label: 'Copy BibTeX', run: () => copyTextSafe(buildBibTeX(targetPaperId)).then(() => flashToast(`COPIED ${p.title} BIBTEX ✓`)) },
+            { label: isEn ? 'Graph View' : '图谱视图', run: () => { jumpToEl('#research'); setResearchView('graph'); } }
+          ]
+        };
+      }
+
+      // 4. All 6 Papers Overview
+      if (/(论文|研究|6篇|六篇|总览|清单|paper|research|overview|list)/.test(qLow)) {
+        const rows = PAPER_ORDER.map(id => {
+          const p = data[id];
+          return `<li><strong>${escHtml(p.num)} ${escHtml(p.title)}</strong> (${escHtml(p.kicker)}) — ${escHtml(p.subtitle)} <code>${escHtml(p.status)}</code></li>`;
+        }).join('');
+        return {
+          html: `<p>${isEn ? 'Archive contains <strong>6 research dossiers</strong>:' : '本卷宗共收录 <strong>6 篇研究工作</strong>：'}</p><ul>${rows}</ul>`,
+          actions: [
+            { label: isEn ? 'Jump to Research' : '跳转到 01 Research', primary: true, run: () => jumpToEl('#research') },
+            { label: isEn ? 'Knowledge Graph' : '切换知识图谱', run: () => { jumpToEl('#research'); setResearchView('graph'); } }
+          ]
+        };
+      }
+
+      // 5. Systems (3, live DOM)
+      if (/(系统|工程|demo|system|project|星图)/.test(qLow)) {
+        const cards = qsa('#systems .sys');
+        const rows = cards.map((c, i) => {
+          const t = qs('.sys-title', c)?.textContent.trim() || `System ${i + 1}`;
+          const cat = qs('.sys-cat', c)?.textContent.trim() || '';
+          const desc = qs('.sys-body p', c)?.textContent.trim() || '';
+          return `<li><strong>S${i + 1} · ${escHtml(t)}</strong> (<code>${escHtml(cat)}</code>) — ${escHtml(desc)}</li>`;
+        }).join('');
+        return {
+          html: `<p>${isEn ? `There are <strong>${cards.length} engineering systems</strong> in Section 02:` : `02 Systems 板块收录 <strong>${cards.length} 个工程系统</strong>：`}</p><ul>${rows}</ul>`,
+          actions: [{ label: isEn ? 'Jump to Systems' : '跳转到 02 Systems', primary: true, run: () => jumpToEl('#systems') }]
+        };
+      }
+
+      // 6. Ideas (4, live DOM)
+      if (/(想法|直觉|全息|idea|open question)/.test(qLow)) {
+        const cards = qsa('#ideas .idea');
+        const rows = cards.map((c, i) => {
+          const code = qs('.idea-top span:first-child', c)?.textContent.trim() || `I-0${i + 1}`;
+          const st = qs('.idea-state', c)?.textContent.trim() || '';
+          const t = qs('h3', c)?.textContent.trim() || '';
+          return `<li><strong>${escHtml(code)} · ${escHtml(t)}</strong> <code>${escHtml(st)}</code></li>`;
+        }).join('');
+        return {
+          html: `<p>${isEn ? `There are <strong>${cards.length} open research ideas</strong> in Section 03:` : `03 Ideas 板块记录了 <strong>${cards.length} 条开放研究想法</strong>：`}</p><ul>${rows}</ul>`,
+          actions: [{ label: isEn ? 'Jump to Ideas' : '跳转到 03 Ideas', primary: true, run: () => jumpToEl('#ideas') }]
+        };
+      }
+
+      // 7. Methods & Scope
+      if (/(方法论|原则|边界|能力|method|scope|principle)/.test(qLow)) {
+        const ms = qsa('#methods .method').map(m => {
+          const t = qs('h3', m)?.textContent.trim() || '';
+          const p = qs('p', m)?.textContent.trim() || '';
+          return `<li><strong>${escHtml(t)}</strong> — ${escHtml(p)}</li>`;
+        }).join('');
+        return {
+          html: `<p>${isEn ? 'Core research principles from Section 04 Methods:' : '04 Methods 方法论与工程原则：'}</p><ul>${ms}</ul>`,
+          actions: [{ label: isEn ? 'Jump to Methods' : '跳转到 04 Methods', primary: true, run: () => jumpToEl('#methods') }]
+        };
+      }
+
+      // 8. About / Contact / Now
+      if (/(关于|联系|邮箱|作者|是谁|简介|github|gitee|更新|now|about|contact|email|who)/.test(qLow)) {
+        const bio = qs('#about .about-bio')?.textContent.trim() || '';
+        const mails = qsa('#about .contact-mails a').map(a => a.textContent.trim()).filter(Boolean);
+        return {
+          html: `<p>${escHtml(bio || (isEn ? 'Personal Research Archive at NJUPT.' : '个人研究卷宗，涵盖空间模拟、机器人操作、扩散模型擦除与大语言模型可解释性。'))}</p>${mails.length ? `<p>${isEn ? 'Contact:' : '学术联系：'} ${mails.map(m => `<code>${escHtml(m)}</code>`).join(' · ')}</p>` : ''}`,
+          actions: [{ label: isEn ? 'Jump to About' : '跳转到 05 About', primary: true, run: () => jumpToEl('#about') }]
+        };
+      }
+
+      // 9. Fallback: fuzzy search across allItems or guide user
+      const hits = allItems.filter(it => it.kw.includes(qLow) || it.title.toLowerCase().includes(qLow) || it.sub.toLowerCase().includes(qLow)).slice(0, 4);
+      if (hits.length) {
+        const listHtml = hits.map(it => `<li><strong>${escHtml(it.title)}</strong> (<code>${escHtml(it.tag)}</code>) — ${escHtml(it.sub)}</li>`).join('');
+        return {
+          html: `<p>${isEn ? `Found ${hits.length} related entries for "${escHtml(q)}":` : `在卷宗中找到 ${hits.length} 条与「${escHtml(q)}」相关的内容：`}</p><ul>${listHtml}</ul>`,
+          actions: hits.slice(0, 3).map((it, idx) => ({ label: it.title, primary: idx === 0, run: () => it.run() }))
+        };
+      }
+
+      return {
+        html: `<p>${isEn
+          ? 'I can answer questions about the <strong>6 papers</strong> (ParcelBridge-CA, Verso, AnisoShift, CentraGate, UNMUTE, Relief), compare any two papers, inspect <strong>3 systems / 4 ideas / methods</strong>, or run workstation commands.'
+          : '我可以解答关于 <strong>6 篇论文</strong>（ParcelBridge-CA、Verso、AnisoShift、CentraGate、UNMUTE、Relief）的细节、对比任意两篇论文、检索 <strong>3 个系统 / 4 条想法 / 方法论</strong>，或直接执行工作台指令。'}</p>`,
+        chips: isEn
+          ? ['Compare Verso vs AnisoShift', 'CentraGate key metrics', 'List all 6 papers', 'Open Knowledge Graph']
+          : ['对比 Verso 和 AnisoShift', 'CentraGate 的核心指标是什么？', '6 篇论文总览', '打开知识图谱']
+      };
+    }
+
+    function appendChatMsg(role, contentHtml, opts = {}) {
+      if (!chatFeed) return;
+      const wrap = document.createElement('div');
+      wrap.className = `chat-msg ${role === 'user' ? 'is-user' : 'is-bot'}`;
+      const meta = document.createElement('div');
+      meta.className = 'chat-msg-meta mono';
+      meta.textContent = role === 'user'
+        ? (lang === 'en' ? 'YOU' : '你')
+        : (lang === 'en' ? 'ARCHIVE AI · LOCAL' : '卷宗助手 · LOCAL');
+      const bodyEl = document.createElement('div');
+      bodyEl.className = 'chat-msg-body';
+      bodyEl.innerHTML = contentHtml;
+      wrap.appendChild(meta);
+      wrap.appendChild(bodyEl);
+      if (opts.actions && opts.actions.length) {
+        const actRow = document.createElement('div');
+        actRow.className = 'chat-actions';
+        opts.actions.forEach(a => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'chat-act-btn' + (a.primary ? ' primary' : '');
+          b.textContent = a.label;
+          b.addEventListener('click', () => { SFX.click(); a.run(); });
+          actRow.appendChild(b);
+        });
+        wrap.appendChild(actRow);
+      }
+      if (opts.chips && opts.chips.length) {
+        const chipRow = document.createElement('div');
+        chipRow.className = 'chat-chips';
+        opts.chips.forEach(txt => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'chat-chip';
+          b.textContent = txt;
+          b.addEventListener('click', () => { SFX.click(); submitChatQuery(txt); });
+          chipRow.appendChild(b);
+        });
+        wrap.appendChild(chipRow);
+      }
+      chatFeed.appendChild(wrap);
+      chatFeed.scrollTop = chatFeed.scrollHeight;
+    }
+
+    function renderChatWelcome() {
+      if (!chatFeed) return;
+      chatInitialized = true;
+      chatFeed.innerHTML = '';
+      const isEn = lang === 'en';
+      appendChatMsg('bot',
+        `<p>${isEn
+          ? 'Hi — I am the built-in <strong>Archive Assistant</strong>. Ask about any paper, compare methods/metrics, or trigger site actions directly.'
+          : '你好，我是内置<strong>卷宗对话助手</strong>。你可以直接追问任意论文的方法与指标、对比两篇工作，或让我直接帮你切换视图与复制 BibTeX。'}</p>`,
+        {
+          chips: isEn
+            ? ['Compare Verso vs AnisoShift', 'CentraGate key metrics?', 'Overview of 6 papers', 'Open Knowledge Graph']
+            : ['对比 Verso 和 AnisoShift', 'CentraGate 的核心指标是什么？', '6 篇论文总览', '打开知识图谱']
+        }
+      );
+    }
+
+    function submitChatQuery(text) {
+      const q = (text || '').trim();
+      if (!q) return;
+      if (!chatInitialized) renderChatWelcome();
+      if (!allItems.length) allItems = buildItems();
+      appendChatMsg('user', `<p>${escHtml(q)}</p>`);
+      if (chatInput) chatInput.value = '';
+      const res = answerArchiveQuery(q);
+      appendChatMsg('bot', res.html, { actions: res.actions, chips: res.chips });
+      SFX.tick();
+    }
+
+    syncDockLang = () => {
+      const isEn = lang === 'en';
+      const tabLabel = qs('.float-tab-label', floatTab);
+      if (tabLabel) tabLabel.textContent = isEn ? 'CONSOLE · AI' : '控制台 · 对话';
+      const titleEl = qs('#dockTitle', dialog);
+      if (titleEl) titleEl.textContent = isEn ? 'ARCHIVE WORKSTATION' : '卷宗悬浮控制台';
+      const btnConsole = qs('.dock-mode-btn[data-dock-mode="console"]', dockModes);
+      const btnChat = qs('.dock-mode-btn[data-dock-mode="chat"]', dockModes);
+      if (btnConsole) btnConsole.textContent = isEn ? 'CONSOLE' : '控制台';
+      if (btnChat) btnChat.textContent = isEn ? 'AI CHAT' : '对话助手';
+      if (input) input.placeholder = isEn
+        ? 'Search papers, systems, ideas, metrics, or commands...'
+        : '搜索论文、系统、想法、指标或指令…';
+      if (chatInput) chatInput.placeholder = isEn
+        ? 'Ask about any paper, compare methods, or run commands...'
+        : '问论文细节、对比两篇工作，或直接下达指令…';
+      if (chatSend) chatSend.textContent = isEn ? 'SEND ↵' : '发送 ↵';
+      if (chatClear) chatClear.title = isEn ? 'Clear chat' : '清空对话';
+      if (dockResetPos) dockResetPos.title = isEn ? 'Reset position' : '重置位置';
+      if (dockMinBtn) dockMinBtn.title = isEn ? 'Minimize to floating tab (ESC)' : '收起为悬浮标签 (ESC)';
+      if (cmdOpen) {
+        allItems = buildItems();
+        render(input.value, activeIdx, { animate: false, instantPill: true });
+        syncModePill(true);
+        updateFootHints();
+      }
+    };
+
+    function openCmd(initialMode) {
+      if (cmdOpen) {
+        if (initialMode) setDockMode(initialMode, false);
+        return;
+      }
       cmdOpen = true;
       syncWorldState();
       scope = 'all';
@@ -3514,11 +4060,17 @@
       overlay.classList.add('open');
       overlay.setAttribute('aria-hidden', 'false');
       body.classList.add('cmd-open');
+      if (floatTab) floatTab.classList.add('is-hidden');
       input.value = '';
       render('', 0, { animate: true, instantPill: true });
-      requestAnimationFrame(() => { syncTabPill(true); syncListRail(true); });
+      setDockMode(initialMode || dockMode, true);
+      requestAnimationFrame(() => {
+        dockDrag.clampPos();
+        syncModePill(true);
+        syncTabPill(true);
+        syncListRail(true);
+      });
       SFX.open();
-      setTimeout(() => input.focus(), 20);
     }
 
     function closeCmd() {
@@ -3527,15 +4079,52 @@
       overlay.classList.remove('open');
       overlay.setAttribute('aria-hidden', 'true');
       body.classList.remove('cmd-open');
+      if (floatTab) {
+        floatTab.classList.remove('is-hidden');
+        tabDrag.clampPos();
+      }
       SFX.close();
     }
 
     openCommandPalette = openCmd;
-    if (trigger) trigger.addEventListener('click', openCmd);
+    syncDockLang();
+
+    if (dockModes) {
+      qsa('.dock-mode-btn', dockModes).forEach(btn => {
+        btn.addEventListener('click', () => {
+          SFX.tick();
+          setDockMode(btn.dataset.dockMode, false);
+        });
+      });
+    }
+    if (dockMinBtn) dockMinBtn.addEventListener('click', closeCmd);
+    if (dockResetPos) {
+      dockResetPos.addEventListener('click', () => {
+        SFX.tick();
+        dockDrag.resetPos();
+        tabDrag.resetPos();
+        flashToast(lang === 'en' ? 'POSITION RESET ✓' : '已重置悬浮位置 ✓');
+      });
+    }
     if (clearBtn) clearBtn.addEventListener('click', () => { input.value = ''; render('', 0, { animate: true, instantPill: true }); input.focus(); });
-    qsa('[data-cmd-close]', overlay).forEach(el => el.addEventListener('click', closeCmd));
+    if (chatSend) chatSend.addEventListener('click', () => submitChatQuery(chatInput ? chatInput.value : ''));
+    if (chatClear) chatClear.addEventListener('click', () => { SFX.tick(); lastChatPaperId = null; renderChatWelcome(); if (chatInput) chatInput.focus(); });
+    if (chatInput) {
+      chatInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitChatQuery(chatInput.value); }
+        else if (e.key === 'Escape') { e.preventDefault(); closeCmd(); }
+      });
+    }
     input.addEventListener('input', () => render(input.value, 0, { animate: false, instantPill: true }));
-    window.addEventListener('resize', () => { if (cmdOpen) { syncTabPill(true); syncListRail(true); } }, { passive: true });
+    window.addEventListener('resize', () => {
+      tabDrag.clampPos();
+      if (cmdOpen) {
+        dockDrag.clampPos();
+        syncModePill(true);
+        syncTabPill(true);
+        syncListRail(true);
+      }
+    }, { passive: true });
     input.addEventListener('keydown', e => {
       if (e.key === 'ArrowDown') { e.preventDefault(); setActive(activeIdx + 1); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(activeIdx - 1); }
@@ -3711,14 +4300,7 @@
   function mountWorkstationDOM() {
     const navRight = qs('.nav-right');
     const motionBtn = qs('#motionToggle');
-    if (navRight && !qs('#cmdTrigger')) {
-      const cmdBtn = document.createElement('button');
-      cmdBtn.className = 'cmd-trigger mono';
-      cmdBtn.id = 'cmdTrigger';
-      cmdBtn.type = 'button';
-      cmdBtn.setAttribute('aria-label', '打开命令面板 (⌘K)');
-      cmdBtn.title = 'Command Palette (⌘K)';
-      cmdBtn.innerHTML = '<span class="cmd-k-ico">⌘K</span>';
+    if (navRight && !qs('#sfxToggle')) {
       const sfxBtn = document.createElement('button');
       sfxBtn.className = 'sfx-toggle mono';
       sfxBtn.id = 'sfxToggle';
@@ -3726,7 +4308,6 @@
       sfxBtn.setAttribute('aria-pressed', 'false');
       sfxBtn.title = 'Toggle subtle UI sound';
       sfxBtn.textContent = 'SFX OFF';
-      navRight.insertBefore(cmdBtn, motionBtn || navRight.firstChild);
       navRight.insertBefore(sfxBtn, motionBtn || navRight.firstChild);
     }
 
@@ -3782,28 +4363,69 @@
       body.appendChild(lb);
     }
 
+    if (!qs('#floatTab')) {
+      const ft = document.createElement('div');
+      ft.className = 'float-tab mono';
+      ft.id = 'floatTab';
+      ft.setAttribute('role', 'button');
+      ft.setAttribute('tabindex', '0');
+      ft.setAttribute('aria-label', '打开悬浮控制台与对话助手 (⌘K)');
+      ft.title = '拖动移动 · 点击打开控制台 / 对话 (⌘K)';
+      ft.innerHTML =
+        '<span class="float-tab-grip" aria-hidden="true">⋮⋮</span>' +
+        '<span class="float-tab-dot" aria-hidden="true"></span>' +
+        '<span class="float-tab-label">控制台 · 对话</span>' +
+        '<kbd class="float-tab-kbd">⌘K</kbd>';
+      body.appendChild(ft);
+    }
+
     if (!qs('#cmdOverlay')) {
       const ov = document.createElement('div');
       ov.className = 'cmd-overlay';
       ov.id = 'cmdOverlay';
       ov.setAttribute('aria-hidden', 'true');
       ov.innerHTML =
-        '<div class="cmd-backdrop" data-cmd-close></div>' +
-        '<div class="cmd-dialog" role="dialog" aria-modal="true" aria-label="Archive Spotlight Command Palette">' +
-          '<div class="cmd-head">' +
-            '<span class="cmd-prompt mono">&gt;_</span>' +
-            '<input type="text" id="cmdInput" class="cmd-input" placeholder="搜索论文、系统、想法、指标或指令… / Search papers, systems, ideas, commands..." autocomplete="off" spellcheck="false">' +
-            '<button type="button" id="cmdClear" class="cmd-clear" aria-label="清空搜索">×</button>' +
-            '<kbd class="cmd-esc mono">ESC</kbd>' +
+        '<div class="cmd-dialog" id="cmdDialog" role="dialog" aria-modal="false" aria-label="Floating Research Workstation & AI Chat">' +
+          '<div class="dock-bar" id="dockBar">' +
+            '<div class="dock-brand">' +
+              '<span class="dock-grip" aria-hidden="true">⋮⋮</span>' +
+              '<span class="dock-dot" aria-hidden="true"></span>' +
+              '<span class="dock-title mono" id="dockTitle">卷宗悬浮控制台</span>' +
+            '</div>' +
+            '<div class="dock-modes mono" id="dockModes" role="tablist" aria-label="模式切换">' +
+              '<span class="dock-mode-pill" id="dockModePill" aria-hidden="true"></span>' +
+              '<button type="button" class="dock-mode-btn active" data-dock-mode="console" role="tab" aria-selected="true">控制台</button>' +
+              '<button type="button" class="dock-mode-btn" data-dock-mode="chat" role="tab" aria-selected="false">对话助手</button>' +
+            '</div>' +
+            '<div class="dock-ctrls">' +
+              '<button type="button" class="dock-ctrl-btn mono" id="dockResetPos" title="重置位置" aria-label="重置悬浮位置">⌖</button>' +
+              '<button type="button" class="dock-ctrl-btn mono" id="dockMinBtn" title="收起为悬浮标签 (ESC)" aria-label="收起控制台">—</button>' +
+            '</div>' +
           '</div>' +
-          '<div class="cmd-tabs" id="cmdTabs" role="tablist" aria-label="检索范围"></div>' +
-          '<div class="cmd-body">' +
-            '<div class="cmd-list" id="cmdList" role="listbox"></div>' +
-            '<aside class="cmd-preview" id="cmdPreview" aria-label="实时预览"></aside>' +
+          '<div class="cmd-pane cmd-pane-console" id="cmdPaneConsole">' +
+            '<div class="cmd-head">' +
+              '<span class="cmd-prompt mono">&gt;_</span>' +
+              '<input type="text" id="cmdInput" class="cmd-input" placeholder="搜索论文、系统、想法、指标或指令…" autocomplete="off" spellcheck="false">' +
+              '<button type="button" id="cmdClear" class="cmd-clear" aria-label="清空搜索">×</button>' +
+              '<kbd class="cmd-esc mono">ESC</kbd>' +
+            '</div>' +
+            '<div class="cmd-tabs" id="cmdTabs" role="tablist" aria-label="检索范围"></div>' +
+            '<div class="cmd-body">' +
+              '<div class="cmd-list" id="cmdList" role="listbox"></div>' +
+              '<aside class="cmd-preview" id="cmdPreview" aria-label="实时预览"></aside>' +
+            '</div>' +
+          '</div>' +
+          '<div class="cmd-pane cmd-pane-chat" id="cmdPaneChat" hidden>' +
+            '<div class="chat-feed" id="chatFeed" aria-live="polite"></div>' +
+            '<div class="chat-composer">' +
+              '<input type="text" id="chatInput" class="chat-input" placeholder="问论文细节、对比两篇工作，或直接下达指令…" autocomplete="off" spellcheck="false">' +
+              '<button type="button" id="chatClear" class="chat-clear-btn mono" title="清空对话" aria-label="清空对话">↺</button>' +
+              '<button type="button" id="chatSend" class="chat-send mono">发送 ↵</button>' +
+            '</div>' +
           '</div>' +
           '<div class="cmd-foot mono">' +
             '<span class="cmd-foot-status" id="cmdFootStatus">00 HERO · 00%</span>' +
-            '<span class="cmd-foot-hints"><span>↑↓ 导航</span><span>Tab 分类</span><span>↵ 执行</span></span>' +
+            '<span class="cmd-foot-hints" id="cmdFootHints"><span>↑↓ 导航</span><span>Tab 分类</span><span>↵ 执行</span></span>' +
             '<span id="cmdFootCount">0 / 0</span>' +
           '</div>' +
         '</div>';

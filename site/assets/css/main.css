@@ -62,7 +62,7 @@ html.js[data-lang="en"]:not(.i18n-ready) .nav,
 html.js[data-lang="en"]:not(.i18n-ready) .index,
 html.js[data-lang="en"]:not(.i18n-ready) main,
 html.js[data-lang="en"]:not(.i18n-ready) .footer{visibility:hidden}
-body.modal-open,body.cmd-open,body.lb-open{overflow:hidden}
+body.modal-open,body.lb-open{overflow:hidden}
 img{max-width:100%;display:block}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0}
@@ -2078,27 +2078,188 @@ html[data-world="vapor"]{
   --cmd-topbar:linear-gradient(90deg,#8FF0FF,#FF8AD0 52%,#FFE29A);
 }
 
-.cmd-overlay{
-  position:fixed;inset:0;z-index:1150;display:flex;align-items:flex-start;justify-content:center;
-  padding:min(9vh,84px) 14px 20px;opacity:0;pointer-events:none;transition:opacity .2s var(--ease);
+/* --- Draggable Floating Console Tab (collapsed pill) --- */
+.float-tab{
+  position:fixed;right:24px;bottom:24px;z-index:1145;
+  display:inline-flex;align-items:center;gap:9px;
+  padding:9px 13px 9px 10px;border-radius:3px;cursor:grab;user-select:none;touch-action:none;
+  background-color:var(--cmd-bg);background-image:var(--cmd-pattern);background-size:var(--cmd-pattern-size);
+  color:var(--cmd-ink);border:1px solid var(--cmd-border);
+  box-shadow:var(--cmd-shadow);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  transition:transform .24s var(--ease),opacity .2s var(--ease),background-color .35s var(--ease),border-color .35s var(--ease),color .35s var(--ease),box-shadow .35s var(--ease);
 }
-.cmd-overlay.open{opacity:1;pointer-events:auto}
-.cmd-backdrop{position:absolute;inset:0;background:var(--cmd-backdrop);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:background .35s var(--ease)}
+.float-tab::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:2px;pointer-events:none;
+  background:var(--cmd-topbar);border-radius:3px 3px 0 0;
+}
+.float-tab:hover{transform:translateY(-2px);border-color:var(--cmd-accent)}
+.float-tab.is-dragging{cursor:grabbing;transform:scale(1.03);transition:none !important}
+.float-tab.is-hidden{opacity:0;pointer-events:none;transform:translateY(10px) scale(.92)}
+.float-tab-grip{
+  display:inline-flex;align-items:center;color:var(--cmd-muted);font-size:12px;line-height:1;letter-spacing:-1px;opacity:.72;
+}
+.float-tab-dot{
+  width:7px;height:7px;border-radius:50%;background:var(--cmd-accent);flex:none;
+  box-shadow:0 0 10px var(--cmd-accent);animation:hudPulse 2.4s ease-in-out infinite;
+}
+.float-tab-label{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--cmd-ink);white-space:nowrap;font-weight:500}
+.float-tab-kbd{
+  font-size:9.5px;letter-spacing:.08em;padding:2px 6px;border-radius:2px;
+  border:1px solid var(--cmd-rule);background:var(--cmd-bg-2);color:var(--cmd-accent);line-height:1.2;
+}
+
+/* --- Floating Draggable Console Window (expanded) --- */
+.cmd-overlay{
+  position:fixed;inset:0;z-index:1150;pointer-events:none;opacity:0;transition:opacity .2s var(--ease);
+}
+.cmd-overlay.open{opacity:1}
+.cmd-backdrop{display:none}
 .cmd-dialog{
-  position:relative;z-index:1;width:min(880px,calc(100vw - 24px));max-height:calc(100dvh - 110px);
-  display:flex;flex-direction:column;border-radius:2px;overflow:hidden;
+  position:fixed;right:24px;bottom:24px;z-index:1;
+  width:min(820px,calc(100vw - 28px));height:min(580px,calc(100dvh - 96px));
+  display:flex;flex-direction:column;border-radius:3px;overflow:hidden;pointer-events:none;
   background-color:var(--cmd-bg);background-image:var(--cmd-pattern);background-size:var(--cmd-pattern-size);
   color:var(--cmd-ink);
   border:1px solid var(--cmd-border);
   box-shadow:var(--cmd-shadow);
-  transform:translateY(-10px) scale(.985);
+  transform:translateY(14px) scale(.97);
+  transform-origin:bottom right;
   transition:transform .24s var(--ease),background-color .35s var(--ease),border-color .35s var(--ease),color .35s var(--ease),box-shadow .35s var(--ease);
 }
 .cmd-dialog::before{
-  content:"";position:absolute;left:0;right:0;top:0;height:2px;z-index:3;pointer-events:none;
+  content:"";position:absolute;left:0;right:0;top:0;height:2px;z-index:4;pointer-events:none;
   background:var(--cmd-topbar);
 }
-.cmd-overlay.open .cmd-dialog{transform:translateY(0) scale(1)}
+.cmd-overlay.open .cmd-dialog{transform:translateY(0) scale(1);pointer-events:auto}
+.cmd-dialog.is-dragging{transition:none !important;user-select:none}
+
+/* Draggable Titlebar & Dual-Mode Switch */
+.dock-bar{
+  position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:9px 12px 8px 13px;border-bottom:1px solid var(--cmd-rule);background:var(--cmd-bg-2);
+  flex:none;cursor:grab;user-select:none;touch-action:none;
+}
+.dock-bar:active{cursor:grabbing}
+.dock-brand{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.dock-grip{color:var(--cmd-muted);font-size:12px;letter-spacing:-1px;opacity:.72}
+.dock-dot{width:6px;height:6px;border-radius:50%;background:var(--cmd-accent);box-shadow:0 0 8px var(--cmd-accent);flex:none}
+.dock-title{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--cmd-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dock-modes{
+  position:relative;display:inline-flex;align-items:center;gap:2px;padding:2px;
+  border-radius:3px;border:1px solid var(--cmd-rule);background:var(--cmd-bg);flex:none;
+}
+.dock-mode-pill{
+  position:absolute;top:0;left:0;z-index:0;border-radius:2px;pointer-events:none;opacity:0;
+  background:var(--cmd-accent-soft);border:1px solid var(--cmd-border);
+  transition:transform .34s cubic-bezier(.22,1.25,.36,1),width .28s cubic-bezier(.22,1.2,.36,1),height .2s ease,opacity .16s ease;
+}
+.dock-mode-pill.no-trans{transition:none !important}
+.dock-mode-btn{
+  position:relative;z-index:1;display:inline-flex;align-items:center;gap:5px;
+  padding:4px 10px;border:0;background:transparent;color:var(--cmd-muted);cursor:pointer;
+  font-size:10px;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;
+  transition:color .16s;
+}
+.dock-mode-btn:hover{color:var(--cmd-ink)}
+.dock-mode-btn.active{color:var(--cmd-accent);font-weight:600}
+.dock-ctrls{display:inline-flex;align-items:center;gap:5px;flex:none}
+.dock-ctrl-btn{
+  width:24px;height:24px;display:grid;place-items:center;border-radius:2px;
+  border:1px solid var(--cmd-rule);background:var(--cmd-bg);color:var(--cmd-muted);
+  font-size:11px;line-height:1;cursor:pointer;transition:border-color .16s,color .16s,background .16s;
+}
+.dock-ctrl-btn:hover{border-color:var(--cmd-accent);color:var(--cmd-accent);background:var(--cmd-accent-soft)}
+
+/* Dual-Mode Panes */
+.cmd-pane{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+.cmd-pane[hidden]{display:none !important}
+.cmd-pane-console .cmd-body{flex:1;min-height:0}
+.cmd-pane-console .cmd-list,.cmd-pane-console .cmd-preview{max-height:none;height:100%}
+.cmd-empty-ask{
+  display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:7px 12px;border-radius:2px;
+  border:1px solid var(--cmd-border);background:var(--cmd-accent-soft);color:var(--cmd-accent);
+  font-size:11px;cursor:pointer;transition:background .16s,transform .16s;
+}
+.cmd-empty-ask:hover{background:var(--cmd-accent);color:var(--cmd-btn-ink)}
+
+/* --- Built-in Archive AI Chat Pane --- */
+.chat-feed{
+  flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  padding:16px 18px 14px;display:flex;flex-direction:column;gap:12px;
+  scrollbar-width:thin;scrollbar-color:var(--cmd-rule) transparent;
+}
+.chat-msg{display:flex;flex-direction:column;gap:5px;max-width:88%;animation:cmdItemIn .22s var(--ease) both}
+.chat-msg.is-user{align-self:flex-end;align-items:flex-end}
+.chat-msg.is-bot{align-self:flex-start;align-items:flex-start;max-width:94%}
+.chat-msg-meta{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--cmd-muted)}
+.chat-msg-body{
+  padding:10px 13px;border-radius:3px;font-size:13px;line-height:1.68;color:var(--cmd-ink);
+  border:1px solid var(--cmd-rule);background:var(--cmd-pane);
+  user-select:text;-webkit-user-select:text;word-break:break-word;
+}
+.chat-msg.is-user .chat-msg-body{
+  background:var(--cmd-accent-soft);border-color:var(--cmd-border);color:var(--cmd-ink);
+}
+.chat-msg-body p{margin:0 0 7px}
+.chat-msg-body p:last-child{margin-bottom:0}
+.chat-msg-body ul{margin:4px 0 6px;padding-left:16px;display:flex;flex-direction:column;gap:4px}
+.chat-msg-body li{color:var(--cmd-ink-2)}
+.chat-msg-body strong{color:var(--cmd-ink);font-weight:600}
+.chat-msg-body code{
+  font-family:var(--font-mono);font-size:11.5px;padding:1px 5px;border-radius:2px;
+  background:var(--cmd-bg-2);border:1px solid var(--cmd-rule);color:var(--cmd-accent);
+}
+.chat-cmp-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px;
+}
+.chat-cmp-card{
+  padding:9px 10px;border-radius:2px;border:1px solid var(--cmd-rule);background:var(--cmd-bg);
+  display:flex;flex-direction:column;gap:4px;
+}
+.chat-cmp-card h5{margin:0;font-size:13px;color:var(--cmd-accent);font-family:var(--font-serif)}
+.chat-cmp-card span{font-size:11.5px;line-height:1.5;color:var(--cmd-ink-2)}
+.chat-cmp-card b{font-family:var(--font-mono);font-size:10.5px;color:var(--cmd-ink)}
+.chat-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chat-act-btn{
+  font-family:var(--font-mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
+  padding:5px 9px;border-radius:2px;border:1px solid var(--cmd-rule);background:var(--cmd-bg);
+  color:var(--cmd-ink-2);cursor:pointer;transition:border-color .16s,color .16s,background .16s;
+}
+.chat-act-btn:hover{border-color:var(--cmd-accent);color:var(--cmd-accent);background:var(--cmd-accent-soft)}
+.chat-act-btn.primary{background:var(--cmd-accent);border-color:var(--cmd-accent);color:var(--cmd-btn-ink);font-weight:600}
+.chat-act-btn.primary:hover{filter:brightness(1.08);color:var(--cmd-btn-ink)}
+.chat-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chat-chip{
+  font-size:11.5px;padding:5px 10px;border-radius:2px;cursor:pointer;
+  border:1px solid var(--cmd-rule);background:var(--cmd-bg-2);color:var(--cmd-ink-2);
+  transition:border-color .16s,color .16s,background .16s;
+}
+.chat-chip:hover{border-color:var(--cmd-accent);color:var(--cmd-accent);background:var(--cmd-accent-soft)}
+.chat-composer{
+  display:flex;align-items:flex-end;gap:8px;padding:10px 14px;flex:none;
+  border-top:1px solid var(--cmd-rule);background:var(--cmd-bg-2);
+}
+.chat-input{
+  flex:1;min-width:0;resize:none;max-height:84px;min-height:36px;padding:8px 10px;
+  border-radius:2px;border:1px solid var(--cmd-rule);background:var(--cmd-bg);color:var(--cmd-ink);
+  font:inherit;font-size:13px;line-height:1.45;outline:0;caret-color:var(--cmd-accent);
+  transition:border-color .16s;
+}
+.chat-input:focus{border-color:var(--cmd-accent)}
+.chat-input::placeholder{color:var(--cmd-muted)}
+.chat-send{
+  height:36px;padding:0 14px;border-radius:2px;border:1px solid var(--cmd-accent);
+  background:var(--cmd-accent);color:var(--cmd-btn-ink);font-size:10px;letter-spacing:.14em;
+  text-transform:uppercase;font-weight:600;cursor:pointer;flex:none;transition:filter .16s;
+}
+.chat-send:hover{filter:brightness(1.08)}
+.chat-clear-btn{
+  height:36px;padding:0 10px;border-radius:2px;border:1px solid var(--cmd-rule);
+  background:var(--cmd-bg);color:var(--cmd-muted);font-size:10px;letter-spacing:.1em;
+  cursor:pointer;flex:none;transition:border-color .16s,color .16s;
+}
+.chat-clear-btn:hover{border-color:var(--cmd-accent);color:var(--cmd-accent)}
 
 .cmd-head{
   position:relative;display:flex;align-items:center;gap:10px;padding:15px 16px 13px;
@@ -2279,13 +2440,19 @@ html.reduced .cmd-item-enter{animation:none !important}
 .cmd-foot-status{color:var(--cmd-accent)}
 .cmd-toast{color:var(--cmd-accent-2);font-weight:600}
 
+@media (max-width:1180px){
+  .float-tab{right:14px;bottom:56px}
+}
 @media (max-width:759px){
-  .cmd-overlay{padding:12px 10px 14px;align-items:flex-start}
-  .cmd-dialog{width:calc(100vw - 20px);max-height:calc(100dvh - 28px);border-radius:2px}
+  .float-tab{right:10px;bottom:52px;padding:8px 10px 8px 8px;gap:7px}
+  .float-tab-label{font-size:9.5px;letter-spacing:.1em}
+  .cmd-dialog{right:10px;bottom:10px;width:calc(100vw - 20px);height:min(76dvh,560px);border-radius:3px}
+  .dock-title{display:none}
   .cmd-body{grid-template-columns:1fr}
-  .cmd-list{border-right:0;max-height:min(64dvh,500px)}
+  .cmd-list{border-right:0}
   .cmd-preview{display:none}
   .cmd-foot-hints{display:none}
+  .chat-cmp-grid{grid-template-columns:1fr}
 }
 
 /* ==========================================================================
