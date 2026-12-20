@@ -1740,7 +1740,513 @@
       mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
     }, { passive: true });
     section.addEventListener('pointerleave', () => { mouse.x = -1; mouse.y = -1; });
-    restartThemes = () => { build(); draw(0); start(); };
+    worldRestarts.push(() => { build(); draw(0); start(); });
+  }
+
+  const worldRestarts = [];
+  restartThemes = () => { worldRestarts.forEach(fn => fn()); };
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) worldRestarts.forEach(fn => fn());
+  });
+
+  function mountWorldCanvas(section, host, className, factory) {
+    if (!section || !host) return;
+    if (qs('.' + className, host)) return;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'world-field ' + className;
+    canvas.setAttribute('aria-hidden', 'true');
+    host.insertBefore(canvas, host.firstChild);
+    const ctx = canvas.getContext && canvas.getContext('2d');
+    if (!ctx) return;
+
+    let W = 0, H = 0, dpr = 1, raf = 0, visible = false, state = null;
+    const mouse = { x: -1, y: -1, active: false };
+    const still = () => !motionOn || html.classList.contains('reduced') || document.hidden;
+
+    function build() {
+      const rect = host.getBoundingClientRect();
+      W = Math.max(320, Math.round(rect.width));
+      H = Math.max(260, Math.min(2600, Math.round(rect.height)));
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      state = factory.build(W, H);
+    }
+
+    function draw(t) {
+      if (!state) return;
+      factory.draw(ctx, W, H, t || 0, state, mouse, still());
+    }
+
+    function loop(t) {
+      raf = 0;
+      if (!visible || still()) return;
+      draw(t);
+      raf = requestAnimationFrame(loop);
+    }
+
+    function start() {
+      if (!visible || still()) return;
+      if (!raf) raf = requestAnimationFrame(loop);
+    }
+
+    build();
+    draw(0);
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(entries => {
+        entries.forEach(en => {
+          visible = en.isIntersecting;
+          if (visible) start();
+        });
+      }, { threshold: 0.02, rootMargin: '80px 0px' }).observe(section);
+    } else {
+      visible = true;
+      start();
+    }
+
+    let rz = 0;
+    const rebuild = () => { clearTimeout(rz); rz = setTimeout(() => { build(); draw(0); start(); }, 150); };
+    window.addEventListener('resize', rebuild);
+    if ('ResizeObserver' in window) {
+      let roRaf = 0;
+      new ResizeObserver(() => {
+        if (roRaf) return;
+        roRaf = requestAnimationFrame(() => { roRaf = 0; build(); draw(0); start(); });
+      }).observe(host);
+    }
+
+    section.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') { mouse.active = false; mouse.x = -1; return; }
+      const r = host.getBoundingClientRect();
+      mouse.x = e.clientX - r.left;
+      mouse.y = e.clientY - r.top;
+      mouse.active = true;
+    }, { passive: true });
+    section.addEventListener('pointerleave', () => { mouse.active = false; mouse.x = -1; mouse.y = -1; });
+
+    worldRestarts.push(() => { build(); draw(0); start(); });
+  }
+
+  /* 01 Research: Liquid Chrome contour ribbons */
+  function initResearchField() {
+    const section = qs('#research');
+    if (!section) return;
+    mountWorldCanvas(section, section, 'research-field', {
+      build(W, H) {
+        const count = W < 700 ? 6 : 9;
+        const ribbons = Array.from({ length: count }, (_, i) => ({
+          yBase: H * (0.14 + (i / (count - 1)) * 0.74),
+          amp: 16 + (i % 3) * 10,
+          freq: 0.0022 + (i % 4) * 0.00055,
+          speed: (0.00032 + (i % 3) * 0.00012) * (i % 2 ? 1 : -1),
+          phase: i * 1.15,
+          width: i % 3 === 0 ? 1.35 : 0.85,
+          tint: i % 2 === 0
+        }));
+        const glints = Array.from({ length: W < 700 ? 14 : 26 }, (_, i) => ({
+          ribbon: i % count,
+          u: Math.random(),
+          v: 0.00018 + Math.random() * 0.00028,
+          r: 1.1 + Math.random() * 1.6,
+          ph: Math.random() * Math.PI * 2
+        }));
+        return { ribbons, glints };
+      },
+      draw(ctx, W, H, t, s, mouse, paused) {
+        ctx.clearRect(0, 0, W, H);
+        const step = W < 700 ? 28 : 22;
+        const waveY = (rb, x) => {
+          let y = rb.yBase
+            + Math.sin(x * rb.freq + t * rb.speed + rb.phase) * rb.amp
+            + Math.cos(x * rb.freq * 0.52 - t * rb.speed * 0.7 + rb.phase * 1.4) * (rb.amp * 0.48);
+          if (mouse.active) {
+            const dx = x - mouse.x;
+            const dy = y - mouse.y;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < 36000) {
+              const pull = (1 - Math.sqrt(d2) / 190);
+              y += (dy >= 0 ? 1 : -1) * pull * pull * 26;
+            }
+          }
+          return y;
+        };
+
+        for (let i = 0; i < s.ribbons.length; i++) {
+          const rb = s.ribbons[i];
+          const grad = ctx.createLinearGradient(0, rb.yBase, W, rb.yBase);
+          if (rb.tint) {
+            grad.addColorStop(0, 'rgba(130,164,255,0)');
+            grad.addColorStop(0.22, 'rgba(166,196,255,0.16)');
+            grad.addColorStop(0.5, 'rgba(242,247,255,0.28)');
+            grad.addColorStop(0.78, 'rgba(150,180,255,0.16)');
+            grad.addColorStop(1, 'rgba(130,164,255,0)');
+          } else {
+            grad.addColorStop(0, 'rgba(195,212,245,0)');
+            grad.addColorStop(0.28, 'rgba(220,232,255,0.14)');
+            grad.addColorStop(0.52, 'rgba(140,175,255,0.22)');
+            grad.addColorStop(0.8, 'rgba(220,232,255,0.12)');
+            grad.addColorStop(1, 'rgba(195,212,245,0)');
+          }
+          ctx.beginPath();
+          for (let x = -step; x <= W + step; x += step) {
+            const y = waveY(rb, x);
+            if (x === -step) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = rb.width;
+          ctx.stroke();
+        }
+
+        for (let i = 0; i < s.glints.length; i++) {
+          const g = s.glints[i];
+          if (!paused) {
+            g.u += g.v * 16;
+            if (g.u > 1.05) g.u = -0.05;
+          }
+          const x = g.u * W;
+          const rb = s.ribbons[g.ribbon];
+          const y = waveY(rb, x);
+          const a = (0.28 + 0.35 * Math.sin(t * 0.0024 + g.ph)) * Math.sin(Math.max(0, Math.min(1, g.u)) * Math.PI);
+          if (a <= 0.02) continue;
+          ctx.fillStyle = 'rgba(232,242,255,' + a.toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.arc(x, y, g.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(148,182,255,' + (a * 0.32).toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.arc(x, y, g.r * 3.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    });
+  }
+
+  /* Now: Blueprint telemetry lattice & calm radar sweep */
+  function initNowField() {
+    const section = qs('.numbers');
+    if (!section) return;
+    mountWorldCanvas(section, section, 'now-field', {
+      build(W, H) {
+        const gap = W < 700 ? 64 : 74;
+        const nodes = [];
+        for (let x = gap * 0.5; x < W; x += gap) {
+          for (let y = gap * 0.5; y < H; y += gap) {
+            nodes.push({ x, y, ph: (x * 0.013 + y * 0.019) });
+          }
+        }
+        const pulses = Array.from({ length: W < 700 ? 3 : 5 }, (_, i) => ({
+          x: W * (0.14 + i * 0.18 + Math.random() * 0.08),
+          y: H * (0.2 + Math.random() * 0.6),
+          r: Math.random() * 90,
+          maxR: 90 + Math.random() * 80,
+          speed: 0.24 + Math.random() * 0.18
+        }));
+        return { nodes, pulses };
+      },
+      draw(ctx, W, H, t, s, mouse, paused) {
+        ctx.clearRect(0, 0, W, H);
+        const sweepX = ((t * 0.055) % (W + 360)) - 180;
+
+        // soft vertical telemetry sweep glow
+        const beam = ctx.createLinearGradient(sweepX - 130, 0, sweepX + 130, 0);
+        beam.addColorStop(0, 'rgba(130,170,255,0)');
+        beam.addColorStop(0.5, 'rgba(170,205,255,0.065)');
+        beam.addColorStop(1, 'rgba(130,170,255,0)');
+        ctx.fillStyle = beam;
+        ctx.fillRect(sweepX - 130, 0, 260, H);
+
+        // architectural crosshair lattice
+        ctx.lineWidth = 0.8;
+        for (let i = 0; i < s.nodes.length; i++) {
+          const n = s.nodes[i];
+          const dSweep = Math.abs(n.x - sweepX);
+          const sweepBoost = dSweep < 150 ? (1 - dSweep / 150) * 0.34 : 0;
+          let mouseBoost = 0;
+          if (mouse.active) {
+            const dx = n.x - mouse.x, dy = n.y - mouse.y;
+            const d = Math.sqrt(dx * dx + dy * dy);
+            if (d < 170) mouseBoost = (1 - d / 170) * 0.42;
+          }
+          const base = 0.075 + 0.03 * Math.sin(t * 0.0014 + n.ph);
+          const alpha = Math.min(0.65, base + sweepBoost + mouseBoost);
+          const arm = 2.6 + (sweepBoost + mouseBoost) * 3.6;
+          ctx.strokeStyle = 'rgba(182,208,255,' + alpha.toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.moveTo(n.x - arm, n.y); ctx.lineTo(n.x + arm, n.y);
+          ctx.moveTo(n.x, n.y - arm); ctx.lineTo(n.x, n.y + arm);
+          ctx.stroke();
+        }
+
+        // calm expanding sonar rings
+        for (let i = 0; i < s.pulses.length; i++) {
+          const p = s.pulses[i];
+          if (!paused) {
+            p.r += p.speed;
+            if (p.r > p.maxR) {
+              p.r = 2;
+              p.x = W * (0.1 + Math.random() * 0.8);
+              p.y = H * (0.18 + Math.random() * 0.64);
+            }
+          }
+          const k = 1 - p.r / p.maxR;
+          ctx.strokeStyle = 'rgba(165,198,255,' + (k * 0.24).toFixed(3) + ')';
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+    });
+  }
+
+  /* 03 Ideas: Prismatic Holo dust & refracted light shafts */
+  function initIdeasField() {
+    const section = qs('#ideas');
+    if (!section) return;
+    const palette = [
+      [255, 166, 232],
+      [154, 242, 255],
+      [255, 232, 164],
+      [208, 174, 255]
+    ];
+    mountWorldCanvas(section, section, 'ideas-field', {
+      build(W, H) {
+        const count = W < 700 ? 34 : 68;
+        const motes = Array.from({ length: count }, (_, i) => ({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          vx: (Math.random() - 0.5) * 0.14,
+          vy: -(0.12 + Math.random() * 0.24),
+          r: 0.9 + Math.random() * 2.1,
+          star: i % 5 === 0,
+          col: palette[i % palette.length],
+          ph: Math.random() * Math.PI * 2
+        }));
+        return { motes };
+      },
+      draw(ctx, W, H, t, s, mouse, paused) {
+        ctx.clearRect(0, 0, W, H);
+
+        // soft drifting diagonal prismatic shafts
+        ctx.save();
+        for (let i = 0; i < 3; i++) {
+          const cx = W * (0.2 + i * 0.32) + Math.sin(t * 0.00032 + i * 2.1) * 70;
+          const col = palette[i];
+          const g = ctx.createLinearGradient(cx - 120, 0, cx + 120, H);
+          g.addColorStop(0, 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',0)');
+          g.addColorStop(0.5, 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',0.048)');
+          g.addColorStop(1, 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(cx - 90, 0);
+          ctx.lineTo(cx + 90, 0);
+          ctx.lineTo(cx - 40, H);
+          ctx.lineTo(cx - 220, H);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // floating holo motes & 4-point sparkles
+        for (let i = 0; i < s.motes.length; i++) {
+          const m = s.motes[i];
+          if (!paused) {
+            m.x += m.vx + Math.sin(t * 0.0009 + m.ph) * 0.1;
+            m.y += m.vy;
+            if (m.y < -18) { m.y = H + 18; m.x = Math.random() * W; }
+            if (m.x < -18) m.x = W + 18; else if (m.x > W + 18) m.x = -18;
+            if (mouse.active) {
+              const dx = m.x - mouse.x, dy = m.y - mouse.y, d2 = dx * dx + dy * dy;
+              if (d2 < 28000 && d2 > 9) {
+                const f = (1 - Math.sqrt(d2) / 168) * 0.32;
+                m.x += (dx / Math.sqrt(d2)) * f;
+                m.y += (dy / Math.sqrt(d2)) * f;
+              }
+            }
+          }
+          const tw = 0.35 + 0.45 * Math.sin(t * 0.002 + m.ph);
+          const c = m.col;
+          if (m.star) {
+            const len = m.r * 3.1;
+            ctx.strokeStyle = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (tw * 0.78).toFixed(3) + ')';
+            ctx.lineWidth = 0.85;
+            ctx.beginPath();
+            ctx.moveTo(m.x - len, m.y); ctx.lineTo(m.x + len, m.y);
+            ctx.moveTo(m.x, m.y - len); ctx.lineTo(m.x, m.y + len);
+            ctx.stroke();
+          }
+          ctx.fillStyle = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + tw.toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (tw * 0.18).toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.r * 3.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    });
+  }
+
+  /* 04 Methods: Cyber oscilloscope harmonics & telemetry packets */
+  function initMethodsField() {
+    const section = qs('#methods');
+    if (!section) return;
+    mountWorldCanvas(section, section, 'methods-field', {
+      build(W, H) {
+        const lanes = Array.from({ length: W < 700 ? 7 : 12 }, (_, i) => ({
+          y: H * (0.08 + (i / (W < 700 ? 7 : 12)) * 0.78),
+          x: Math.random() * W,
+          len: 52 + Math.random() * 110,
+          speed: (0.75 + Math.random() * 1.35) * (i % 3 === 0 ? -1 : 1),
+          magenta: i % 3 === 1
+        }));
+        const waves = [
+          { y: H * 0.24, amp: 20, f1: 0.0046, f2: 0.011, sp: 0.0011, col: 'rgba(0,229,255,0.22)', w: 1.15 },
+          { y: H * 0.50, amp: 26, f1: 0.0036, f2: 0.0085, sp: -0.00085, col: 'rgba(255,46,136,0.18)', w: 1.05 },
+          { y: H * 0.74, amp: 16, f1: 0.0054, f2: 0.013, sp: 0.00095, col: 'rgba(156,246,255,0.14)', w: 0.85 }
+        ];
+        return { lanes, waves };
+      },
+      draw(ctx, W, H, t, s, mouse, paused) {
+        ctx.clearRect(0, 0, W, H);
+        const step = W < 700 ? 22 : 16;
+
+        // horizontal telemetry bus streaks
+        for (let i = 0; i < s.lanes.length; i++) {
+          const l = s.lanes[i];
+          if (!paused) {
+            l.x += l.speed;
+            if (l.speed > 0 && l.x - l.len > W + 40) l.x = -l.len - 40;
+            if (l.speed < 0 && l.x + l.len < -40) l.x = W + l.len + 40;
+          }
+          const dir = l.speed > 0 ? 1 : -1;
+          const x0 = l.x - dir * l.len;
+          const g = ctx.createLinearGradient(x0, l.y, l.x, l.y);
+          const rgb = l.magenta ? '255,46,136' : '0,229,255';
+          g.addColorStop(0, 'rgba(' + rgb + ',0)');
+          g.addColorStop(0.75, 'rgba(' + rgb + ',0.22)');
+          g.addColorStop(1, 'rgba(255,255,255,0.52)');
+          ctx.strokeStyle = g;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(x0, l.y);
+          ctx.lineTo(l.x, l.y);
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(' + rgb + ',0.65)';
+          ctx.beginPath();
+          ctx.arc(l.x, l.y, 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // dual-harmonic oscilloscope waves
+        for (let i = 0; i < s.waves.length; i++) {
+          const wv = s.waves[i];
+          ctx.beginPath();
+          for (let x = 0; x <= W + step; x += step) {
+            let localAmp = wv.amp;
+            if (mouse.active) {
+              const dx = x - mouse.x, dy = wv.y - mouse.y;
+              const d = Math.sqrt(dx * dx + dy * dy);
+              if (d < 220) localAmp += (1 - d / 220) * 18;
+            }
+            const y = wv.y
+              + Math.sin(x * wv.f1 + t * wv.sp) * localAmp
+              + Math.sin(x * wv.f2 - t * wv.sp * 1.6) * (localAmp * 0.35);
+            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = wv.col;
+          ctx.lineWidth = wv.w;
+          ctx.stroke();
+        }
+      }
+    });
+  }
+
+  /* 05 About: Vaporwave starlight & ascending horizon embers */
+  function initAboutField() {
+    const section = qs('#about');
+    const scene = section && qs('.vapor-scene', section);
+    if (!section || !scene) return;
+    mountWorldCanvas(section, scene, 'about-field', {
+      build(W, H) {
+        const stars = Array.from({ length: W < 700 ? 28 : 54 }, (_, i) => ({
+          x: Math.random() * W,
+          y: Math.random() * (H * 0.62),
+          r: 0.6 + Math.random() * 1.4,
+          ph: Math.random() * Math.PI * 2,
+          col: i % 3 === 0 ? '143,240,255' : (i % 3 === 1 ? '255,154,224' : '255,244,255')
+        }));
+        const embers = Array.from({ length: W < 700 ? 18 : 34 }, (_, i) => ({
+          x: Math.random() * W,
+          y: H * (0.48 + Math.random() * 0.52),
+          vy: -(0.16 + Math.random() * 0.28),
+          vx: (Math.random() - 0.5) * 0.14,
+          r: 1.0 + Math.random() * 2.2,
+          ph: Math.random() * Math.PI * 2,
+          col: i % 2 === 0 ? '255,190,126' : '255,120,214'
+        }));
+        return { stars, embers };
+      },
+      draw(ctx, W, H, t, s, mouse, paused) {
+        ctx.clearRect(0, 0, W, H);
+        const px = mouse.active ? ((mouse.x / W) - 0.5) * 14 : 0;
+        const py = mouse.active ? ((mouse.y / H) - 0.5) * 8 : 0;
+
+        // upper-sky vaporwave stars
+        for (let i = 0; i < s.stars.length; i++) {
+          const st = s.stars[i];
+          const tw = 0.28 + 0.56 * Math.sin(t * 0.0018 + st.ph);
+          ctx.fillStyle = 'rgba(' + st.col + ',' + tw.toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.arc(st.x + px * 0.4, st.y + py * 0.4, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // subtle shimmering horizon line
+        const hy = H * 0.66;
+        const hg = ctx.createLinearGradient(0, hy, W, hy);
+        hg.addColorStop(0, 'rgba(143,240,255,0)');
+        hg.addColorStop(0.28, 'rgba(255,138,208,0.22)');
+        hg.addColorStop(0.55, 'rgba(255,226,154,0.3)');
+        hg.addColorStop(0.82, 'rgba(143,240,255,0.24)');
+        hg.addColorStop(1, 'rgba(143,240,255,0)');
+        ctx.strokeStyle = hg;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, hy);
+        ctx.lineTo(W, hy);
+        ctx.stroke();
+
+        // warm ascending horizon embers
+        for (let i = 0; i < s.embers.length; i++) {
+          const e = s.embers[i];
+          if (!paused) {
+            e.x += e.vx + Math.sin(t * 0.0011 + e.ph) * 0.12;
+            e.y += e.vy;
+            if (e.y < H * 0.22) {
+              e.y = H + 12;
+              e.x = Math.random() * W;
+            }
+          }
+          const fade = Math.max(0, Math.min(1, (e.y - H * 0.22) / (H * 0.25)));
+          const a = (0.3 + 0.35 * Math.sin(t * 0.0022 + e.ph)) * fade;
+          if (a <= 0.02) continue;
+          const ex = e.x + px;
+          const ey = e.y + py;
+          ctx.fillStyle = 'rgba(' + e.col + ',' + a.toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.arc(ex, ey, e.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(' + e.col + ',' + (a * 0.22).toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.arc(ex, ey, e.r * 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    });
   }
 
   function initSectionThemes() {
@@ -1783,7 +2289,12 @@
         });
       });
     }
+    initResearchField();
+    initNowField();
     initConstellation();
+    initIdeasField();
+    initMethodsField();
+    initAboutField();
   }
 
   function initCyberUI() {

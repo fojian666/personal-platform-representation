@@ -1135,7 +1135,11 @@ html[data-cyber="b"] #systems{
 }
 html[data-cyber="b"] #systems::before{background-image:repeating-linear-gradient(90deg,rgba(152,176,255,.4) 0 1px,transparent 1px 28px);opacity:.55}
 html[data-cyber="b"] #systems > .container{position:relative;z-index:1}
+html[data-cyber="b"] #methods > .container{position:relative;z-index:1}
+.world-field{display:none}
+html[data-cyber="b"] .world-field,
 html[data-cyber="b"] #systems .sys-field{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block}
+html[data-cyber="b"] #about .about-field{z-index:0}
 html[data-cyber="b"] #systems .sec-title span{
   font-style:italic;font-weight:500;letter-spacing:-.02em;
   padding:.12em .2em .24em;margin:-.12em -.2em -.24em;
