@@ -1968,6 +1968,7 @@ html[data-cyber="b"] .progress span{
 @keyframes waveBar{0%,100%{transform:scaleY(.35);opacity:.65}50%{transform:scaleY(1);opacity:1}}
 @keyframes chatDot{0%,80%,100%{transform:translateY(0) scale(.82);opacity:.38}40%{transform:translateY(-4px) scale(1.1);opacity:1}}
 @keyframes chatReveal{from{opacity:0;transform:translateY(7px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes tabLandingPop{0%{transform:scale(.82)}52%{transform:scale(1.08)}100%{transform:scale(1)}}
 
 :root{
   --cmd-bg:rgba(250,248,243,.80);
@@ -2148,7 +2149,8 @@ html[data-world="vapor"]{
 .float-tab:hover::before{opacity:1}
 .float-tab:hover::after{opacity:.38}
 .float-tab.is-dragging{cursor:grabbing;transform:scale(1.04) rotate(var(--drag-tilt,0deg));transition:none !important}
-.float-tab.is-hidden{opacity:0;pointer-events:none;transform:scale(.82)}
+.float-tab.is-hidden{opacity:0;pointer-events:none;transform:scale(.76);transition:transform .16s ease,opacity .14s ease !important}
+.float-tab.is-landing{animation:tabLandingPop .36s cubic-bezier(.22,1.28,.36,1) both}
 
 /* Edge-snapped docked ear-tab */
 .float-tab.is-docked-left{border-radius:0 999px 999px 0;padding-left:10px;transform:translateX(-8px)}
@@ -2189,9 +2191,11 @@ html[data-world="vapor"]{
 
 /* --- 2. Expanded Spatial Prism Glass ↔ Cyber Holo HUD Floating Window --- */
 .cmd-overlay{
-  position:fixed;inset:0;z-index:1150;pointer-events:none;opacity:0;transition:opacity .22s var(--ease);
+  position:fixed;inset:0;z-index:1150;pointer-events:none;visibility:hidden;opacity:0;
 }
-.cmd-overlay.open{opacity:1}
+.cmd-overlay.open,.cmd-overlay.is-closing{
+  visibility:visible;opacity:1;
+}
 .cmd-backdrop{display:none}
 .cmd-dialog{
   position:fixed;right:24px;bottom:24px;z-index:1;
@@ -2205,9 +2209,9 @@ html[data-world="vapor"]{
   border:1px solid var(--cmd-border);
   box-shadow:inset 0 1px 0 var(--cmd-rim),var(--cmd-shadow);
   backdrop-filter:blur(30px) saturate(175%);-webkit-backdrop-filter:blur(30px) saturate(175%);
-  transform-origin:var(--morph-ox,86%) var(--morph-oy,94%);
-  transform:scale(.84) translateY(20px);filter:blur(6px);
-  transition:transform .38s cubic-bezier(.22,1.16,.36,1),filter .28s var(--ease),border-radius .38s var(--ease),background-color .4s var(--ease),border-color .4s var(--ease),color .4s var(--ease),box-shadow .4s var(--ease);
+  transform-origin:center center;
+  will-change:transform,opacity,border-radius;
+  transition:background-color .4s var(--ease),border-color .4s var(--ease),color .4s var(--ease),box-shadow .4s var(--ease),border-radius .4s var(--ease);
 }
 /* Top iridescent hairline */
 .cmd-dialog::before{
@@ -2221,7 +2225,8 @@ html[data-world="vapor"]{
   opacity:0;transition:opacity .3s ease;
 }
 .cmd-dialog:hover::after{opacity:1}
-.cmd-overlay.open .cmd-dialog{transform:scale(1) translateY(0);filter:blur(0);pointer-events:auto}
+.cmd-overlay.open .cmd-dialog{pointer-events:auto}
+.cmd-overlay.is-closing .cmd-dialog{pointer-events:none}
 .cmd-dialog.is-dragging,.cmd-dialog.is-resizing{transition:none !important;user-select:none}
 .cmd-dialog > *{position:relative;z-index:1}
 

@@ -3739,15 +3739,19 @@
       dockResize.addEventListener('pointercancel', endResize);
     }
 
-    function updateMorphOrigin() {
-      if (!floatTab || !dialog) return;
-      const tr = floatTab.getBoundingClientRect();
+    let activeMorphAnim = null, landingTimer = 0;
+    function computeFlipTransform(tabRect) {
+      if (!floatTab || !dialog) return 'translate3d(0, 32px, 0) scale(0.26, 0.10)';
+      const tr = tabRect || floatTab.getBoundingClientRect();
       const dr = dialog.getBoundingClientRect();
-      if (!dr.width || !dr.height) return;
-      const ox = clamp(((tr.left + tr.width / 2 - dr.left) / dr.width) * 100, 5, 95);
-      const oy = clamp(((tr.top + tr.height / 2 - dr.top) / dr.height) * 100, 5, 95);
-      dialog.style.setProperty('--morph-ox', ox.toFixed(1) + '%');
-      dialog.style.setProperty('--morph-oy', oy.toFixed(1) + '%');
+      if (!dr.width || !dr.height || !tr.width || !tr.height) {
+        return 'translate3d(0, 32px, 0) scale(0.26, 0.10)';
+      }
+      const dx = (tr.left + tr.width / 2) - (dr.left + dr.width / 2);
+      const dy = (tr.top + tr.height / 2) - (dr.top + dr.height / 2);
+      const sx = clamp(tr.width / dr.width, 0.14, 0.65);
+      const sy = clamp(tr.height / dr.height, 0.06, 0.35);
+      return `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
     }
 
     if (floatTab) {
@@ -4191,39 +4195,113 @@
         if (initialMode) setDockMode(initialMode, false);
         return;
       }
+      if (activeMorphAnim) { activeMorphAnim.cancel(); activeMorphAnim = null; }
+      clearTimeout(landingTimer);
+      overlay.classList.remove('is-closing');
+
+      const tabRect = floatTab ? floatTab.getBoundingClientRect() : null;
       cmdOpen = true;
       syncWorldState();
       scope = 'all';
       allItems = buildItems();
-      updateMorphOrigin();
       overlay.classList.add('open');
       overlay.setAttribute('aria-hidden', 'false');
       body.classList.add('cmd-open');
-      if (floatTab) floatTab.classList.add('is-hidden');
+      if (floatTab) {
+        floatTab.classList.remove('is-landing');
+        floatTab.classList.add('is-hidden');
+      }
       input.value = '';
       render('', 0, { animate: true, instantPill: true });
       setDockMode(initialMode || dockMode, true);
-      requestAnimationFrame(() => {
-        dockDrag.clampPos();
-        syncModePill(true);
-        syncTabPill(true);
-        syncListRail(true);
-      });
+      dockDrag.clampPos();
+      syncModePill(true);
+      syncTabPill(true);
+      syncListRail(true);
+
+      if (motionOn && typeof dialog.animate === 'function') {
+        const flipFrom = computeFlipTransform(tabRect);
+        const endRadius = getComputedStyle(dialog).borderRadius || '20px';
+        activeMorphAnim = dialog.animate([
+          { transform: flipFrom, borderRadius: '999px', opacity: 0.35, filter: 'blur(6px)' },
+          { transform: 'translate3d(0, 0, 0) scale(1, 1)', borderRadius: endRadius, opacity: 1, filter: 'blur(0px)' }
+        ], {
+          duration: 440,
+          easing: 'cubic-bezier(0.19, 1.12, 0.32, 1)'
+        });
+        qsa(':scope > :not(.dock-hud-corners)', dialog).forEach(child => {
+          child.animate([
+            { opacity: 0, transform: 'translateY(10px)' },
+            { opacity: 1, transform: 'translateY(0)' }
+          ], { duration: 280, delay: 95, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' });
+        });
+        activeMorphAnim.onfinish = () => { activeMorphAnim = null; };
+      }
       SFX.open();
     }
 
     function closeCmd() {
       if (!cmdOpen) return;
-      updateMorphOrigin();
       cmdOpen = false;
-      overlay.classList.remove('open');
+      if (activeMorphAnim) { activeMorphAnim.cancel(); activeMorphAnim = null; }
+      clearTimeout(landingTimer);
       overlay.setAttribute('aria-hidden', 'true');
       body.classList.remove('cmd-open');
-      if (floatTab) {
-        floatTab.classList.remove('is-hidden');
-        tabDrag.clampPos();
+
+      if (!motionOn || typeof dialog.animate !== 'function') {
+        overlay.classList.remove('open', 'is-closing');
+        if (floatTab) {
+          floatTab.classList.remove('is-hidden');
+          tabDrag.clampPos();
+        }
+        SFX.close();
+        return;
       }
+
+      const flipTo = computeFlipTransform();
+      const startRadius = getComputedStyle(dialog).borderRadius || '20px';
+      overlay.classList.add('is-closing');
+      overlay.classList.remove('open');
       SFX.close();
+
+      qsa(':scope > :not(.dock-hud-corners)', dialog).forEach(child => {
+        child.animate([
+          { opacity: 1 },
+          { opacity: 0 }
+        ], { duration: 120, easing: 'ease', fill: 'forwards' });
+      });
+
+      const anim = dialog.animate([
+        { transform: 'translate3d(0, 0, 0) scale(1, 1)', borderRadius: startRadius, opacity: 1, filter: 'blur(0px)' },
+        { transform: flipTo, borderRadius: '999px', opacity: 0, filter: 'blur(4px)' }
+      ], {
+        duration: 320,
+        easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+        fill: 'forwards'
+      });
+      activeMorphAnim = anim;
+
+      landingTimer = setTimeout(() => {
+        if (!cmdOpen && floatTab) {
+          floatTab.classList.remove('is-hidden');
+          tabDrag.clampPos();
+          floatTab.classList.remove('is-landing');
+          void floatTab.offsetWidth;
+          floatTab.classList.add('is-landing');
+          setTimeout(() => floatTab.classList.remove('is-landing'), 380);
+        }
+      }, 210);
+
+      anim.onfinish = () => {
+        if (activeMorphAnim === anim) activeMorphAnim = null;
+        if (!cmdOpen) {
+          overlay.classList.remove('is-closing');
+          anim.cancel();
+          qsa(':scope > :not(.dock-hud-corners)', dialog).forEach(c => {
+            c.getAnimations().forEach(a => a.cancel());
+          });
+        }
+      };
     }
 
     openCommandPalette = openCmd;
