@@ -860,11 +860,8 @@ html[data-cyber="b"] .cursor.is-open .cursor-ring{background:linear-gradient(135
 html[data-cyber="b"] .cursor.on-dark .cursor-dot{background:var(--cyber-cyan);box-shadow:0 0 10px rgba(0,229,255,.9)}
 html[data-cyber="b"] .cursor.on-dark .cursor-ring{border-color:rgba(0,229,255,.8)}
 html[data-cyber="b"] .cursor.on-dark .cursor-ring::before,html[data-cyber="b"] .cursor.on-dark .cursor-ring::after{background:var(--cyber-cyan)}
-html[data-cyber="b"] .brand:hover .brand-name{color:var(--cyber-cyan-ink);text-shadow:2px 0 rgba(255,46,136,.55)}
-html[data-cyber="b"] .nav-links a::after{background:linear-gradient(90deg,var(--cyber-cyan),var(--accent) 50%,var(--cyber-magenta))}
-html[data-cyber="b"] .lang-switch.is-switching{background:linear-gradient(135deg,var(--cyber-cyan-ink),var(--cyber-magenta-ink));border-color:transparent}
-html[data-cyber="b"] .nav-cta .ico{background:linear-gradient(135deg,var(--cyber-cyan-ink),var(--accent) 52%,var(--cyber-magenta-ink))}
-html[data-cyber="b"] .nav-cta:hover{box-shadow:4px 4px 0 -1px rgba(255,46,136,.45)}
+/* Nav hover styles are scoped per world via html[data-nav-world] below (cyber glitch reserved for 04 Methods). */
+html[data-cyber="b"] .lang-switch.is-switching{background:var(--nav-accent);color:var(--nav-pill-hover-ink);border-color:transparent}
 
 /* section labels & rulers */
 html[data-cyber="b"] .research::before,html[data-cyber="b"] .systems::before,html[data-cyber="b"] .ideas::before,html[data-cyber="b"] .about::before{background-image:repeating-linear-gradient(90deg,rgba(0,183,214,.42) 0 1px,transparent 1px 28px)}
@@ -1028,10 +1025,7 @@ html.reduced .hero-title em{background-image:none !important;color:var(--cyber-m
    CYBER — 03→04 SIGNAL BRIDGE + LIGHT-SECTION COHESION
    ============================================================ */
 html[data-cyber="b"] body::after{content:"";position:fixed;inset:0;z-index:65;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,146,170,.045) 0 1px,transparent 1px 4px);mix-blend-mode:multiply}
-html[data-cyber="b"] .motion-toggle{border-color:rgba(0,146,170,.45)}
-html[data-cyber="b"] .motion-toggle:hover{background:#0A1220;color:var(--cyber-cyan);border-color:var(--cyber-cyan)}
-html[data-cyber="b"] .nav.on-dark .motion-toggle{border-color:rgba(0,229,255,.42)}
-html[data-cyber="b"] .nav.on-dark .motion-toggle:hover{background:var(--cyber-cyan);color:#04161C;border-color:var(--cyber-cyan)}
+/* Motion toggle inherits per-world --nav-pill-* tokens; cyber neon accent applies only on 04 Methods. */
 
 /* ---- 03 → 04 bridge (injected by initCyberUI before #methods) ---- */
 .sector-bridge{position:relative;height:clamp(112px,15vh,150px);overflow:hidden;background:linear-gradient(180deg,rgba(12,12,20,0) 0%,rgba(12,12,20,.04) 20%,rgba(12,12,20,.38) 52%,rgba(12,12,20,.86) 78%,#0C0C14 100%),repeating-linear-gradient(0deg,rgba(0,229,255,.055) 0 1px,transparent 1px 4px)}
@@ -1707,10 +1701,10 @@ html.reduced .dossier-head,html.reduced .dossier-peek,html.reduced .dossier-list
   transition:border-color .25s,color .25s,background .25s,box-shadow .25s;
 }
 .cmd-trigger:hover,.sfx-toggle:hover{border-color:var(--accent);color:var(--accent)}
-.sfx-toggle[aria-pressed="true"]{border-color:#00b7d6;color:#008aa3;background:rgba(0,229,255,.08)}
-.nav.on-dark .cmd-trigger,.nav.on-dark .sfx-toggle{border-color:rgba(255,255,255,.22);color:rgba(236,242,255,.86)}
-.nav.on-dark .cmd-trigger:hover,.nav.on-dark .sfx-toggle:hover{border-color:#00e5ff;color:#00e5ff;box-shadow:0 0 14px rgba(0,229,255,.26)}
-.nav.on-dark .sfx-toggle[aria-pressed="true"]{border-color:#00e5ff;color:#9cf6ff;background:rgba(0,229,255,.14);box-shadow:0 0 14px rgba(0,229,255,.25)}
+.sfx-toggle[aria-pressed="true"]{border-color:var(--nav-accent);color:var(--nav-accent);background:rgba(29,57,255,.07)}
+.nav.on-dark .cmd-trigger,.nav.on-dark .sfx-toggle{border-color:var(--nav-pill-border);color:rgba(236,242,255,.86)}
+.nav.on-dark .cmd-trigger:hover,.nav.on-dark .sfx-toggle:hover{border-color:var(--nav-accent);color:var(--nav-accent);box-shadow:0 0 14px var(--nav-glow)}
+.nav.on-dark .sfx-toggle[aria-pressed="true"]{border-color:var(--nav-accent);color:var(--nav-accent);background:rgba(255,255,255,.08);box-shadow:0 0 14px var(--nav-glow)}
 
 /* --- Small-Window Navbar Adaptation (zero hidden features, zero overflow) --- */
 @media (max-width:1180px){
@@ -3131,3 +3125,112 @@ html.is-jumping .cursor-dot,
 html.is-jumping .cursor-ring,
 html.is-jumping .index a{transition:none !important}
 html.reduced .jump-veil{display:none}
+
+/* ==========================================================================
+   PER-WORLD HEADER HOVER CHOREOGRAPHY (00 Paper -> 05 Vaporwave)
+   Only 04 Methods (data-nav-world="cyber") uses cyberpunk glitch & scramble.
+   ========================================================================== */
+.nav-links a{transition:opacity .28s,color .28s,transform .32s var(--ease),letter-spacing .32s var(--ease),text-shadow .28s}
+
+/* 00 Paper Desk: quiet editorial ink line, crisp ink/paper inversion */
+html:not([data-nav-world]) .nav-links a:hover,
+html[data-nav-world="paper"] .nav-links a:hover{color:var(--ink);letter-spacing:.04em}
+html:not([data-nav-world]) .nav-links a::after,
+html[data-nav-world="paper"] .nav-links a::after{height:1px;background:var(--accent);opacity:.85}
+html:not([data-nav-world]) .brand:hover .brand-name,
+html[data-nav-world="paper"] .brand:hover .brand-name{color:var(--accent);text-shadow:none}
+html:not([data-nav-world]) .nav-cta:hover,
+html[data-nav-world="paper"] .nav-cta:hover{box-shadow:none}
+
+/* 01 Liquid Chrome: mercury specular sheen & polished silver rim */
+@keyframes navChromeSheen{0%{background-position:120% 0}100%{background-position:-40% 0}}
+html[data-nav-world="chrome"] .nav-links a:hover{
+  background:linear-gradient(105deg,#b8c9e6 25%,#ffffff 48%,#8ab8ff 60%,#b8c9e6 80%);
+  background-size:220% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:navChromeSheen .65s var(--ease) both;
+}
+html[data-nav-world="chrome"] .nav-links a::after{
+  background:linear-gradient(90deg,transparent,#ffffff 48%,#9EC5FF 100%);
+  opacity:.9;
+}
+html[data-nav-world="chrome"] .brand:hover .brand-name{color:#ffffff;text-shadow:0 0 16px rgba(170,206,255,.55)}
+html[data-nav-world="chrome"] .nav-cta:hover,
+html[data-nav-world="chrome"] .nav .lang-switch:hover,
+html[data-nav-world="chrome"] .nav .motion-toggle:hover,
+html[data-nav-world="chrome"] .nav .sfx-toggle:hover{
+  box-shadow:0 0 16px -4px rgba(170,206,255,.5),inset 0 1px 0 rgba(255,255,255,.45);
+}
+
+/* 02 Constellation: starlight lift + center-out orbital line with star dot */
+html[data-nav-world="stars"] .nav-links a:hover{
+  color:#eef4ff;transform:translateY(-1.5px);
+  text-shadow:0 0 12px rgba(150,188,255,.6);
+}
+html[data-nav-world="stars"] .nav-links a::after{
+  transform-origin:50% 50%;height:1px;
+  background:linear-gradient(90deg,transparent,#96BCFF 35%,#ffffff 50%,#96BCFF 65%,transparent);
+  opacity:.95;
+}
+html[data-nav-world="stars"] .nav-links a::before{
+  content:"";position:absolute;left:50%;bottom:-1px;width:3px;height:3px;border-radius:50%;
+  background:#ffffff;box-shadow:0 0 8px #96BCFF;
+  transform:translateX(-50%) scale(0);opacity:0;pointer-events:none;
+  transition:transform .32s var(--ease),opacity .25s ease;
+}
+html[data-nav-world="stars"] .nav-links a:hover:not(.active)::before{transform:translateX(-50%) scale(1);opacity:1}
+html[data-nav-world="stars"] .brand:hover .brand-name{color:#dbe8ff;text-shadow:0 0 14px rgba(130,174,255,.65)}
+html[data-nav-world="stars"] .nav-cta:hover,
+html[data-nav-world="stars"] .nav .lang-switch:hover,
+html[data-nav-world="stars"] .nav .motion-toggle:hover,
+html[data-nav-world="stars"] .nav .sfx-toggle:hover{
+  box-shadow:0 0 18px -4px rgba(124,164,255,.55);
+}
+
+/* 03 Holo Card: prismatic foil iridescence */
+@keyframes navHoloShift{0%{background-position:0% 50%}100%{background-position:100% 50%}}
+html[data-nav-world="holo"] .nav-links a:hover{
+  background:linear-gradient(95deg,#ff9ee6,#ffe98a,#7dffd0,#9bbcff,#e09eff);
+  background-size:200% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:navHoloShift .8s linear infinite alternate;
+}
+html[data-nav-world="holo"] .nav-links a::after{
+  background:linear-gradient(90deg,#ff7ad9,#ffe98a,#7dffd0,#77a8ff,#d896ff);
+  opacity:.92;
+}
+html[data-nav-world="holo"] .brand:hover .brand-name{color:#f6e4ff;text-shadow:0 0 16px rgba(224,158,255,.62)}
+html[data-nav-world="holo"] .nav-cta:hover,
+html[data-nav-world="holo"] .nav .lang-switch:hover,
+html[data-nav-world="holo"] .nav .motion-toggle:hover,
+html[data-nav-world="holo"] .nav .sfx-toggle:hover{
+  box-shadow:0 0 20px -4px rgba(216,150,255,.55);
+}
+
+/* 04 Methods (Cyberpunk): exclusive chromatic glitch, dual-neon line & hard magenta offset */
+html[data-nav-world="cyber"] .brand:hover .brand-name{color:var(--cyber-cyan);text-shadow:2px 0 rgba(255,46,136,.75)}
+html[data-nav-world="cyber"] .nav-links a::after{background:linear-gradient(90deg,var(--cyber-cyan),var(--accent) 50%,var(--cyber-magenta));opacity:.95}
+html[data-nav-world="cyber"] .nav-cta .ico{background:linear-gradient(135deg,var(--cyber-cyan),var(--cyber-magenta));color:#04161C}
+html[data-nav-world="cyber"] .nav-cta:hover{box-shadow:4px 4px 0 -1px rgba(255,46,136,.68)}
+html[data-nav-world="cyber"] .nav .motion-toggle:hover,
+html[data-nav-world="cyber"] .nav .lang-switch:hover,
+html[data-nav-world="cyber"] .nav .sfx-toggle:hover{box-shadow:0 0 14px rgba(0,229,255,.38)}
+
+/* 05 About (Vaporwave): warm sunset pink-gold glow */
+html[data-nav-world="vapor"] .nav-links a:hover{
+  color:#fff0f8;
+  text-shadow:0 0 14px rgba(255,120,196,.62);
+}
+html[data-nav-world="vapor"] .nav-links a::after{
+  background:linear-gradient(90deg,#FF54B0,#FFB86C);
+  opacity:.95;
+}
+html[data-nav-world="vapor"] .brand:hover .brand-name{color:#ffd6ec;text-shadow:0 0 16px rgba(255,114,198,.58)}
+html[data-nav-world="vapor"] .nav-cta:hover,
+html[data-nav-world="vapor"] .nav .lang-switch:hover,
+html[data-nav-world="vapor"] .nav .motion-toggle:hover,
+html[data-nav-world="vapor"] .nav .sfx-toggle:hover{
+  box-shadow:0 0 20px -4px rgba(255,84,176,.55);
+}
+
+html.reduced .nav-links a:hover{transform:none !important;animation:none !important;letter-spacing:.02em !important}

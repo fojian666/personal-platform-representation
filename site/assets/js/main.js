@@ -1356,7 +1356,7 @@
      ------------------------------------------------------------ */
   const SCRAMBLE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ/#%&_+01';
   function scramble(el) {
-    if (!motionOn || el.dataset.scrambling === '1') return;
+    if (!motionOn || activeNavWorld !== 'cyber' || el.dataset.scrambling === '1') return;
     const original = el.dataset.orig || el.textContent;
     el.dataset.orig = original;
     el.dataset.scrambling = '1';
