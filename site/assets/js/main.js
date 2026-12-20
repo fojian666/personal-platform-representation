@@ -554,20 +554,97 @@
   let lastFocus = null;
   let modalOpen = false;
   let currentPaperId = null;
+  let lightboxOpen = false;
+  let cmdOpen = false;
+  const PAPER_ORDER = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+
+  function metricBarHtml(val) {
+    const s = String(val || '');
+    const vs = s.match(/([0-9]+(?:\.[0-9]+)?)\s*vs\.?\s*([0-9]+(?:\.[0-9]+)?)/i);
+    if (vs) {
+      const a = parseFloat(vs[1]), b = parseFloat(vs[2]);
+      const max = Math.max(a, b, 0.0001);
+      const wa = Math.max(12, Math.min(100, Math.round((a / max) * 100)));
+      const wb = Math.max(12, Math.min(100, Math.round((b / max) * 100)));
+      return `<div class="m-bar-wrap" aria-hidden="true">
+        <div class="m-bar-track"><span class="m-bar-fill" style="--bar-w:${wa}%"></span></div>
+        <div class="m-bar-track"><span class="m-bar-fill is-base" style="--bar-w:${wb}%"></span></div>
+        <div class="m-bar-labels"><span>OURS ${vs[1]}</span><span>BASE ${vs[2]}</span></div>
+      </div>`;
+    }
+    const arr = s.match(/([0-9]+(?:\.[0-9]+)?)\s*(?:→|->)\s*([0-9]+(?:\.[0-9]+)?)/);
+    if (arr) {
+      const a = parseFloat(arr[1]), b = parseFloat(arr[2]);
+      const max = Math.max(a, b, 0.0001);
+      const wa = Math.max(14, Math.min(100, Math.round((a / max) * 100)));
+      const wb = Math.max(14, Math.min(100, Math.round((b / max) * 100)));
+      return `<div class="m-bar-wrap" aria-hidden="true">
+        <div class="m-bar-track"><span class="m-bar-fill is-base" style="--bar-w:${wa}%"></span></div>
+        <div class="m-bar-track"><span class="m-bar-fill" style="--bar-w:${wb}%"></span></div>
+        <div class="m-bar-labels"><span>BEFORE ${arr[1]}</span><span>AFTER ${arr[2]}</span></div>
+      </div>`;
+    }
+    const pct = s.match(/([+-]?[0-9]+(?:\.[0-9]+)?)\s*(%|pp)/i);
+    if (pct) {
+      const n = Math.abs(parseFloat(pct[1]));
+      const w = pct[2].toLowerCase() === 'pp' ? Math.max(28, Math.min(96, Math.round(n * 3.1))) : Math.max(24, Math.min(100, Math.round(n)));
+      return `<div class="m-bar-wrap" aria-hidden="true"><div class="m-bar-track"><span class="m-bar-fill" style="--bar-w:${w}%"></span></div></div>`;
+    }
+    const dec = s.match(/^0\.([0-9]{2,4})/);
+    if (dec) {
+      const w = Math.max(20, Math.min(100, Math.round(parseFloat('0.' + dec[1]) * 100)));
+      return `<div class="m-bar-wrap" aria-hidden="true"><div class="m-bar-track"><span class="m-bar-fill" style="--bar-w:${w}%"></span></div></div>`;
+    }
+    return `<div class="m-bar-wrap" aria-hidden="true"><div class="m-bar-track"><span class="m-bar-fill" style="--bar-w:74%"></span></div></div>`;
+  }
+
+  function buildBibTeX(id) {
+    const en = (typeof PAPER_DATA_EN !== 'undefined' && PAPER_DATA_EN[id]) || getPaperData()[id];
+    if (!en) return '';
+    const key = (en.title || id).toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 18) + '2026';
+    return `@article{${key},\n  title   = {${en.title}: ${en.subtitle}},\n  author  = {School of Artificial Intelligence, NJUPT},\n  year    = {2026},\n  note    = {${en.status}}\n}`;
+  }
+
+  function copyTextSafe(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(ta);
+      });
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (_) {}
+    document.body.removeChild(ta);
+    return Promise.resolve();
+  }
 
   function renderPaper(id) {
-    const p = getPaperData()[id];
+    const data = getPaperData();
+    const p = data[id];
     if (!p) return '';
-    const metrics = p.metrics.map(([v, l]) => `<div class="m-metric"><b>${v}</b><span>${l}</span></div>`).join('');
+    const metrics = p.metrics.map(([v, l]) => `<div class="m-metric"><b>${v}</b><span>${l}</span>${metricBarHtml(v)}</div>`).join('');
     const points = p.approach.map(x => `<li>${x}</li>`).join('');
     const tags = p.tags.map(x => `<li>${x}</li>`).join('');
     const dims = PAPER_IMG_DIMS[id] || [1500, 700];
+    const idx = PAPER_ORDER.indexOf(id);
+    const prevId = PAPER_ORDER[(idx - 1 + PAPER_ORDER.length) % PAPER_ORDER.length];
+    const nextId = PAPER_ORDER[(idx + 1) % PAPER_ORDER.length];
+    const prevP = data[prevId];
+    const nextP = data[nextId];
     return `
       <div class="m-meta m-anim"><span>${p.num} / ${String(totalPapers).padStart(2, '0')}</span><span class="m-kicker">${p.kicker}</span></div>
       <h3 class="m-title m-anim" id="modalTitle">${p.title}</h3>
       <p class="m-sub m-anim">${p.subtitle}</p>
-      <span class="m-status m-anim">${p.status}</span>
-      <figure class="m-figure m-anim">
+      <div class="m-status-row m-anim">
+        <span class="m-status">${p.status}</span>
+        <button type="button" class="m-cite-btn" data-copy-bib="${id}">${lang === 'en' ? 'COPY BIBTEX' : '复制引用 / BIBTEX'}</button>
+      </div>
+      <figure class="m-figure m-anim" data-lb-open tabindex="0" role="button" aria-label="${lang === 'en' ? 'Zoom figure' : '点击放大插图'}">
         <img src="${p.img}" alt="${p.alt}" width="${dims[0]}" height="${dims[1]}">
         <figcaption>${p.caption}</figcaption>
       </figure>
@@ -584,31 +661,78 @@
           <div class="m-metrics m-anim">${metrics}</div>
           <p class="m-output m-anim"><b>OUTPUT</b>${p.output}</p>
         </div>
+      </div>
+      <div class="m-pager m-anim">
+        <button type="button" class="m-page-btn prev" data-nav-paper="${prevId}">
+          <span class="m-page-dir">← ${lang === 'en' ? 'PREVIOUS' : '上一篇'} · ${prevP ? prevP.num : ''}</span>
+          <span class="m-page-name">${prevP ? prevP.title : ''}</span>
+        </button>
+        <button type="button" class="m-page-btn next" data-nav-paper="${nextId}">
+          <span class="m-page-dir">${nextP ? nextP.num : ''} · ${lang === 'en' ? 'NEXT' : '下一篇'} →</span>
+          <span class="m-page-name">${nextP ? nextP.title : ''}</span>
+        </button>
       </div>`;
   }
 
-  function openPaper(id, trigger, evt) {
+  function wireModalInteractive(id) {
+    const citeBtn = qs('[data-copy-bib]', modalScroll);
+    if (citeBtn) {
+      citeBtn.addEventListener('click', () => {
+        const bib = buildBibTeX(id);
+        copyTextSafe(bib).then(() => {
+          SFX.click();
+          const orig = citeBtn.textContent;
+          citeBtn.classList.add('copied');
+          citeBtn.textContent = lang === 'en' ? 'COPIED ✓' : '已复制 BIBTEX ✓';
+          setTimeout(() => { citeBtn.classList.remove('copied'); citeBtn.textContent = orig; }, 1600);
+        });
+      });
+    }
+    const fig = qs('[data-lb-open]', modalScroll);
+    if (fig) {
+      const openLb = () => {
+        const img = qs('img', fig);
+        const cap = qs('figcaption', fig);
+        if (img && typeof openLightbox === 'function') openLightbox(img.src, img.alt, cap ? cap.textContent : '');
+      };
+      fig.addEventListener('click', openLb);
+      fig.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLb(); } });
+    }
+    qsa('[data-nav-paper]', modalScroll).forEach(btn => {
+      btn.addEventListener('click', () => {
+        SFX.click();
+        openPaper(btn.dataset.navPaper, null, null, { keepFocus: true });
+      });
+    });
+  }
+
+  function openPaper(id, trigger, evt, opts) {
     const htmlStr = renderPaper(id);
     if (!htmlStr) return;
     modalScroll.innerHTML = htmlStr;
     modalScroll.scrollTop = 0;
     currentPaperId = id;
     qsa('.m-anim', modalScroll).forEach((el, i) => el.style.setProperty('--i', i));
-    // origin for circular clip reveal
-    const rect = modalPanel.getBoundingClientRect();
-    let ox = rect.width / 2, oy = rect.height / 2;
-    const sx = evt && evt.clientX ? evt.clientX : trigger ? trigger.getBoundingClientRect().left + trigger.getBoundingClientRect().width / 2 : window.innerWidth / 2;
-    const sy = evt && evt.clientY ? evt.clientY : trigger ? trigger.getBoundingClientRect().top + trigger.getBoundingClientRect().height / 2 : window.innerHeight / 2;
-    ox = sx - rect.left; oy = sy - rect.top;
-    modalPanel.style.setProperty('--ox', ox + 'px');
-    modalPanel.style.setProperty('--oy', oy + 'px');
-    lastFocus = document.activeElement;
-    modal.classList.add('open');
-    modal.setAttribute('aria-hidden', 'false');
-    body.classList.add('modal-open');
-    modalOpen = true;
-    clearAutoplay();
-    setTimeout(() => { const btn = qs('.modal-close'); if (btn) btn.focus({ preventScroll: true }); }, 60);
+    wireModalInteractive(id);
+    if (!modalOpen) {
+      const rect = modalPanel.getBoundingClientRect();
+      let ox = rect.width / 2, oy = rect.height / 2;
+      const sx = evt && evt.clientX ? evt.clientX : trigger ? trigger.getBoundingClientRect().left + trigger.getBoundingClientRect().width / 2 : window.innerWidth / 2;
+      const sy = evt && evt.clientY ? evt.clientY : trigger ? trigger.getBoundingClientRect().top + trigger.getBoundingClientRect().height / 2 : window.innerHeight / 2;
+      ox = sx - rect.left; oy = sy - rect.top;
+      modalPanel.style.setProperty('--ox', ox + 'px');
+      modalPanel.style.setProperty('--oy', oy + 'px');
+      lastFocus = document.activeElement;
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+      body.classList.add('modal-open');
+      modalOpen = true;
+      clearAutoplay();
+      SFX.open();
+      setTimeout(() => { const btn = qs('.modal-close'); if (btn) btn.focus({ preventScroll: true }); }, 60);
+    } else if (!(opts && opts.keepFocus)) {
+      const btn = qs('.modal-close'); if (btn) btn.focus({ preventScroll: true });
+    }
   }
 
   function closePaper() {
@@ -618,6 +742,7 @@
     body.classList.remove('modal-open');
     modalOpen = false;
     currentPaperId = null;
+    SFX.close();
     if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus({ preventScroll: true });
     resetAutoplay();
   }
@@ -629,7 +754,6 @@
       if (e.pointerType === 'mouse' && e.button === 0) { downX = e.clientX; downY = e.clientY; }
     });
     paper.addEventListener('click', e => {
-      // dragging to select text inside a card (or any drag gesture) must not open the dialog
       if (downX !== null && (Math.abs(e.clientX - downX) > 8 || Math.abs(e.clientY - downY) > 8)) return;
       const sel = window.getSelection && window.getSelection();
       if (sel && !sel.isCollapsed && sel.toString().trim()) return;
@@ -641,8 +765,22 @@
   });
   qsa('[data-close]', modal).forEach(el => el.addEventListener('click', closePaper));
   document.addEventListener('keydown', e => {
-    if (!modalOpen) return;
+    if (!modalOpen || lightboxOpen || cmdOpen) return;
     if (e.key === 'Escape') { closePaper(); return; }
+    if (e.key === 'ArrowLeft' && currentPaperId) {
+      e.preventDefault();
+      const idx = PAPER_ORDER.indexOf(currentPaperId);
+      SFX.click();
+      openPaper(PAPER_ORDER[(idx - 1 + PAPER_ORDER.length) % PAPER_ORDER.length], null, null, { keepFocus: true });
+      return;
+    }
+    if (e.key === 'ArrowRight' && currentPaperId) {
+      e.preventDefault();
+      const idx = PAPER_ORDER.indexOf(currentPaperId);
+      SFX.click();
+      openPaper(PAPER_ORDER[(idx + 1) % PAPER_ORDER.length], null, null, { keepFocus: true });
+      return;
+    }
     if (e.key === 'Tab') {
       const f = qsa('button, [href], input, [tabindex]:not([tabindex="-1"])', modalPanel).filter(el => el.offsetParent !== null);
       if (!f.length) return;
@@ -954,6 +1092,7 @@
     // Remember where the reader is vertically; the carousel keeps its own current card.
     const prevY = window.scrollY;
     if (langDecode) finishLangDecode();
+    if (!isInitial) SFX.decode();
     const animate = !isInitial && motionOn;
     let oldText = null;
     if (animate) {
@@ -1028,6 +1167,7 @@
       const sc = modalScroll.scrollTop;
       modalScroll.innerHTML = renderPaper(currentPaperId);
       qsa('.m-anim', modalScroll).forEach((el, i) => el.style.setProperty('--i', i));
+      wireModalInteractive(currentPaperId);
       modalScroll.scrollTop = sc;
     }
     document.documentElement.classList.add('i18n-ready');
@@ -1468,8 +1608,7 @@
       if (r.top <= probeY && r.bottom >= probeY) { world = worldDefs[i][0]; break; }
     }
     if (world !== activeWorld) { activeWorld = world; html.dataset.world = world; }
-
-    // hero canvas visibility not needed (IntersectionObserver handles)
+    updateLiveTelemetry(p, world);
   }
 
   function onScroll() {
@@ -2297,6 +2436,589 @@
     initAboutField();
   }
 
+  /* ------------------------------------------------------------
+     12. Web Audio Tactile Synthesizer (SFX OFF by default)
+     ------------------------------------------------------------ */
+  const SFX = (() => {
+    let on = false, ctx = null, lastTick = 0;
+    const btn = qs('#sfxToggle');
+    function ensureCtx() {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) ctx = new AC();
+      }
+      if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+      return ctx;
+    }
+    function tone(freq, dur, gainPeak, type = 'sine', endFreq = null) {
+      if (!on) return;
+      const ac = ensureCtx();
+      if (!ac) return;
+      const now = ac.currentTime;
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(gainPeak, now + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(g); g.connect(ac.destination);
+      osc.start(now); osc.stop(now + dur + 0.01);
+    }
+    function syncBtn() {
+      if (!btn) return;
+      btn.setAttribute('aria-pressed', String(on));
+      btn.textContent = on ? 'SFX ON' : 'SFX OFF';
+    }
+    function toggle(force) {
+      on = typeof force === 'boolean' ? force : !on;
+      try { localStorage.setItem('archive_sfx', on ? '1' : '0'); } catch (_) {}
+      syncBtn();
+      if (on) tone(660, 0.07, 0.025, 'triangle', 920);
+    }
+    function init() {
+      try { on = localStorage.getItem('archive_sfx') === '1'; } catch (_) { on = false; }
+      syncBtn();
+      if (btn) btn.addEventListener('click', () => toggle());
+      document.addEventListener('pointerenter', e => {
+        if (!on || e.pointerType === 'touch') return;
+        const target = e.target && e.target.closest ? e.target.closest('button, a, .paper, .idea, .dossier-row') : null;
+        if (!target) return;
+        const now = performance.now();
+        if (now - lastTick < 85) return;
+        lastTick = now;
+        tone(1180, 0.026, 0.008, 'sine', 960);
+      }, true);
+    }
+    return {
+      init,
+      toggle,
+      isOn: () => on,
+      tick: () => tone(1120, 0.025, 0.009, 'sine', 900),
+      click: () => tone(520, 0.055, 0.02, 'triangle', 740),
+      open: () => { tone(300, 0.14, 0.022, 'sine', 540); setTimeout(() => tone(620, 0.11, 0.014, 'triangle', 840), 40); },
+      close: () => tone(420, 0.1, 0.018, 'sine', 210),
+      decode: () => { tone(780, 0.035, 0.012, 'square', 980); setTimeout(() => tone(940, 0.035, 0.01, 'square', 1240), 55); }
+    };
+  })();
+
+  /* ------------------------------------------------------------
+     13. Live Telemetry (Hero HUD + Right Sector Rail Depth)
+     ------------------------------------------------------------ */
+  let hudSectorEl = null, hudDepthEl = null, hudBarEl = null, indexDepthEl = null;
+  const WORLD_LABELS = {
+    paper: '00 HERO',
+    chrome: '01 CHROME',
+    stars: '02 STARS',
+    holo: '03 HOLO',
+    cyber: '04 CYBER',
+    vapor: '05 VAPOR'
+  };
+  function updateLiveTelemetry(p, world) {
+    const pct = String(Math.round(clamp(p, 0, 1) * 100)).padStart(2, '0') + '%';
+    if (hudSectorEl) hudSectorEl.textContent = WORLD_LABELS[world] || '00 HERO';
+    if (hudDepthEl) hudDepthEl.textContent = pct;
+    if (hudBarEl) hudBarEl.style.setProperty('--hud-depth', pct);
+    if (indexDepthEl) indexDepthEl.textContent = pct;
+  }
+
+  /* ------------------------------------------------------------
+     14. Fullscreen Image Lightbox
+     ------------------------------------------------------------ */
+  let openLightbox = () => {};
+  function initLightbox() {
+    const lb = qs('#imgLightbox');
+    const lbImg = qs('#imgLightboxImg');
+    const lbCap = qs('#imgLightboxCap');
+    if (!lb || !lbImg) return;
+    function closeLb() {
+      if (!lightboxOpen) return;
+      lb.classList.remove('open');
+      lb.setAttribute('aria-hidden', 'true');
+      lbImg.classList.remove('zoomed');
+      lightboxOpen = false;
+      SFX.close();
+    }
+    openLightbox = (src, alt, cap) => {
+      lbImg.src = src;
+      lbImg.alt = alt || '';
+      lbImg.classList.remove('zoomed');
+      if (lbCap) lbCap.textContent = cap || '';
+      lb.classList.add('open');
+      lb.setAttribute('aria-hidden', 'false');
+      lightboxOpen = true;
+      SFX.open();
+    };
+    lbImg.addEventListener('click', () => {
+      lbImg.classList.toggle('zoomed');
+      SFX.click();
+    });
+    qsa('[data-lb-close]', lb).forEach(el => el.addEventListener('click', closeLb));
+    document.addEventListener('keydown', e => {
+      if (lightboxOpen && e.key === 'Escape') { e.stopPropagation(); closeLb(); }
+    }, true);
+  }
+
+  /* ------------------------------------------------------------
+     15. Research Knowledge Graph (Gallery / Graph Toggle)
+     ------------------------------------------------------------ */
+  let setResearchView = () => {};
+  function initResearchGraph() {
+    const sw = qs('#researchViewSwitch');
+    const wrap = qs('#researchGraphWrap');
+    const stage = qs('#researchGraphStage');
+    const canvas = qs('#researchGraphCanvas');
+    const hoverCard = qs('#graphHoverCard');
+    const ctrl = qs('#researchCtrl');
+    const progressEl = qs('.research-progress');
+    if (!sw || !wrap || !canvas || !stage) return;
+    const ctx = canvas.getContext && canvas.getContext('2d');
+    if (!ctx) return;
+
+    let mode = 'gallery', W = 0, H = 0, dpr = 1, raf = 0, visible = false;
+    let hovered = null, dragging = null, dragMoved = false;
+
+    const clusters = {
+      spatial: { col: '#8fb8ff', glow: 'rgba(143,184,255,0.45)' },
+      geometry: { col: '#d4a6ff', glow: 'rgba(212,166,255,0.45)' },
+      eval: { col: '#8ff0ff', glow: 'rgba(143,240,255,0.45)' }
+    };
+    const nodeSpecs = [
+      { id: 'p1', num: '01', cluster: 'eval', rx: 0.2, ry: 0.3 },
+      { id: 'p2', num: '02', cluster: 'spatial', rx: 0.36, ry: 0.56 },
+      { id: 'p3', num: '03', cluster: 'spatial', rx: 0.24, ry: 0.76 },
+      { id: 'p4', num: '04', cluster: 'geometry', rx: 0.66, ry: 0.3 },
+      { id: 'p5', num: '05', cluster: 'geometry', rx: 0.76, ry: 0.62 },
+      { id: 'p6', num: '06', cluster: 'eval', rx: 0.54, ry: 0.76 }
+    ];
+    const edges = [
+      ['p2', 'p3', 'RGB-D / Tabletop 3D', 'RGB-D / 桌面三维几何'],
+      ['p1', 'p2', 'Spatial Geometry', '三维空间建模'],
+      ['p4', 'p5', 'Inference-Time Masking', '推理期零权重门控'],
+      ['p5', 'p6', 'LLM Protocol Shift', 'LLM 协议与阈值偏移'],
+      ['p4', 'p6', 'Representation Audit', '表征可审计性'],
+      ['p3', 'p6', 'Forensic Audit', '实验一致性审计']
+    ];
+    let nodes = [];
+
+    function build() {
+      const r = stage.getBoundingClientRect();
+      W = Math.max(320, Math.round(r.width));
+      H = Math.max(360, Math.round(r.height));
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!nodes.length) {
+        nodes = nodeSpecs.map(s => ({
+          ...s, x: s.rx * W, y: s.ry * H, tx: s.rx * W, ty: s.ry * H, vx: 0, vy: 0, r: W < 640 ? 22 : 28
+        }));
+      } else {
+        nodes.forEach(n => {
+          n.tx = n.rx * W; n.ty = n.ry * H;
+          n.x = clamp(n.x, 44, W - 44); n.y = clamp(n.y, 44, H - 56);
+          n.r = W < 640 ? 22 : 28;
+        });
+      }
+    }
+
+    function showHoverCard(node) {
+      if (!hoverCard) return;
+      if (!node) { hoverCard.classList.remove('show'); hoverCard.setAttribute('aria-hidden', 'true'); return; }
+      const p = getPaperData()[node.id];
+      if (!p) return;
+      hoverCard.innerHTML = `<span class="ghc-k mono">${p.num} · ${p.kicker}</span><h4>${p.title}</h4><p>${p.subtitle}</p>`;
+      hoverCard.classList.add('show');
+      hoverCard.setAttribute('aria-hidden', 'false');
+    }
+
+    function stepPhysics(t) {
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        if (dragging === n) continue;
+        const ax = n.tx + Math.sin(t * 0.0007 + i * 1.3) * 10;
+        const ay = n.ty + Math.cos(t * 0.0006 + i * 1.7) * 8;
+        n.vx += (ax - n.x) * 0.004;
+        n.vy += (ay - n.y) * 0.004;
+        for (let j = i + 1; j < nodes.length; j++) {
+          const m = nodes[j];
+          const dx = n.x - m.x, dy = n.y - m.y;
+          const d = Math.sqrt(dx * dx + dy * dy) || 1;
+          const minD = W < 640 ? 96 : 135;
+          if (d < minD) {
+            const f = (minD - d) * 0.003;
+            n.vx += (dx / d) * f; n.vy += (dy / d) * f;
+            m.vx -= (dx / d) * f; m.vy -= (dy / d) * f;
+          }
+        }
+        n.vx *= 0.88; n.vy *= 0.88;
+        n.x = clamp(n.x + n.vx, 48, W - 48);
+        n.y = clamp(n.y + n.vy, 48, H - 64);
+      }
+    }
+
+    function draw(t) {
+      ctx.clearRect(0, 0, W, H);
+      const data = getPaperData();
+      const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+
+      edges.forEach(([aId, bId, enLabel, zhLabel]) => {
+        const a = byId[aId], b = byId[bId];
+        if (!a || !b) return;
+        const hot = hovered && (hovered.id === aId || hovered.id === bId);
+        ctx.strokeStyle = hot ? 'rgba(180,218,255,0.68)' : 'rgba(140,170,230,0.22)';
+        ctx.lineWidth = hot ? 1.6 : 1;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+
+        const u = ((t * 0.00022 + (a.x + b.y) * 0.001) % 1);
+        const px = a.x + (b.x - a.x) * u;
+        const py = a.y + (b.y - a.y) * u;
+        ctx.fillStyle = hot ? '#ffffff' : 'rgba(165,205,255,0.55)';
+        ctx.beginPath();
+        ctx.arc(px, py, hot ? 2.4 : 1.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (hot || W >= 760) {
+          const mx = (a.x + b.x) * 0.5, my = (a.y + b.y) * 0.5;
+          ctx.font = '500 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillStyle = hot ? 'rgba(235,245,255,0.92)' : 'rgba(165,186,225,0.5)';
+          ctx.textAlign = 'center';
+          ctx.fillText(lang === 'en' ? enLabel : zhLabel, mx, my - 6);
+        }
+      });
+
+      nodes.forEach(n => {
+        const p = data[n.id];
+        const cl = clusters[n.cluster];
+        const isHot = hovered === n || dragging === n;
+        const r = n.r + (isHot ? 4 : 0);
+
+        ctx.fillStyle = cl.glow;
+        ctx.globalAlpha = isHot ? 0.5 : 0.22;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, r * 1.65, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        ctx.fillStyle = isHot ? 'rgba(18,26,48,0.96)' : 'rgba(10,14,26,0.9)';
+        ctx.strokeStyle = cl.col;
+        ctx.lineWidth = isHot ? 2.2 : 1.3;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = cl.col;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(n.num, n.x, n.y);
+
+        const shortTitle = p ? (p.title.length > 22 ? p.title.slice(0, 20) + '…' : p.title) : n.id;
+        ctx.font = '500 12px Georgia, serif';
+        ctx.fillStyle = isHot ? '#ffffff' : 'rgba(225,235,255,0.88)';
+        ctx.textBaseline = 'top';
+        ctx.fillText(shortTitle, n.x, n.y + r + 8);
+      });
+    }
+
+    function loop(t) {
+      raf = 0;
+      if (mode !== 'graph' || !visible || document.hidden) return;
+      if (motionOn && !html.classList.contains('reduced')) stepPhysics(t || 0);
+      draw(t || 0);
+      raf = requestAnimationFrame(loop);
+    }
+    function start() {
+      if (mode !== 'graph' || !visible) return;
+      if (!raf) raf = requestAnimationFrame(loop);
+    }
+
+    function hitTest(x, y) {
+      for (let i = nodes.length - 1; i >= 0; i--) {
+        const n = nodes[i];
+        const dx = x - n.x, dy = y - n.y;
+        if (dx * dx + dy * dy <= (n.r + 10) * (n.r + 10)) return n;
+      }
+      return null;
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      const r = canvas.getBoundingClientRect();
+      const hit = hitTest(e.clientX - r.left, e.clientY - r.top);
+      if (hit) {
+        dragging = hit; dragMoved = false;
+        canvas.classList.add('dragging');
+        canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+      }
+    });
+    canvas.addEventListener('pointermove', e => {
+      const r = canvas.getBoundingClientRect();
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      if (dragging) {
+        dragging.x = clamp(x, 44, W - 44);
+        dragging.y = clamp(y, 44, H - 56);
+        dragging.vx = 0; dragging.vy = 0;
+        dragMoved = true;
+        return;
+      }
+      const hit = hitTest(x, y);
+      if (hit !== hovered) {
+        hovered = hit;
+        canvas.classList.toggle('hovering', !!hit);
+        showHoverCard(hit);
+        if (hit) SFX.tick();
+      }
+    });
+    const releaseDrag = () => {
+      if (!dragging) return;
+      const target = dragging;
+      dragging = null;
+      canvas.classList.remove('dragging');
+      if (!dragMoved) {
+        SFX.click();
+        openPaper(target.id, null, null);
+      }
+    };
+    canvas.addEventListener('pointerup', releaseDrag);
+    canvas.addEventListener('pointercancel', releaseDrag);
+    canvas.addEventListener('pointerleave', () => {
+      if (!dragging) { hovered = null; canvas.classList.remove('hovering'); showHoverCard(null); }
+    });
+
+    setResearchView = next => {
+      mode = next === 'graph' ? 'graph' : 'gallery';
+      qsa('.view-btn', sw).forEach(b => {
+        const on = b.dataset.view === mode;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+      if (track) track.hidden = mode === 'graph';
+      if (ctrl) ctrl.style.visibility = mode === 'graph' ? 'hidden' : '';
+      if (progressEl) progressEl.hidden = mode === 'graph';
+      wrap.hidden = mode !== 'graph';
+      if (mode === 'graph') {
+        clearAutoplay();
+        build();
+        draw(0);
+        start();
+      } else {
+        resetAutoplay();
+      }
+    };
+
+    qsa('.view-btn', sw).forEach(b => {
+      b.addEventListener('click', () => {
+        if (b.dataset.view === mode) return;
+        SFX.click();
+        setResearchView(b.dataset.view);
+      });
+    });
+
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(entries => {
+        entries.forEach(en => { visible = en.isIntersecting; if (visible) start(); });
+      }, { threshold: 0.04 }).observe(wrap);
+    } else { visible = true; }
+    window.addEventListener('resize', () => { if (mode === 'graph') { build(); draw(0); } });
+  }
+
+  /* ------------------------------------------------------------
+     16. Global Archive Command Palette (⌘K / Ctrl+K)
+     ------------------------------------------------------------ */
+  function initCommandPalette() {
+    const overlay = qs('#cmdOverlay');
+    const input = qs('#cmdInput');
+    const list = qs('#cmdList');
+    const trigger = qs('#cmdTrigger');
+    if (!overlay || !input || !list) return;
+
+    let items = [], activeIdx = 0;
+
+    function buildItems() {
+      const zh = typeof PAPER_DATA_ZH !== 'undefined' ? PAPER_DATA_ZH : getPaperData();
+      const en = typeof PAPER_DATA_EN !== 'undefined' ? PAPER_DATA_EN : getPaperData();
+      const out = [];
+      PAPER_ORDER.forEach(id => {
+        const pz = zh[id], pe = en[id];
+        const p = lang === 'en' ? pe : pz;
+        if (!p) return;
+        const kw = [
+          pz && pz.title, pz && pz.subtitle, pz && pz.kicker, ...(pz && pz.tags || []),
+          pe && pe.title, pe && pe.subtitle, pe && pe.kicker, ...(pe && pe.tags || []),
+          ...(p.metrics || []).map(m => m[0] + ' ' + m[1])
+        ].join(' ').toLowerCase();
+        out.push({
+          group: lang === 'en' ? 'PAPERS' : '论文卷宗 / PAPERS',
+          title: `${p.num} · ${p.title}`,
+          sub: p.subtitle,
+          tag: 'OPEN',
+          kw,
+          run: () => openPaper(id, null, null)
+        });
+      });
+
+      const sections = [
+        ['#top', '00 · Top / Hero', '返回顶部与卷宗索引', 'top hero home 顶部 首页'],
+        ['#research', '01 · Research', '六篇论文与研究脉络图谱', 'research papers 论文 研究 液态铬'],
+        ['#systems', '02 · Systems', '工程系统与星图实验场', 'systems 工程 系统 星图'],
+        ['#ideas', '03 · Ideas', '全息卡片与研究直觉', 'ideas 想法 全息'],
+        ['#methods', '04 · Methods', '方法论与执行日志', 'methods 方法 赛博 原则'],
+        ['#about', '05 · About & Links', '个人简介、动态与联系方式', 'about contact github gitee 关于 联系']
+      ];
+      sections.forEach(([sel, title, sub, kw]) => {
+        out.push({
+          group: lang === 'en' ? 'SECTORS' : '板块导航 / SECTORS',
+          title,
+          sub,
+          tag: 'JUMP',
+          kw: (title + ' ' + sub + ' ' + kw).toLowerCase(),
+          run: () => {
+            const el = qs(sel);
+            if (el) el.scrollIntoView({ behavior: motionOn ? 'smooth' : 'auto' });
+          }
+        });
+      });
+
+      out.push(
+        {
+          group: lang === 'en' ? 'COMMANDS' : '快捷指令 / COMMANDS',
+          title: lang === 'en' ? 'Switch Language (中文)' : '切换界面语言 (English)',
+          sub: 'ZH ↔ EN live decode',
+          tag: 'LANG',
+          kw: 'language lang zh en 中英 语言 切换',
+          run: () => applyLanguage(lang === 'en' ? 'zh' : 'en')
+        },
+        {
+          group: lang === 'en' ? 'COMMANDS' : '快捷指令 / COMMANDS',
+          title: lang === 'en' ? 'Toggle Research Knowledge Graph' : '切换研究脉络知识图谱视图',
+          sub: 'Gallery ↔ Force-Directed Graph',
+          tag: 'GRAPH',
+          kw: 'graph gallery knowledge map 图谱 画廊 脉络',
+          run: () => {
+            const sec = qs('#research');
+            if (sec) sec.scrollIntoView({ behavior: motionOn ? 'smooth' : 'auto' });
+            const wrap = qs('#researchGraphWrap');
+            setResearchView(wrap && wrap.hidden ? 'graph' : 'gallery');
+          }
+        },
+        {
+          group: lang === 'en' ? 'COMMANDS' : '快捷指令 / COMMANDS',
+          title: SFX.isOn() ? 'Mute UI Sound Effects (SFX OFF)' : 'Enable Tactile UI Sound (SFX ON)',
+          sub: 'Web Audio synthesized clicks & sweeps',
+          tag: 'SFX',
+          kw: 'sound audio sfx mute 音效 声音 静音',
+          run: () => SFX.toggle()
+        },
+        {
+          group: lang === 'en' ? 'COMMANDS' : '快捷指令 / COMMANDS',
+          title: motionOn ? 'Reduce Motion (MOTION OFF)' : 'Enable Full Motion (MOTION ON)',
+          sub: 'Toggle ambient canvases & transitions',
+          tag: 'MOTION',
+          kw: 'motion animation reduced 动效 动画 省电',
+          run: () => { const mt = qs('#motionToggle'); if (mt) mt.click(); }
+        },
+        {
+          group: lang === 'en' ? 'COMMANDS' : '快捷指令 / COMMANDS',
+          title: 'Copy GitHub Profile URL',
+          sub: 'https://github.com/fojian666',
+          tag: 'COPY',
+          kw: 'copy github url link 复制 链接',
+          run: () => copyTextSafe('https://github.com/fojian666')
+        }
+      );
+      return out;
+    }
+
+    function render(query) {
+      const q = (query || '').trim().toLowerCase();
+      const all = buildItems();
+      items = q ? all.filter(it => it.kw.includes(q) || it.title.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q)) : all;
+      activeIdx = 0;
+      if (!items.length) {
+        list.innerHTML = `<div class="cmd-empty">${lang === 'en' ? 'No matching archive entries.' : '未找到匹配的卷宗或指令。'}</div>`;
+        return;
+      }
+      let htmlOut = '', lastGroup = '';
+      items.forEach((it, i) => {
+        if (it.group !== lastGroup) {
+          htmlOut += `<div class="cmd-group">${it.group}</div>`;
+          lastGroup = it.group;
+        }
+        htmlOut += `<button type="button" class="cmd-item${i === 0 ? ' active' : ''}" data-cmd-idx="${i}" role="option" aria-selected="${i === 0}">
+          <span class="cmd-item-main"><span class="cmd-item-title">${it.title}</span><span class="cmd-item-sub">${it.sub}</span></span>
+          <span class="cmd-item-tag">${it.tag}</span>
+        </button>`;
+      });
+      list.innerHTML = htmlOut;
+      qsa('.cmd-item', list).forEach(el => {
+        el.addEventListener('click', () => runItem(Number(el.dataset.cmdIdx)));
+        el.addEventListener('pointerenter', () => setActive(Number(el.dataset.cmdIdx)));
+      });
+    }
+
+    function setActive(i) {
+      if (!items.length) return;
+      activeIdx = (i + items.length) % items.length;
+      qsa('.cmd-item', list).forEach((el, idx) => {
+        const on = idx === activeIdx;
+        el.classList.toggle('active', on);
+        el.setAttribute('aria-selected', String(on));
+        if (on) el.scrollIntoView({ block: 'nearest' });
+      });
+    }
+
+    function runItem(i) {
+      const it = items[i];
+      if (!it) return;
+      closeCmd();
+      SFX.click();
+      it.run();
+    }
+
+    function openCmd() {
+      if (cmdOpen) return;
+      cmdOpen = true;
+      overlay.classList.add('open');
+      overlay.setAttribute('aria-hidden', 'false');
+      input.value = '';
+      render('');
+      SFX.open();
+      setTimeout(() => input.focus(), 20);
+    }
+
+    function closeCmd() {
+      if (!cmdOpen) return;
+      cmdOpen = false;
+      overlay.classList.remove('open');
+      overlay.setAttribute('aria-hidden', 'true');
+      SFX.close();
+    }
+
+    if (trigger) trigger.addEventListener('click', openCmd);
+    qsa('[data-cmd-close]', overlay).forEach(el => el.addEventListener('click', closeCmd));
+    input.addEventListener('input', () => render(input.value));
+    input.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); setActive(activeIdx + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(activeIdx - 1); }
+      else if (e.key === 'Enter') { e.preventDefault(); runItem(activeIdx); }
+      else if (e.key === 'Escape') { e.preventDefault(); closeCmd(); }
+    });
+    document.addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (cmdOpen) closeCmd(); else openCmd();
+      } else if (cmdOpen && e.key === 'Escape') {
+        e.preventDefault();
+        closeCmd();
+      }
+    });
+  }
+
   function initCyberUI() {
     const hero = qs('#hero');
     if (hero && !qs('.hero-hud')) {
@@ -2305,12 +3027,25 @@
       hud.setAttribute('aria-hidden', 'true');
       hud.innerHTML =
         '<div class="hud-head"><i></i><span>SYS // ONLINE</span></div>' +
-        '<div class="hud-row"><span>LAT</span><b>32.06 N</b></div>' +
-        '<div class="hud-row"><span>LON</span><b>118.56 E</b></div>' +
+        '<div class="hud-row"><span>SECTOR</span><b id="hudSector">00 HERO</b></div>' +
+        '<div class="hud-row"><span>DEPTH</span><b id="hudDepth">00%</b></div>' +
         '<div class="hud-row"><span>NODE</span><b>NJUPT-AI</b></div>' +
         '<div class="hud-row"><span>ARCHIVE</span><b>06 / 06</b></div>' +
+        '<div class="hud-depth-bar"><i id="hudBar"></i></div>' +
         '<div class="hud-signal"><i></i><i></i><i></i><i></i><i></i><i></i></div>';
       hero.appendChild(hud);
+      hudSectorEl = qs('#hudSector', hud);
+      hudDepthEl = qs('#hudDepth', hud);
+      hudBarEl = qs('#hudBar', hud);
+    }
+    const idxEl = qs('#index');
+    if (idxEl && !qs('.index-depth', idxEl)) {
+      const d = document.createElement('div');
+      d.className = 'index-depth mono';
+      d.id = 'indexDepth';
+      d.textContent = '00%';
+      idxEl.appendChild(d);
+      indexDepthEl = d;
     }
     // light -> dark handoff strip between Ideas (03) and Methods (04)
     const methods = qs('#methods');
@@ -2361,9 +3096,13 @@
   }
 
   function boot() {
+    SFX.init();
     applyLanguage(lang, { initial: true });
     initCyberUI();
     initSectionThemes();
+    initLightbox();
+    initResearchGraph();
+    initCommandPalette();
     initCursor();
     initMagnetic();
     initTilt();
