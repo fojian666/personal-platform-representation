@@ -1593,6 +1593,7 @@
     const navProbeY = 34;
     let navWipe = null;
     let probeWipe = null;
+    const WIPE_GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/+#◈✦';
     for (let i = 0; i < worldWipes.length; i++) {
       const w = worldWipes[i];
       const r = w.el.getBoundingClientRect();
@@ -1601,6 +1602,51 @@
       if (Math.abs(wp - w.lastP) > 0.0005) {
         w.lastP = wp;
         w.el.style.setProperty('--p', wp.toFixed(4));
+        const heat = clamp(1 - Math.abs(wp - 0.5) * 3.1, 0, 1);
+        w.el.style.setProperty('--heat', heat.toFixed(4));
+        if (r.bottom > -120 && r.top < vh + 120) {
+          const stepTick = Math.floor(wp * 140);
+          const toWave = clamp((wp - 0.16) / 0.56, 0, 1);
+          const toN = Math.max(1, w.toChars.length - 1);
+          for (let j = 0; j < w.toChars.length; j++) {
+            const c = w.toChars[j];
+            if (c.isSpace) continue;
+            const pos = j / toN;
+            if (toWave >= pos + 0.13) {
+              if (c.el.textContent !== c.ch) c.el.textContent = c.ch;
+              c.el.classList.remove('is-hot', 'is-pre');
+            } else if (toWave >= pos - 0.14) {
+              const g = WIPE_GLYPHS[(stepTick + j * 7 + i * 3) % WIPE_GLYPHS.length];
+              if (c.el.textContent !== g) c.el.textContent = g;
+              c.el.classList.add('is-hot');
+              c.el.classList.remove('is-pre');
+            } else {
+              if (c.el.textContent !== c.ch) c.el.textContent = c.ch;
+              c.el.classList.remove('is-hot');
+              c.el.classList.add('is-pre');
+            }
+          }
+          const fromWave = clamp((wp - 0.28) / 0.46, 0, 1);
+          const fromN = Math.max(1, w.fromChars.length - 1);
+          for (let j = 0; j < w.fromChars.length; j++) {
+            const c = w.fromChars[j];
+            if (c.isSpace) continue;
+            const pos = j / fromN;
+            if (fromWave > pos + 0.16) {
+              if (c.el.textContent !== c.ch) c.el.textContent = c.ch;
+              c.el.classList.remove('is-hot');
+              c.el.classList.add('is-gone');
+            } else if (fromWave >= pos - 0.08 && wp > 0.29) {
+              const g = WIPE_GLYPHS[(stepTick + j * 5 + i * 11) % WIPE_GLYPHS.length];
+              if (c.el.textContent !== g) c.el.textContent = g;
+              c.el.classList.add('is-hot');
+              c.el.classList.remove('is-gone');
+            } else {
+              if (c.el.textContent !== c.ch) c.el.textContent = c.ch;
+              c.el.classList.remove('is-hot', 'is-gone');
+            }
+          }
+        }
       }
       const pct = Math.round(wp * 100);
       if (w.pctEl && pct !== w.lastPct) {
@@ -1754,7 +1800,10 @@
         w.lastP = 0.5;
         w.lastPct = 50;
         w.el.style.setProperty('--p', '0.5');
+        w.el.style.setProperty('--heat', '0');
         if (w.pctEl) w.pctEl.textContent = '50%';
+        w.fromChars.forEach(c => { if (!c.isSpace) { c.el.textContent = c.ch; c.el.classList.remove('is-hot', 'is-gone'); } });
+        w.toChars.forEach(c => { if (!c.isSpace) { c.el.textContent = c.ch; c.el.classList.remove('is-hot', 'is-pre'); } });
       });
       Field.drawOnce && Field.drawOnce();
     } else {
@@ -3459,6 +3508,11 @@
         to: 'vapor', toDark: true, toNum: '05', toTitle: 'VAPORWAVE', toSub: 'SUNSET HORIZON'
       }
     ];
+    const splitWipeChars = str => Array.from(str).map((ch, idx) =>
+      ch === ' '
+        ? '<span class="wc is-space">&nbsp;</span>'
+        : '<span class="wc" style="--ci:' + idx + '">' + ch + '</span>'
+    ).join('');
     worldWipes = [];
     wipeSpecs.forEach(sp => {
       const target = qs(sp.sel);
@@ -3467,13 +3521,14 @@
       el.className = 'world-wipe ' + sp.cls;
       el.setAttribute('aria-hidden', 'true');
       el.style.setProperty('--p', '0');
+      el.style.setProperty('--heat', '0');
       el.innerHTML =
         '<div class="wipe-stage">' +
           '<div class="wipe-layer is-from w-' + sp.from + '">' +
             '<div class="wipe-decor"></div>' +
             '<div class="container wipe-copy">' +
               '<span class="wipe-kicker mono">' + sp.fromNum + ' // DEPARTING</span>' +
-              '<div class="wipe-title">' + sp.fromTitle + '</div>' +
+              '<div class="wipe-title" data-text="' + sp.fromTitle + '">' + splitWipeChars(sp.fromTitle) + '</div>' +
               '<span class="wipe-sub mono">' + sp.fromSub + '</span>' +
             '</div>' +
           '</div>' +
@@ -3481,7 +3536,7 @@
             '<div class="wipe-decor"></div>' +
             '<div class="container wipe-copy">' +
               '<span class="wipe-kicker mono">' + sp.toNum + ' // ENTERING</span>' +
-              '<div class="wipe-title">' + sp.toTitle + '</div>' +
+              '<div class="wipe-title" data-text="' + sp.toTitle + '">' + splitWipeChars(sp.toTitle) + '</div>' +
               '<span class="wipe-sub mono">' + sp.toSub + '</span>' +
             '</div>' +
           '</div>' +
@@ -3491,9 +3546,16 @@
           '</div>' +
         '</div>';
       target.parentNode.insertBefore(el, target);
+      const mapChars = (sel, text) => {
+        const spans = qsa(sel + ' .wipe-title .wc', el);
+        const raw = Array.from(text);
+        return spans.map((span, idx) => ({ el: span, ch: raw[idx] || '', isSpace: raw[idx] === ' ' }));
+      };
       worldWipes.push({
         el,
         pctEl: qs('.wipe-pct', el),
+        fromChars: mapChars('.is-from', sp.fromTitle),
+        toChars: mapChars('.is-to', sp.toTitle),
         from: sp.from,
         to: sp.to,
         fromDark: sp.fromDark,

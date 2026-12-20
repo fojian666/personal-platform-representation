@@ -2241,25 +2241,92 @@ html[data-world="vapor"]{
   text-align:center;
   gap:14px;
   padding-inline:24px;
+  perspective:900px;
+  will-change:transform;
+}
+.wipe-layer.is-from .wipe-copy{
+  transform:translate3d(0,calc(var(--p, 0) * -42px),0) scale(calc(1 - var(--p, 0) * 0.055));
+}
+.wipe-layer.is-to .wipe-copy{
+  transform:translate3d(0,calc((1 - var(--p, 0)) * 42px),0) scale(calc(0.945 + var(--p, 0) * 0.055));
 }
 .wipe-kicker{
   font-size:11.5px;
-  letter-spacing:.26em;
+  letter-spacing:calc(.24em + var(--heat, 0) * .12em);
   text-transform:uppercase;
-  opacity:.72;
+  opacity:calc(.66 + var(--heat, 0) * .28);
+  transition:opacity .16s ease;
 }
 .wipe-title{
+  position:relative;
+  display:inline-flex;
+  align-items:baseline;
+  justify-content:center;
+  white-space:nowrap;
   font-family:var(--font-serif);
   font-size:clamp(42px,7.2vw,108px);
   line-height:.96;
-  letter-spacing:-.025em;
+  letter-spacing:calc(-.025em + var(--heat, 0) * .018em);
   font-weight:400;
+  transform-style:preserve-3d;
+}
+.wipe-title::before,
+.wipe-title::after{
+  content:attr(data-text);
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:baseline;
+  justify-content:center;
+  pointer-events:none;
+  background:none;
+  -webkit-background-clip:border-box;
+  background-clip:border-box;
+  will-change:transform,opacity;
+}
+.wipe-title::before{
+  color:var(--blade-a);
+  opacity:calc(var(--heat, 0) * .56);
+  transform:translate3d(calc(var(--heat, 0) * -9px),calc(var(--heat, 0) * -2px),0) skewX(calc(var(--heat, 0) * -6deg));
+  filter:blur(calc(var(--heat, 0) * 1.4px));
+}
+.wipe-title::after{
+  color:var(--blade-b);
+  opacity:calc(var(--heat, 0) * .56);
+  transform:translate3d(calc(var(--heat, 0) * 9px),calc(var(--heat, 0) * 2px),0) skewX(calc(var(--heat, 0) * 6deg));
+  filter:blur(calc(var(--heat, 0) * 1.4px));
+}
+.wipe-title .wc{
+  position:relative;
+  z-index:1;
+  display:inline-block;
+  transition:transform .2s cubic-bezier(.22,1,.36,1),opacity .18s ease,filter .18s ease;
+  will-change:transform,opacity;
+}
+.wipe-title .wc.is-space{width:.28em}
+.wipe-title .wc.is-pre{
+  opacity:.32;
+  transform:translate3d(0,16px,0) rotateX(36deg) scale(.92);
+  filter:blur(2px);
+}
+.wipe-title .wc.is-hot{
+  background:none !important;
+  -webkit-background-clip:border-box !important;
+  background-clip:border-box !important;
+  color:var(--blade-b) !important;
+  text-shadow:0 0 24px var(--blade-b),0 0 7px rgba(255,255,255,.88);
+  transform:translate3d(0,-7px,0) scale(1.1) skewX(-8deg);
+}
+.wipe-title .wc.is-gone{
+  opacity:.24;
+  transform:translate3d(0,-14px,0) scale(.93);
+  filter:blur(2.6px);
 }
 .wipe-sub{
   font-size:12px;
-  letter-spacing:.22em;
+  letter-spacing:calc(.20em + var(--heat, 0) * .10em);
   text-transform:uppercase;
-  opacity:.64;
+  opacity:calc(.60 + var(--heat, 0) * .28);
 }
 
 /* 6 World Surfaces */
@@ -2285,7 +2352,7 @@ html[data-world="vapor"]{
     linear-gradient(90deg,rgba(180,205,245,.07) 1px,transparent 1px);
   background-size:48px 48px;
 }
-.wipe-layer.w-chrome .wipe-title{
+.wipe-layer.w-chrome .wipe-title .wc{
   background:linear-gradient(180deg,#ffffff 0%,#c7d4ea 52%,#6c7c96 100%);
   -webkit-background-clip:text;
   background-clip:text;
@@ -2317,7 +2384,7 @@ html[data-world="vapor"]{
   filter:blur(40px);
   opacity:.75;
 }
-.wipe-layer.w-holo .wipe-title{
+.wipe-layer.w-holo .wipe-title .wc{
   background:linear-gradient(105deg,#9cf6ff 0%,#e2c4ff 48%,#ff9fe0 100%);
   -webkit-background-clip:text;
   background-clip:text;
@@ -2352,7 +2419,7 @@ html[data-world="vapor"]{
     linear-gradient(90deg,rgba(255,130,215,.12) 1px,transparent 1px);
   background-size:100% 100%,44px 44px,44px 44px;
 }
-.wipe-layer.w-vapor .wipe-title{
+.wipe-layer.w-vapor .wipe-title .wc{
   background:linear-gradient(180deg,#fff6d6 0%,#ffb6e1 55%,#d59cff 100%);
   -webkit-background-clip:text;
   background-clip:text;
@@ -2457,4 +2524,8 @@ html.reduced .world-wipe{height:200px}
 html.reduced .wipe-stage{position:static;height:100%}
 html.reduced .wipe-blade{opacity:1}
 html.reduced .wipe-title{font-size:clamp(26px,4.5vw,44px)}
+html.reduced .wipe-title::before,
+html.reduced .wipe-title::after{display:none}
+html.reduced .wipe-copy,
+html.reduced .wipe-title .wc{transform:none !important;filter:none !important;opacity:1 !important}
 html.reduced .wipe-copy{gap:6px}
