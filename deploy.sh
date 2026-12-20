@@ -31,6 +31,11 @@ python3 "$ROOT/tools/build_fonts.py" || echo "    font subset skipped (keeping e
 
 echo "==> 2/6 upload static site"
 rsync -az --delete --exclude '._*' --exclude '.DS_Store' -e "$RSH" "$ROOT/site/" "$HOST:/var/www/personal/"
+if [ -d "$ROOT/papers" ]; then
+  echo "    syncing hosted PDFs -> /var/www/personal-papers/"
+  ssh_remote 'mkdir -p /var/www/personal-papers'
+  rsync -az --delete --exclude '._*' --exclude '.DS_Store' -e "$RSH" "$ROOT/papers/" "$HOST:/var/www/personal-papers/"
+fi
 
 echo "==> 3/6 upload login page, keygate and vhost"
 rsync -az -e "$RSH" "$ROOT/server/login.html" "$HOST:/var/www/personal-gate/login.html"
@@ -46,6 +51,12 @@ set -euo pipefail
 id -u keygate >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin keygate
 
 chown -R www-data:www-data /var/www/personal
+if [ -d /var/www/personal-papers ]; then
+  chown -R www-data:www-data /var/www/personal-papers
+  chmod 755 /var/www/personal-papers
+  find /var/www/personal-papers -type f -exec chmod 644 {} +
+  find /var/www/personal-papers -name '._*' -delete 2>/dev/null || true
+fi
 find /var/www/personal /var/www/personal-gate -name '._*' -delete 2>/dev/null || true
 chown root:root /var/www/personal-gate/login.html
 chmod 644 /var/www/personal-gate/login.html
@@ -87,8 +98,9 @@ echo "==> 6/6 smoke test"
 code_root=$(curl -s -o /dev/null -w '%{http_code}' "http://$PUBLIC_HOST/")
 code_login=$(curl -s -o /dev/null -w '%{http_code}' "http://$PUBLIC_HOST/login")
 code_dot=$(curl -s -o /dev/null -w '%{http_code}' "http://$PUBLIC_HOST/._index.html")
-echo "    /=$code_root  /login=$code_login  /._index.html=$code_dot"
-if [ "$code_root" != "302" ] || [ "$code_login" != "200" ] || [ "$code_dot" != "404" ]; then
+code_pdf=$(curl -s -o /dev/null -w '%{http_code}' "http://$PUBLIC_HOST/papers/p1-parcelbridge-ca.pdf")
+echo "    /=$code_root  /login=$code_login  /._index.html=$code_dot  /papers/p1=$code_pdf"
+if [ "$code_root" != "302" ] || [ "$code_login" != "200" ] || [ "$code_dot" != "404" ] || [ "$code_pdf" != "302" ]; then
   echo "smoke test failed" >&2
   exit 1
 fi

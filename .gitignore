@@ -24,3 +24,6 @@ tools/make_cv.js
 
 # stale local bundles
 *.tgz
+
+# hosted paper PDFs (deployed separately to /var/www/personal-papers, never commit)
+papers/

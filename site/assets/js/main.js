@@ -250,6 +250,7 @@
       subtitle: "融合规划审批文本与元胞自动机的城市扩展模拟研究",
       status: "投稿包完成",
       img: "assets/img/p1-parcelbridge.webp",
+      pdf: "papers/p1-parcelbridge-ca.pdf",
       alt: "ParcelBridge-CA 框架总览图",
       caption: "Figure: ParcelBridge-CA architecture, English submission pack.",
       problem: "土地的变化常常先写在纸上：一纸施工许可、一份供地批文，已经透露哪块地将在何时醒来。传统元胞自动机却只读历史覆被与区位因子，看不见这些尚未落地的意图。把大模型直接请进来，又会撞上三重暗礁：它会编造坐标；批文的空间载体、时间窗与新增斑块尺度彼此错位；老城翻修的存量噪声与多地类的维持惯性，又会淹没真正的外围信号。怎样让纸面上的“已批未建”，在格网里被准确认出？",
@@ -274,6 +275,7 @@
       subtitle: "单图遮挡感知物体落位的嵌套可行距离场",
       status: "工作论文 / 初稿（10 页）",
       img: "assets/img/p2-verso.webp",
+      pdf: "papers/p2-verso.pdf",
       alt: "Verso 单图遮挡感知落位与一步微移示意",
       caption: "Figure: occlusion-aware placement and one-step correction on real tabletop data.",
       problem: "单张已校准的桌面照片，只肯交出桌面平面与可见的轮廓；每一件遮挡物的背面厚度、每一段被挡住的桌沿，都藏在同一族与图像相符的三维场景里。二维落位网络看不见厚度，像素级深度损失对不可见的背面又给不出梯度。能不能只借“放得成或放不成”的联合反馈，一步找到那个桌面容得下、物体碰不着、正面商标仍看得见的位置？",
@@ -298,6 +300,7 @@
       subtitle: "利用观测射线不对称性的单视角桌面推挤落位规划",
       status: "在投 / 审稿中",
       img: "assets/img/p3-anisoshift.webp",
+      pdf: "papers/p3-anisoshift.pdf",
       alt: "AnisoShift 观测射线不对称与局部推挤规划示意",
       caption: "Figure: hidden-back clashes and safe make-room pushes on NOCS and HOPE scenes.",
       problem: "在杂乱桌面上只凭一帧 RGB-D 为物体腾一处落位，是一个两难：忽略遮挡后方的碰撞，余量便为零；各向同性地膨胀，又把通道堵死。真实世界里，可见性的缺口沿视线方向拉得很长、呈强不对称——能否把这份方向性写进几何与线性规划，用最小的推挤代价，换一个安全的落位？",
@@ -322,6 +325,7 @@
       subtitle: "突破扩散模型连续概念擦除三难困境的均值中心化双尺度门控投影",
       status: "稿件 / 修改中",
       img: "assets/img/p4-centragate.webp",
+      pdf: "papers/p4-centragate.pdf",
       alt: "CentraGate 与基线在未见提示保真、组合保留、改写擦除上的定性对比",
       caption: "Figure: real SD 1.5 and SDXL generations under T = 100 and T = 1000 erasure banks.",
       problem: "真正部署时，概念库总是越擦越长，T 远大于 1，而模型不能重训：闭式线性权重编辑会撞上“线性张成天花板”，未见过的概念随之失真，图像保真一并滑落；整句语义过滤会误伤共现的保留实体；只改 token 的门控又漏掉改写的间接指代。能不能冻结 U-Net，只在推理期亮起门控，同时做到擦得掉、保得住、可恢复？",
@@ -346,6 +350,7 @@
       subtitle: "超越阈值：用稀疏 MLP 掩码让大语言模型中的反讽重新发声",
       status: "投稿版 / 合作完成",
       img: "assets/img/p5-unmute.webp",
+      pdf: "papers/p5-unmute.pdf",
       alt: "UNMUTE 稀疏 MLP 掩码与读出分数重排机制示意",
       caption: "Figure: Beyond the Threshold, UNMUTE sparse MLP mask overview.",
       problem: "指令微调之后，模型本可以把讽刺样例排得更准，默认阈值下的 F1 反而更低：分数像潮水一样整体偏移，默认决策把许多反讽按成了字面义。能否不更新任何权重，也不为每个模型重新标注数据，只把这道偏移轻轻拨回？",
@@ -397,6 +402,7 @@
       subtitle: "Fusing planning-permit text with cellular automata for urban expansion simulation",
       status: "Submission package ready",
       img: "assets/img/p1-parcelbridge.webp",
+      pdf: "papers/p1-parcelbridge-ca.pdf",
       alt: "ParcelBridge-CA framework overview",
       caption: "Figure: ParcelBridge-CA architecture, English submission pack.",
       problem: "Land changes first on paper: a construction permit, a land-supply approval already whispers where and when the next parcel will wake. Conventional cellular automata read only historical cover and locational drivers; they cannot hear intentions not yet built. Inviting a large language model in directly runs onto three reefs: it invents coordinates; the spatial carrier, time window, and new-patch scale of permits fall out of step; and infill renovation plus strong persistence across land classes drowns the true peripheral signal. Can the “approved but not yet built” on paper be recognised, accurately, in the grid?",
@@ -421,6 +427,7 @@
       subtitle: "Nested feasible distance fields for occlusion-aware object placement from a single image",
       status: "Working paper / draft (10 pages)",
       img: "assets/img/p2-verso.webp",
+      pdf: "papers/p2-verso.pdf",
       alt: "Verso occlusion-aware placement and one-step correction",
       caption: "Figure: occlusion-aware placement and one-step correction on real tabletop data.",
       problem: "A single calibrated tabletop image gives up only the table plane and the visible contours; the back thickness of every occluder, the hidden edge of the table, live inside a family of 3D scenes consistent with that one picture. 2D placement networks cannot see thickness, and pixel-wise depth losses have zero gradient over the occluded back. Can joint success/failure feedback alone supervise a one-step placement that the table contains, collisions avoid, and the front label still shows?",
@@ -445,6 +452,7 @@
       subtitle: "Exploiting viewing-ray asymmetry for single-view tabletop push-to-place planning",
       status: "Submitted / under review",
       img: "assets/img/p3-anisoshift.webp",
+      pdf: "papers/p3-anisoshift.pdf",
       alt: "AnisoShift viewing-ray asymmetry and local push planning",
       caption: "Figure: hidden-back clashes and safe make-room pushes on NOCS and HOPE scenes.",
       problem: "To make room on a cluttered table from a single RGB-D frame is to stand between two failures: ignore collisions behind occlusion and the margin is zero; inflate isotropically and the corridor closes. In real scenes, the visibility deficit stretches along the viewing ray, strongly asymmetric. Can that directionality be written into geometry and a linear program—trading the fewest pushes for a safe place to land?",
@@ -469,6 +477,7 @@
       subtitle: "Breaking the continual erasure trilemma beyond the linear-span wall via mean-centered dual-scale gated projection",
       status: "Manuscript / in revision",
       img: "assets/img/p4-centragate.webp",
+      pdf: "papers/p4-centragate.pdf",
       alt: "CentraGate qualitative comparison with baselines on unseen-prompt fidelity, composition retention, and paraphrase erasure",
       caption: "Figure: real SD 1.5 and SDXL generations under T = 100 and T = 1000 erasure banks.",
       problem: "In deployment, the erasure bank keeps growing—T far beyond 1—while the model cannot be retrained: closed-form linear weight editors hit the “linear-span wall”, unseen concepts distort, and image fidelity slips with them; whole-prompt semantic filters wound co-occurring retained entities; token-only gates miss indirect references under paraphrase. Can a frozen U-Net be gated only at inference, so that concepts are erased, the rest preserved, and any erased concept restored?",
@@ -493,6 +502,7 @@
       subtitle: "Beyond the Threshold: Unmuting Sarcasm in LLMs with Sparse MLP Masks",
       status: "Submission draft / with a collaborator",
       img: "assets/img/p5-unmute.webp",
+      pdf: "papers/p5-unmute.pdf",
       alt: "UNMUTE sparse MLP mask and readout score offset mechanism",
       caption: "Figure: Beyond the Threshold, UNMUTE sparse MLP mask overview.",
       problem: "After instruction tuning, a model can rank sarcastic examples better than before, and still score a lower F1 at the default threshold: the scores drift like a tide, and the default cut reads much irony as literal. Can the offset be corrected without updating a single weight or re-labelling data for each model?",
@@ -642,6 +652,7 @@
       <p class="m-sub m-anim">${p.subtitle}</p>
       <div class="m-status-row m-anim">
         <span class="m-status">${p.status}</span>
+        ${p.pdf ? `<a class="m-pdf-btn is-primary" href="${p.pdf}" target="_blank" rel="noopener">${lang === 'en' ? 'READ PDF ↗' : '预览全文 PDF ↗'}</a><a class="m-pdf-btn" href="${p.pdf}" download>${lang === 'en' ? 'DOWNLOAD' : '下载 PDF'}</a>` : ''}
         <button type="button" class="m-cite-btn" data-copy-bib="${id}">${lang === 'en' ? 'COPY BIBTEX' : '复制引用 / BIBTEX'}</button>
       </div>
       <figure class="m-figure m-anim" data-lb-open tabindex="0" role="button" aria-label="${lang === 'en' ? 'Zoom figure' : '点击放大插图'}">
@@ -3381,6 +3392,7 @@
           <div class="cp-tags">${tHtml}</div>
           <div class="cp-actions">
             <button type="button" class="cp-btn primary" data-cp-act="open">${lang === 'en' ? 'OPEN DOSSIER ↵' : '打开详情 ↵'}</button>
+            ${p.pdf ? `<a class="cp-btn" href="${escHtml(p.pdf)}" target="_blank" rel="noopener">PDF ↗</a>` : ''}
             <button type="button" class="cp-btn" data-cp-act="bib">${lang === 'en' ? 'COPY BIBTEX' : '复制 BIBTEX'}</button>
             <button type="button" class="cp-btn" data-cp-act="graph">${lang === 'en' ? 'GRAPH VIEW' : '图谱视图'}</button>
           </div>`;
@@ -3978,6 +3990,7 @@
           html: bodyHtml,
           actions: [
             { label: isEn ? 'Open Full Dossier' : '打开完整卷宗', primary: true, run: () => openPaper(targetPaperId, null, null) },
+            ...(p.pdf ? [{ label: isEn ? 'Read PDF ↗' : '预览 PDF ↗', run: () => window.open(p.pdf, '_blank', 'noopener') }] : []),
             { label: 'Copy BibTeX', run: () => copyTextSafe(buildBibTeX(targetPaperId)).then(() => flashToast(`COPIED ${p.title} BIBTEX ✓`)) },
             { label: isEn ? 'Graph View' : '图谱视图', run: () => { jumpToEl('#research'); setResearchView('graph'); } }
           ]

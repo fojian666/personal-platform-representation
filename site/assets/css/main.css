@@ -1896,6 +1896,18 @@ html[data-cyber="b"] .progress span{
 }
 .m-cite-btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(29,57,255,.06)}
 .m-cite-btn.copied{border-color:#0e8a5f;color:#0e8a5f;background:rgba(14,138,95,.09)}
+.m-pdf-btn{
+  display:inline-flex;align-items:center;gap:5px;text-decoration:none;
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  padding:5px 12px;border-radius:999px;border:1px solid var(--rule);
+  background:transparent;color:var(--ink-2);cursor:pointer;
+  transition:border-color .22s,color .22s,background .22s,transform .18s;
+}
+.m-pdf-btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(29,57,255,.06);transform:translateY(-1px)}
+.m-pdf-btn.is-primary{
+  background:var(--accent);border-color:var(--accent);color:#fff;
+}
+.m-pdf-btn.is-primary:hover{filter:brightness(1.08);background:var(--accent);color:#fff}
 .m-figure{position:relative;cursor:zoom-in}
 .m-figure::after{
   content:"ZOOM ↗";position:absolute;top:12px;right:12px;
@@ -2582,6 +2594,7 @@ html[data-world="vapor"]{
 .cp-stat b{font-size:11.5px;color:var(--cmd-ink)}
 .cp-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto;padding-top:8px}
 .cp-btn{
+  display:inline-flex;align-items:center;gap:4px;text-decoration:none;
   font-family:var(--font-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
   padding:7px 13px;border-radius:999px;border:1px solid var(--cmd-rule);background:var(--cmd-pane);
   color:var(--cmd-ink);cursor:pointer;transition:border-color .18s,color .18s,background .18s,transform .18s;
