@@ -2547,6 +2547,7 @@
       lb.classList.remove('open');
       lb.setAttribute('aria-hidden', 'true');
       lbImg.classList.remove('zoomed');
+      body.classList.remove('lb-open');
       lightboxOpen = false;
       SFX.close();
     }
@@ -2557,6 +2558,7 @@
       if (lbCap) lbCap.textContent = cap || '';
       lb.classList.add('open');
       lb.setAttribute('aria-hidden', 'false');
+      body.classList.add('lb-open');
       lightboxOpen = true;
       SFX.open();
     };
@@ -3195,7 +3197,7 @@
           <div class="cp-eyebrow mono"><span>SYSTEM ARTIFACT</span><span class="cp-pill">${escHtml(it.ico)}</span></div>
           ${s.img ? `<div class="cp-fig is-cover"><img src="${escHtml(s.img)}" alt="${escHtml(s.title)}"></div>` : ''}
           <h4 class="cp-title">${escHtml(s.title)}</h4>
-          <p class="cp-sub mono" style="font-size:10px;letter-spacing:.12em;color:#8fb4ff">${escHtml(s.cat)}</p>
+          <p class="cp-sub cp-sys-cat mono">${escHtml(s.cat)}</p>
           <p class="cp-desc">${escHtml(s.desc)}</p>
           <div class="cp-tags">${tHtml}</div>
           <div class="cp-actions">
@@ -3300,6 +3302,7 @@
       allItems = buildItems();
       overlay.classList.add('open');
       overlay.setAttribute('aria-hidden', 'false');
+      body.classList.add('cmd-open');
       input.value = '';
       render('');
       SFX.open();
@@ -3311,6 +3314,7 @@
       cmdOpen = false;
       overlay.classList.remove('open');
       overlay.setAttribute('aria-hidden', 'true');
+      body.classList.remove('cmd-open');
       SFX.close();
     }
 
