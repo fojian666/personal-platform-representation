@@ -3113,3 +3113,21 @@ html.reduced .wipe-title::after{display:none}
 html.reduced .wipe-copy,
 html.reduced .wipe-title .wc{transform:none !important;filter:none !important;opacity:1 !important}
 html.reduced .wipe-copy{gap:6px}
+
+/* --- Calm cross-sector jump veil (avoids flashing through intermediate world wipes) --- */
+.jump-veil{
+  position:fixed;inset:0;z-index:1120;pointer-events:none;
+  opacity:0;background:var(--jump-bg,#090b12);
+  transition:opacity .24s var(--ease);
+  will-change:opacity;
+}
+.jump-veil.is-active{opacity:1;transition:opacity .14s ease-out}
+html.is-jumping .nav,
+html.is-jumping .progress span,
+html.is-jumping .mini-hud,
+html.is-jumping .float-tab,
+html.is-jumping .cmd-dialog,
+html.is-jumping .cursor-dot,
+html.is-jumping .cursor-ring,
+html.is-jumping .index a{transition:none !important}
+html.reduced .jump-veil{display:none}

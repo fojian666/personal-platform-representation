@@ -988,6 +988,84 @@
     root.style.scrollBehavior = prev;
   }
 
+  /* Cross-sector jump: short hops stay smooth; long jumps across multiple world wipes
+     cross-fade through a brief world-tinted veil instead of flashing past 3-4 curtains. */
+  const JUMP_BG = {
+    top: '#F1EEE5',
+    research: '#060810',
+    systems: '#04060E',
+    ideas: '#080512',
+    methods: '#0C0C14',
+    about: '#0C0622',
+    contact: '#0C0622'
+  };
+  let jumpVeilEl = null;
+  let jumpTimer = 0;
+  let jumpEndTimer = 0;
+  function ensureJumpVeil() {
+    if (jumpVeilEl) return jumpVeilEl;
+    jumpVeilEl = document.createElement('div');
+    jumpVeilEl.className = 'jump-veil';
+    jumpVeilEl.setAttribute('aria-hidden', 'true');
+    body.appendChild(jumpVeilEl);
+    return jumpVeilEl;
+  }
+  function getTargetScrollY(el) {
+    if (!el || el.id === 'top') return 0;
+    const navH = nav ? (nav.getBoundingClientRect().height || 64) : 64;
+    const top = el.getBoundingClientRect().top + window.scrollY - (navH + 20);
+    return Math.max(0, Math.round(top));
+  }
+  function smoothJumpTo(targetOrSel, opts = {}) {
+    const el = typeof targetOrSel === 'string' ? qs(targetOrSel) : targetOrSel;
+    if (!el) return;
+    const targetY = getTargetScrollY(el);
+    const dist = Math.abs(targetY - window.scrollY);
+    if (!motionOn || html.classList.contains('reduced')) {
+      jumpToY(targetY);
+      syncWorldState();
+      return;
+    }
+    if (dist < window.innerHeight * 1.15 && !opts.forceVeil) {
+      window.scrollTo({ top: targetY, behavior: 'smooth' });
+      return;
+    }
+    const veil = ensureJumpVeil();
+    const bg = JUMP_BG[el.id] || '#090b12';
+    veil.style.setProperty('--jump-bg', bg);
+    clearTimeout(jumpTimer);
+    clearTimeout(jumpEndTimer);
+    html.classList.add('is-jumping');
+    veil.classList.add('is-active');
+    jumpTimer = setTimeout(() => {
+      jumpToY(targetY);
+      if (typeof scrollFrame === 'function') scrollFrame();
+      else syncWorldState();
+      requestAnimationFrame(() => {
+        if (typeof scrollFrame === 'function') scrollFrame();
+        veil.classList.remove('is-active');
+        jumpEndTimer = setTimeout(() => {
+          html.classList.remove('is-jumping');
+        }, 260);
+      });
+    }, 145);
+  }
+  document.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
+    if (!a) return;
+    const href = a.getAttribute('href');
+    if (!href || href === '#') return;
+    const target = qs(href);
+    if (!target) return;
+    const dist = Math.abs(getTargetScrollY(target) - window.scrollY);
+    if (dist >= window.innerHeight * 1.15) {
+      e.preventDefault();
+      smoothJumpTo(target);
+      try { history.pushState(null, '', href); } catch (_) {}
+    }
+  });
+
   /* ---- language switch decode animation (same idea as the hover scramble) ---- */
   const DECODE_CJK = '研究空间模型语言档案系统实验方法数据问题推理评测几何机制证据向量图谱生成约束协议样本结果观察映射标记结构流程解码索引摘要';
   const DECODE_LOWER = 'abcdefghjkmnpqrstuvwxyz';
@@ -1687,7 +1765,7 @@
         w.el.style.setProperty('--p', wp.toFixed(4));
         const heat = clamp(1 - Math.abs(wp - 0.5) * 3.1, 0, 1);
         w.el.style.setProperty('--heat', heat.toFixed(4));
-        if (w.fx === 'cyber' && r.bottom > -120 && r.top < vh + 120) {
+        if (w.fx === 'cyber' && !html.classList.contains('is-jumping') && r.bottom > -120 && r.top < vh + 120) {
           const stepTick = Math.floor(wp * 140);
           const toWave = clamp((wp - 0.16) / 0.54, 0, 1) * 1.22;
           const toN = Math.max(1, w.toChars.length - 1);
@@ -3163,8 +3241,7 @@
           sector: { num, name, theme, desc },
           run: () => {
             closeCmd();
-            const el = qs(sel);
-            if (el) el.scrollIntoView({ behavior: motionOn ? 'smooth' : 'auto' });
+            smoothJumpTo(sel);
           }
         });
       });
@@ -3864,8 +3941,7 @@
     }
 
     function jumpToEl(sel) {
-      const el = qs(sel);
-      if (el) el.scrollIntoView({ behavior: motionOn ? 'smooth' : 'auto', block: 'start' });
+      smoothJumpTo(sel);
     }
 
     function answerArchiveQuery(raw) {
