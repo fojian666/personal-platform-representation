@@ -3583,6 +3583,7 @@
       }
 
       function loadSaved() {
+        if (!storageKey) return;
         try {
           const raw = localStorage.getItem(storageKey);
           if (!raw) return;
@@ -3606,7 +3607,9 @@
         targetEl.style.right = '';
         targetEl.style.bottom = '';
         targetEl.style.removeProperty('--drag-tilt');
-        try { localStorage.removeItem(storageKey); } catch (_) {}
+        if (storageKey) {
+          try { localStorage.removeItem(storageKey); } catch (_) {}
+        }
       }
 
       let dragging = false, pointerId = null, startX = 0, startY = 0, origL = 0, origT = 0, lastX = 0;
@@ -3656,7 +3659,9 @@
             else if (window.innerWidth - r.right <= 36) dockSide = 'right';
           }
           const saved = applyPos(r.left, r.top, dockSide);
-          try { localStorage.setItem(storageKey, JSON.stringify(saved)); } catch (_) {}
+          if (storageKey) {
+            try { localStorage.setItem(storageKey, JSON.stringify(saved)); } catch (_) {}
+          }
           if (opts.onDragEnd) opts.onDragEnd();
         } else if (opts.onClick) {
           opts.onClick(e);
@@ -3668,7 +3673,8 @@
       return { clampPos, resetPos };
     }
 
-    const tabDrag = makeDraggable(floatTab, floatTab, 'archive-float-tab-pos', {
+    try { localStorage.removeItem('archive-float-tab-pos'); } catch (_) {}
+    const tabDrag = makeDraggable(floatTab, floatTab, null, {
       minTop: 12,
       pad: 12,
       ignoreSel: '.float-quick-btn',
