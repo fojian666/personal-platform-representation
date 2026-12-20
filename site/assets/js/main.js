@@ -1253,6 +1253,7 @@
     }
     // scramble caches original text in data-orig; drop it so a hover after switching uses the new copy
     qsa('[data-scramble]').forEach(el => { delete el.dataset.orig; });
+    if (typeof syncNavLabels === 'function') syncNavLabels();
     // an open dialog re-renders in the new language and keeps its scroll position
     if (modalOpen && currentPaperId) {
       const sc = modalScroll.scrollTop;
@@ -1621,6 +1622,13 @@
   const sectionEls = { research: qs('#research'), systems: qs('#systems'), ideas: qs('#ideas'), methods: qs('#methods'), about: qs('#about') };
   const navLinksWrap = qs('.nav-links');
   const navLinks = qsa('.nav-links a');
+  function syncNavLabels() {
+    navLinks.forEach(a => {
+      const txt = (a.dataset.orig || a.textContent || '').trim();
+      if (txt) a.dataset.label = txt;
+    });
+  }
+  syncNavLabels();
   const indexLinks = qsa('.index a');
   let navRailEl = null;
   let activeNavWorld = 'paper';

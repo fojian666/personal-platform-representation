@@ -209,13 +209,9 @@ html[data-nav-world="vapor"]{
 .nav-rail{position:absolute;left:0;bottom:0;height:2px;border-radius:2px;pointer-events:none;opacity:0;background:var(--nav-rail);box-shadow:0 0 10px var(--nav-glow);transition:transform .38s cubic-bezier(.22,1.24,.36,1),width .32s cubic-bezier(.22,1.18,.36,1),opacity .2s ease;will-change:transform,width}
 .nav-rail.no-trans{transition:none !important}
 html.reduced .nav-rail{transition:none !important}
-.nav-links a{position:relative;font-size:14px;letter-spacing:.02em;padding:6px 0;opacity:.78;transition:opacity .28s,color .28s}
-.nav-links a::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1.5px;background:var(--nav-accent);transform:scaleX(0);transform-origin:0 50%;transition:transform .42s var(--ease);opacity:.45}
+.nav-links a{position:relative;display:inline-flex;align-items:center;font-size:14px;letter-spacing:.02em;padding:6px 2px;opacity:.78;transition:opacity .28s,color .28s,transform .32s var(--ease),text-shadow .28s}
 .nav-links a:hover{opacity:1}
-.nav-links a:hover:not(.active)::after{transform:scaleX(1)}
 .nav-links a.active{opacity:1;color:var(--nav-accent)}
-.nav-links a.active::after{transform:scaleX(0)}
-.nav.on-dark .nav-links a::after{background:var(--nav-accent)}
 .nav.on-dark .cmd-trigger,.nav.on-dark .sfx-toggle{border-color:var(--nav-pill-border)}
 .nav.on-dark .cmd-trigger:hover,.nav.on-dark .sfx-toggle:hover{border-color:var(--nav-accent);color:var(--nav-accent)}
 .nav-cta{display:inline-flex;align-items:center;gap:8px;padding:7px 8px 7px 16px;border:1px solid var(--nav-pill-border);border-radius:999px;font-size:13px;line-height:1;transition:background .35s,color .35s,border-color .35s;will-change:transform}
@@ -3127,32 +3123,61 @@ html.is-jumping .index a{transition:none !important}
 html.reduced .jump-veil{display:none}
 
 /* ==========================================================================
-   PER-WORLD HEADER HOVER CHOREOGRAPHY (00 Paper -> 05 Vaporwave)
-   Only 04 Methods (data-nav-world="cyber") uses cyberpunk glitch & scramble.
+   PER-WORLD HEADER HOVER CHOREOGRAPHY (6 distinct interaction mechanics)
+   00 Paper:  Editorial italic slot-roll
+   01 Chrome: Liquid mercury pill backdrop + specular sweep
+   02 Stars:  Orbital twin-star bracket lock + zero-g lift
+   03 Holo:   3D foil card tilt + 45deg prism sheen
+   04 Cyber:  Exclusive JS data-scramble + dual-neon bar + glitch shadow
+   05 Vapor:  Sunset water-line mirror reflection + warm horizon haze
    ========================================================================== */
-.nav-links a{transition:opacity .28s,color .28s,transform .32s var(--ease),letter-spacing .32s var(--ease),text-shadow .28s}
 
-/* 00 Paper Desk: quiet editorial ink line, crisp ink/paper inversion */
-html:not([data-nav-world]) .nav-links a:hover,
-html[data-nav-world="paper"] .nav-links a:hover{color:var(--ink);letter-spacing:.04em}
+/* ---- 00 Paper Desk: Editorial Slot-Roll (normal slides up, italic serif rolls in) ---- */
+html:not([data-nav-world]) .nav-links a,
+html[data-nav-world="paper"] .nav-links a{
+  overflow:hidden;color:transparent;
+}
 html:not([data-nav-world]) .nav-links a::after,
-html[data-nav-world="paper"] .nav-links a::after{height:1px;background:var(--accent);opacity:.85}
+html[data-nav-world="paper"] .nav-links a::after{
+  content:attr(data-label);position:absolute;inset:0;display:grid;place-items:center;
+  color:var(--ink);transform:translateY(0);opacity:1;pointer-events:none;
+  transition:transform .34s var(--ease),opacity .22s ease;
+}
+html:not([data-nav-world]) .nav-links a.active::after,
+html[data-nav-world="paper"] .nav-links a.active::after{color:var(--nav-accent)}
+html:not([data-nav-world]) .nav-links a::before,
+html[data-nav-world="paper"] .nav-links a::before{
+  content:attr(data-label);position:absolute;inset:0;display:grid;place-items:center;
+  font-family:var(--font-serif);font-style:italic;font-size:15.5px;letter-spacing:.01em;
+  color:var(--accent);transform:translateY(112%);opacity:0;pointer-events:none;
+  transition:transform .34s var(--ease),opacity .22s ease;
+}
+html:not([data-nav-world]) .nav-links a:hover::after,
+html[data-nav-world="paper"] .nav-links a:hover::after{transform:translateY(-112%);opacity:0}
+html:not([data-nav-world]) .nav-links a:hover::before,
+html[data-nav-world="paper"] .nav-links a:hover::before{transform:translateY(0);opacity:1}
 html:not([data-nav-world]) .brand:hover .brand-name,
 html[data-nav-world="paper"] .brand:hover .brand-name{color:var(--accent);text-shadow:none}
 html:not([data-nav-world]) .nav-cta:hover,
 html[data-nav-world="paper"] .nav-cta:hover{box-shadow:none}
 
-/* 01 Liquid Chrome: mercury specular sheen & polished silver rim */
-@keyframes navChromeSheen{0%{background-position:120% 0}100%{background-position:-40% 0}}
-html[data-nav-world="chrome"] .nav-links a:hover{
-  background:linear-gradient(105deg,#b8c9e6 25%,#ffffff 48%,#8ab8ff 60%,#b8c9e6 80%);
-  background-size:220% 100%;
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-  animation:navChromeSheen .65s var(--ease) both;
+/* ---- 01 Liquid Chrome: Liquid Mercury Pill Backdrop + Specular Sweep ---- */
+@keyframes navMercurySweep{0%{background-position:140% 0}100%{background-position:-60% 0}}
+html[data-nav-world="chrome"] .nav-links a{isolation:isolate;z-index:1}
+html[data-nav-world="chrome"] .nav-links a::before{
+  content:"";position:absolute;inset:1px -11px;z-index:-1;border-radius:999px;pointer-events:none;
+  background:linear-gradient(120deg,rgba(198,218,248,.16) 0%,rgba(255,255,255,.36) 44%,rgba(148,186,245,.20) 64%,rgba(198,218,248,.12) 100%);
+  background-size:240% 100%;background-position:140% 0;
+  border:1px solid rgba(220,235,255,.42);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 18px -6px rgba(130,175,255,.5);
+  transform:scale(.76);opacity:0;
+  transition:transform .36s cubic-bezier(.22,1.28,.36,1),opacity .22s ease;
 }
-html[data-nav-world="chrome"] .nav-links a::after{
-  background:linear-gradient(90deg,transparent,#ffffff 48%,#9EC5FF 100%);
-  opacity:.9;
+html[data-nav-world="chrome"] .nav-links a:hover{
+  color:#ffffff;text-shadow:0 1px 10px rgba(190,220,255,.55);
+}
+html[data-nav-world="chrome"] .nav-links a:hover::before{
+  transform:scale(1);opacity:1;animation:navMercurySweep .72s var(--ease) both;
 }
 html[data-nav-world="chrome"] .brand:hover .brand-name{color:#ffffff;text-shadow:0 0 16px rgba(170,206,255,.55)}
 html[data-nav-world="chrome"] .nav-cta:hover,
@@ -3162,23 +3187,21 @@ html[data-nav-world="chrome"] .nav .sfx-toggle:hover{
   box-shadow:0 0 16px -4px rgba(170,206,255,.5),inset 0 1px 0 rgba(255,255,255,.45);
 }
 
-/* 02 Constellation: starlight lift + center-out orbital line with star dot */
-html[data-nav-world="stars"] .nav-links a:hover{
-  color:#eef4ff;transform:translateY(-1.5px);
-  text-shadow:0 0 12px rgba(150,188,255,.6);
-}
+/* ---- 02 Constellation: Twin-Star Orbital Bracket Lock + Zero-G Lift ---- */
+html[data-nav-world="stars"] .nav-links a::before,
 html[data-nav-world="stars"] .nav-links a::after{
-  transform-origin:50% 50%;height:1px;
-  background:linear-gradient(90deg,transparent,#96BCFF 35%,#ffffff 50%,#96BCFF 65%,transparent);
-  opacity:.95;
+  content:"";position:absolute;top:50%;width:4px;height:4px;border-radius:50%;pointer-events:none;
+  background:#ffffff;box-shadow:0 0 8px #96BCFF,0 0 14px rgba(124,164,255,.9);
+  opacity:0;transition:transform .34s cubic-bezier(.22,1.25,.36,1),opacity .22s ease;
 }
-html[data-nav-world="stars"] .nav-links a::before{
-  content:"";position:absolute;left:50%;bottom:-1px;width:3px;height:3px;border-radius:50%;
-  background:#ffffff;box-shadow:0 0 8px #96BCFF;
-  transform:translateX(-50%) scale(0);opacity:0;pointer-events:none;
-  transition:transform .32s var(--ease),opacity .25s ease;
+html[data-nav-world="stars"] .nav-links a::before{left:-10px;transform:translate(-7px,-50%) scale(.4)}
+html[data-nav-world="stars"] .nav-links a::after{right:-10px;transform:translate(7px,-50%) scale(.4)}
+html[data-nav-world="stars"] .nav-links a:hover{
+  color:#f2f6ff;transform:translateY(-2px);
+  text-shadow:0 0 14px rgba(150,188,255,.72);
 }
-html[data-nav-world="stars"] .nav-links a:hover:not(.active)::before{transform:translateX(-50%) scale(1);opacity:1}
+html[data-nav-world="stars"] .nav-links a:hover::before{transform:translate(0,-50%) scale(1);opacity:1}
+html[data-nav-world="stars"] .nav-links a:hover::after{transform:translate(0,-50%) scale(1);opacity:1}
 html[data-nav-world="stars"] .brand:hover .brand-name{color:#dbe8ff;text-shadow:0 0 14px rgba(130,174,255,.65)}
 html[data-nav-world="stars"] .nav-cta:hover,
 html[data-nav-world="stars"] .nav .lang-switch:hover,
@@ -3187,18 +3210,28 @@ html[data-nav-world="stars"] .nav .sfx-toggle:hover{
   box-shadow:0 0 18px -4px rgba(124,164,255,.55);
 }
 
-/* 03 Holo Card: prismatic foil iridescence */
-@keyframes navHoloShift{0%{background-position:0% 50%}100%{background-position:100% 50%}}
-html[data-nav-world="holo"] .nav-links a:hover{
-  background:linear-gradient(95deg,#ff9ee6,#ffe98a,#7dffd0,#9bbcff,#e09eff);
-  background-size:200% 100%;
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-  animation:navHoloShift .8s linear infinite alternate;
+/* ---- 03 Holo Card: 3D Foil Card Tilt + 45deg Prism Sheen ---- */
+@keyframes navHoloGlint{0%{background-position:150% 0}100%{background-position:-70% 0}}
+html[data-nav-world="holo"] .nav-links a{isolation:isolate;z-index:1;transform-style:preserve-3d}
+html[data-nav-world="holo"] .nav-links a::before{
+  content:"";position:absolute;inset:0 -9px;z-index:-1;border-radius:7px;pointer-events:none;
+  background:linear-gradient(125deg,rgba(255,122,217,.18),rgba(255,233,138,.12),rgba(125,255,208,.14),rgba(119,168,255,.18));
+  border:1px solid rgba(224,174,255,.46);
+  box-shadow:0 8px 20px -8px rgba(208,136,255,.55);
+  opacity:0;transform:scale(.92);
+  transition:opacity .24s ease,transform .32s var(--ease);
 }
 html[data-nav-world="holo"] .nav-links a::after{
-  background:linear-gradient(90deg,#ff7ad9,#ffe98a,#7dffd0,#77a8ff,#d896ff);
-  opacity:.92;
+  content:"";position:absolute;inset:0 -9px;z-index:1;border-radius:7px;pointer-events:none;
+  background:linear-gradient(115deg,transparent 28%,rgba(255,255,255,.58) 48%,rgba(255,214,244,.32) 56%,transparent 72%);
+  background-size:240% 100%;background-position:150% 0;opacity:0;
 }
+html[data-nav-world="holo"] .nav-links a:hover{
+  color:#fff6ff;transform:perspective(280px) rotateX(11deg) translateY(-1px);
+  text-shadow:0 0 12px rgba(224,158,255,.55);
+}
+html[data-nav-world="holo"] .nav-links a:hover::before{opacity:1;transform:scale(1)}
+html[data-nav-world="holo"] .nav-links a:hover::after{opacity:1;animation:navHoloGlint .6s var(--ease) both}
 html[data-nav-world="holo"] .brand:hover .brand-name{color:#f6e4ff;text-shadow:0 0 16px rgba(224,158,255,.62)}
 html[data-nav-world="holo"] .nav-cta:hover,
 html[data-nav-world="holo"] .nav .lang-switch:hover,
@@ -3207,24 +3240,43 @@ html[data-nav-world="holo"] .nav .sfx-toggle:hover{
   box-shadow:0 0 20px -4px rgba(216,150,255,.55);
 }
 
-/* 04 Methods (Cyberpunk): exclusive chromatic glitch, dual-neon line & hard magenta offset */
+/* ---- 04 Methods (Cyberpunk): Exclusive Scramble + Dual-Neon Underline + Glitch Shadow ---- */
+html[data-nav-world="cyber"] .nav-links a::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:1.5px;pointer-events:none;
+  background:linear-gradient(90deg,var(--cyber-cyan),var(--accent) 50%,var(--cyber-magenta));
+  transform:scaleX(0);transform-origin:0 50%;opacity:.95;
+  transition:transform .36s var(--ease);
+}
+html[data-nav-world="cyber"] .nav-links a:hover:not(.active)::after{transform:scaleX(1)}
 html[data-nav-world="cyber"] .brand:hover .brand-name{color:var(--cyber-cyan);text-shadow:2px 0 rgba(255,46,136,.75)}
-html[data-nav-world="cyber"] .nav-links a::after{background:linear-gradient(90deg,var(--cyber-cyan),var(--accent) 50%,var(--cyber-magenta));opacity:.95}
 html[data-nav-world="cyber"] .nav-cta .ico{background:linear-gradient(135deg,var(--cyber-cyan),var(--cyber-magenta));color:#04161C}
 html[data-nav-world="cyber"] .nav-cta:hover{box-shadow:4px 4px 0 -1px rgba(255,46,136,.68)}
 html[data-nav-world="cyber"] .nav .motion-toggle:hover,
 html[data-nav-world="cyber"] .nav .lang-switch:hover,
 html[data-nav-world="cyber"] .nav .sfx-toggle:hover{box-shadow:0 0 14px rgba(0,229,255,.38)}
 
-/* 05 About (Vaporwave): warm sunset pink-gold glow */
-html[data-nav-world="vapor"] .nav-links a:hover{
-  color:#fff0f8;
-  text-shadow:0 0 14px rgba(255,120,196,.62);
+/* ---- 05 About (Vaporwave): Sunset Water-Line Mirror Reflection + Warm Horizon Haze ---- */
+html[data-nav-world="vapor"] .nav-links a{isolation:isolate;z-index:1}
+html[data-nav-world="vapor"] .nav-links a::before{
+  content:attr(data-label);position:absolute;left:0;right:0;top:calc(100% - 8px);
+  text-align:center;color:#ff8ad0;pointer-events:none;
+  transform:scaleY(-.76) translateY(4px);filter:blur(1.1px);
+  -webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.62),transparent 88%);
+  mask-image:linear-gradient(to bottom,rgba(0,0,0,.62),transparent 88%);
+  opacity:0;transition:opacity .32s ease,transform .36s var(--ease);
 }
 html[data-nav-world="vapor"] .nav-links a::after{
-  background:linear-gradient(90deg,#FF54B0,#FFB86C);
-  opacity:.95;
+  content:"";position:absolute;left:-8px;right:-8px;bottom:2px;height:10px;z-index:-1;
+  border-radius:999px;pointer-events:none;
+  background:linear-gradient(90deg,#FF54B0,#FFB86C);filter:blur(9px);
+  opacity:0;transform:scaleX(.6);
+  transition:opacity .32s ease,transform .36s var(--ease);
 }
+html[data-nav-world="vapor"] .nav-links a:hover{
+  color:#fff2f9;text-shadow:0 0 14px rgba(255,120,196,.65);
+}
+html[data-nav-world="vapor"] .nav-links a:hover::before{opacity:.72;transform:scaleY(-.76) translateY(0)}
+html[data-nav-world="vapor"] .nav-links a:hover::after{opacity:.48;transform:scaleX(1)}
 html[data-nav-world="vapor"] .brand:hover .brand-name{color:#ffd6ec;text-shadow:0 0 16px rgba(255,114,198,.58)}
 html[data-nav-world="vapor"] .nav-cta:hover,
 html[data-nav-world="vapor"] .nav .lang-switch:hover,
@@ -3233,4 +3285,7 @@ html[data-nav-world="vapor"] .nav .sfx-toggle:hover{
   box-shadow:0 0 20px -4px rgba(255,84,176,.55);
 }
 
-html.reduced .nav-links a:hover{transform:none !important;animation:none !important;letter-spacing:.02em !important}
+html.reduced .nav-links a{overflow:visible !important;color:inherit !important}
+html.reduced .nav-links a:hover{transform:none !important;animation:none !important}
+html.reduced .nav-links a::before,
+html.reduced .nav-links a::after{display:none !important}
