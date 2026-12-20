@@ -1886,20 +1886,25 @@ html[data-cyber="b"] .progress span{
 }
 
 /* --- Paper Modal Upgrades: BibTeX, Lightbox Trigger, Metric Bars, Prev/Next --- */
-.m-status-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-.m-status-row .m-status{margin-bottom:0}
-.m-cite-btn{
-  font-family:var(--font-mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
-  padding:5px 12px;border-radius:999px;border:1px solid var(--rule);
-  background:transparent;color:var(--ink-2);cursor:pointer;
-  transition:border-color .22s,color .22s,background .22s;
+.m-status-row{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin:12px 0 14px}
+.m-status-row .m-status,
+.m-status-row .m-pdf-btn,
+.m-status-row .m-cite-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  height:30px;padding:0 13px;margin:0;
+  border-radius:999px;line-height:1;white-space:nowrap;
+  font-family:var(--font-mono);font-size:10.5px;letter-spacing:.1em;
 }
-.m-cite-btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(29,57,255,.06)}
+.m-status-row .m-status{letter-spacing:.06em}
+.m-cite-btn{
+  text-transform:uppercase;border:1px solid var(--rule);
+  background:transparent;color:var(--ink-2);cursor:pointer;
+  transition:border-color .22s,color .22s,background .22s,transform .18s;
+}
+.m-cite-btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(29,57,255,.06);transform:translateY(-1px)}
 .m-cite-btn.copied{border-color:#0e8a5f;color:#0e8a5f;background:rgba(14,138,95,.09)}
 .m-pdf-btn{
-  display:inline-flex;align-items:center;gap:5px;text-decoration:none;
-  font-family:var(--font-mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
-  padding:5px 12px;border-radius:999px;border:1px solid var(--rule);
+  text-decoration:none;text-transform:uppercase;border:1px solid var(--rule);
   background:transparent;color:var(--ink-2);cursor:pointer;
   transition:border-color .22s,color .22s,background .22s,transform .18s;
 }
