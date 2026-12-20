@@ -1529,10 +1529,38 @@
   let scrollRaf = null;
   let ticking = false;
   const sectionEls = { research: qs('#research'), systems: qs('#systems'), ideas: qs('#ideas'), methods: qs('#methods'), about: qs('#about') };
+  const navLinksWrap = qs('.nav-links');
   const navLinks = qsa('.nav-links a');
   const indexLinks = qsa('.index a');
+  let navRailEl = null;
+  let activeNavWorld = 'paper';
+  if (navLinksWrap && !qs('.nav-rail', navLinksWrap)) {
+    navRailEl = document.createElement('span');
+    navRailEl.className = 'nav-rail';
+    navRailEl.setAttribute('aria-hidden', 'true');
+    navLinksWrap.appendChild(navRailEl);
+  } else if (navLinksWrap) {
+    navRailEl = qs('.nav-rail', navLinksWrap);
+  }
 
+  function syncNavRail(instant = false) {
+    if (!navRailEl || !navLinksWrap) return;
+    const activeA = qs('a.active', navLinksWrap);
+    if (!activeA) { navRailEl.style.opacity = '0'; return; }
+    if (instant || !motionOn) navRailEl.classList.add('no-trans');
+    navRailEl.style.width = `${activeA.offsetWidth}px`;
+    navRailEl.style.transform = `translate3d(${activeA.offsetLeft}px, 0, 0)`;
+    navRailEl.style.opacity = '1';
+    if (instant || !motionOn) {
+      void navRailEl.offsetWidth;
+      navRailEl.classList.remove('no-trans');
+    }
+  }
+
+  let activeSecId = '';
   function setActiveSection(id) {
+    if (id === activeSecId) return;
+    activeSecId = id;
     navLinks.forEach(a => {
       const on = a.getAttribute('href') === '#' + id;
       a.classList.toggle('active', on);
@@ -1543,12 +1571,35 @@
       a.classList.toggle('active', on);
       if (on) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
     });
+    syncNavRail(false);
   }
   setActiveSection('top');
 
   // Active section highlight is unified with syncWorldState() / scrollFrame() so nav, index, HUD, and CmdK never disagree.
 
   const WORLD_TO_SECTION = { paper: 'top', chrome: 'research', stars: 'systems', holo: 'ideas', cyber: 'methods', vapor: 'about' };
+
+  function probeWorldAt(py, wipeHit) {
+    if (wipeHit) return wipeHit.cutY > py ? wipeHit.w.from : wipeHit.w.to;
+    for (let i = 0; i < worldDefs.length; i++) {
+      const r = worldDefs[i][1].getBoundingClientRect();
+      if (r.top <= py && r.bottom >= py) return worldDefs[i][0];
+    }
+    return 'paper';
+  }
+
+  function applyWorldChrome(y, p, world, navWorld) {
+    nav.classList.toggle('scrolled', y > 24);
+    const navDark = navWorld !== 'paper';
+    const bodyDark = world !== 'paper';
+    nav.classList.toggle('on-dark', navDark);
+    body.classList.toggle('on-dark', bodyDark);
+    if (cursor) cursor.classList.toggle('on-dark', bodyDark);
+    if (navWorld !== activeNavWorld) { activeNavWorld = navWorld; html.dataset.navWorld = navWorld; }
+    if (world !== activeWorld) { activeWorld = world; html.dataset.world = world; }
+    if (WORLD_TO_SECTION[world]) setActiveSection(WORLD_TO_SECTION[world]);
+    updateLiveTelemetry(p, world);
+  }
 
   function syncWorldState() {
     const y = window.scrollY;
@@ -1568,19 +1619,10 @@
       if (r.top <= navProbeY && r.bottom >= navProbeY) navWipe = { w, cutY };
       if (r.top <= probeY && r.bottom >= probeY) probeWipe = { w, cutY };
     }
-    let world = 'paper';
-    if (probeWipe) {
-      world = probeWipe.cutY > probeY ? probeWipe.w.from : probeWipe.w.to;
-    } else {
-      for (let i = 0; i < worldDefs.length; i++) {
-        const r = worldDefs[i][1].getBoundingClientRect();
-        if (r.top <= probeY && r.bottom >= probeY) { world = worldDefs[i][0]; break; }
-      }
-    }
-    if (world !== activeWorld) { activeWorld = world; html.dataset.world = world; }
-    if (WORLD_TO_SECTION[world]) setActiveSection(WORLD_TO_SECTION[world]);
-    updateLiveTelemetry(p, world);
-    return { y, vh, p, probeY, navProbeY, navWipe, probeWipe, world };
+    const world = probeWorldAt(probeY, probeWipe);
+    const navWorld = probeWorldAt(navProbeY, navWipe);
+    applyWorldChrome(y, p, world, navWorld);
+    return { y, vh, p, probeY, navProbeY, navWipe, probeWipe, world, navWorld };
   }
 
   function scrollFrame() {
@@ -1690,37 +1732,9 @@
       if (r.top <= probeY && r.bottom >= probeY) probeWipe = { w, cutY };
     }
 
-    // dark nav/cursor state: split cleanly across the wipe blade, otherwise probe sections
-    let darkNow = false;
-    if (navWipe) {
-      darkNow = navWipe.cutY > navProbeY ? navWipe.w.fromDark : navWipe.w.toDark;
-    } else {
-      for (let i = 0; i < themeSections.length; i++) {
-        const r = themeSections[i].getBoundingClientRect();
-        if (r.top <= probeY && r.bottom >= probeY) { darkNow = true; break; }
-      }
-      if (!darkNow && themeBridge) {
-        const br = themeBridge.getBoundingClientRect();
-        if (br.top <= probeY && br.bottom >= probeY) darkNow = true;
-      }
-    }
-    nav.classList.toggle('on-dark', darkNow);
-    body.classList.toggle('on-dark', darkNow);
-    if (cursor) cursor.classList.toggle('on-dark', darkNow);
-
-    // which visual world owns the probe line right now
-    let world = 'paper';
-    if (probeWipe) {
-      world = probeWipe.cutY > probeY ? probeWipe.w.from : probeWipe.w.to;
-    } else {
-      for (let i = 0; i < worldDefs.length; i++) {
-        const r = worldDefs[i][1].getBoundingClientRect();
-        if (r.top <= probeY && r.bottom >= probeY) { world = worldDefs[i][0]; break; }
-      }
-    }
-    if (world !== activeWorld) { activeWorld = world; html.dataset.world = world; }
-    if (WORLD_TO_SECTION[world]) setActiveSection(WORLD_TO_SECTION[world]);
-    updateLiveTelemetry(p, world);
+    const world = probeWorldAt(probeY, probeWipe);
+    const navWorld = probeWorldAt(navProbeY, navWipe);
+    applyWorldChrome(y, p, world, navWorld);
   }
 
   function onScroll() {
@@ -1744,7 +1758,8 @@
       syncResearch();
       if (currentPaper >= 0) centerPaper(currentPaper, false);
       Field.resize();
-      if (motionOn) onScroll();
+      syncNavRail(true);
+      onScroll();
     }, 160);
   }
 
