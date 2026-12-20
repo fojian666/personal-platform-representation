@@ -890,7 +890,13 @@ html[data-cyber="b"] .methods .sec-lead.light{color:#B9C3D2}
 html[data-cyber="b"] #methods .sec-title span{
   font-style:italic;font-weight:500;letter-spacing:-.02em;
   padding:.12em .2em .24em;margin:-.12em -.2em -.24em;
+  background-image:linear-gradient(100deg,#00E5FF 0%,#9CF6FF 12%,#FFFFFF 24%,#FF86B3 36%,#FF2E88 44%,#00E5FF 50%,#9CF6FF 62%,#FFFFFF 74%,#FF86B3 86%,#FF2E88 94%,#00E5FF 100%);
+  background-size:200% 100%;background-position:0% 0;
+  -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 18px rgba(0,229,255,.36)) drop-shadow(0 0 26px rgba(255,46,136,.24));
+  animation:methodsFlow 7.8s linear infinite;
 }
+@keyframes methodsFlow{from{background-position:0% 0}to{background-position:100% 0}}
 html[data-cyber="b"] .method-rail{background:rgba(0,229,255,.26)}
 html[data-cyber="b"] .method-rail span{background:linear-gradient(180deg,var(--cyber-cyan),var(--cyber-magenta))}
 html[data-cyber="b"] .method-list::before{background-image:repeating-linear-gradient(90deg,rgba(0,229,255,.4) 0 1px,transparent 1px 26px)}
@@ -1130,7 +1136,13 @@ html[data-cyber="b"] #systems .sys-field{position:absolute;inset:0;width:100%;he
 html[data-cyber="b"] #systems .sec-title span{
   font-style:italic;font-weight:500;letter-spacing:-.02em;
   padding:.12em .2em .24em;margin:-.12em -.2em -.24em;
-  color:#f1f5ff;text-shadow:0 0 36px rgba(120,155,255,.4)}
+  background-image:linear-gradient(125deg,#dbe9ff 0%,#8fb4ff 14%,#5c7eff 24%,#ffffff 34%,#cfe0ff 44%,#dbe9ff 50%,#8fb4ff 64%,#5c7eff 74%,#ffffff 84%,#cfe0ff 94%,#dbe9ff 100%);
+  background-size:200% 100%;background-position:0% 0;
+  -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 6px 26px rgba(95,138,255,.42));
+  animation:systemsSheen 9.5s linear infinite;
+}
+@keyframes systemsSheen{from{background-position:0% 0}to{background-position:100% 0}}
 html[data-cyber="b"] #systems .sec-lead{color:#aebbd9}
 html[data-cyber="b"] #systems .sec-head::before{color:#8fa6d6;background-image:linear-gradient(#9fb8ff,#9fb8ff)}
 html[data-cyber="b"] #systems .sec-head::after{-webkit-text-stroke-color:rgba(170,190,255,.2)}

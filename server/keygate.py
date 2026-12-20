@@ -21,19 +21,37 @@ HOST = os.environ.get("KEYGATE_HOST", "127.0.0.1")
 PORT = int(os.environ.get("KEYGATE_PORT", "9099"))
 KEY_FILE = os.environ.get("KEYGATE_KEY", "/etc/keygate/key.json")
 SECRET_FILE = os.environ.get("KEYGATE_SECRET", "/etc/keygate/secret")
+COOKIE_SECURE = os.environ.get("KEYGATE_SECURE", "").strip().lower() in ("1", "true", "yes")
 COOKIE_NAME = "index_gate"
 COOKIE_TTL = 30 * 24 * 3600
 MAX_BODY = 1024
 MAX_FAILS = 5
 LOCK_SECONDS = 60
+MAX_FAIL_ENTRIES = 10000
 
 _lock = threading.Lock()
-_fails = {}  # ip -> [count, lock_until]
+_fails = {}  # ip -> [count, lock_until, last_seen]
+
+_cache_lock = threading.Lock()
+_key_cache = {"mtime_ns": None, "data": None}
+_secret_cache = {"mtime_ns": None, "data": None}
 
 
 def load_key():
+    st = os.stat(KEY_FILE)
+    with _cache_lock:
+        if _key_cache["mtime_ns"] == st.st_mtime_ns and _key_cache["data"] is not None:
+            return _key_cache["data"]
     with open(KEY_FILE, "r", encoding="utf-8") as f:
-        return json.load(f)
+        data = json.load(f)
+    with _cache_lock:
+        _key_cache["mtime_ns"] = st.st_mtime_ns
+        _key_cache["data"] = data
+    return data
+
+
+def key_fingerprint() -> str:
+    return str(load_key().get("hash", ""))[:16]
 
 
 def verify_key(candidate: str) -> bool:
@@ -46,9 +64,16 @@ def verify_key(candidate: str) -> bool:
 
 def load_secret() -> bytes:
     try:
+        st = os.stat(SECRET_FILE)
+        with _cache_lock:
+            if _secret_cache["mtime_ns"] == st.st_mtime_ns and _secret_cache["data"]:
+                return _secret_cache["data"]
         with open(SECRET_FILE, "rb") as f:
             data = f.read().strip()
             if data:
+                with _cache_lock:
+                    _secret_cache["mtime_ns"] = st.st_mtime_ns
+                    _secret_cache["data"] = data
                 return data
     except FileNotFoundError:
         pass
@@ -57,13 +82,21 @@ def load_secret() -> bytes:
     with open(SECRET_FILE, "wb") as f:
         f.write(data)
     os.chmod(SECRET_FILE, 0o600)
+    st = os.stat(SECRET_FILE)
+    with _cache_lock:
+        _secret_cache["mtime_ns"] = st.st_mtime_ns
+        _secret_cache["data"] = data
     return data
 
 
+def _sign_exp(exp_s: str) -> str:
+    msg = f"{exp_s}:{key_fingerprint()}".encode("ascii")
+    return hmac.new(load_secret(), msg, hashlib.sha256).hexdigest()
+
+
 def make_token() -> str:
-    exp = int(time.time()) + COOKIE_TTL
-    sig = hmac.new(load_secret(), str(exp).encode("ascii"), hashlib.sha256).hexdigest()
-    return f"{exp}.{sig}"
+    exp_s = str(int(time.time()) + COOKIE_TTL)
+    return f"{exp_s}.{_sign_exp(exp_s)}"
 
 
 def valid_token(token: str) -> bool:
@@ -74,7 +107,10 @@ def valid_token(token: str) -> bool:
         return False
     if exp < int(time.time()):
         return False
-    want = hmac.new(load_secret(), exp_s.encode("ascii"), hashlib.sha256).hexdigest()
+    try:
+        want = _sign_exp(exp_s)
+    except Exception:
+        return False
     return hmac.compare_digest(sig, want)
 
 
@@ -92,26 +128,46 @@ def client_ip(handler) -> str:
     return (handler.headers.get("X-Real-IP") or handler.client_address[0] or "").strip()
 
 
+def _cookie_flags(handler) -> str:
+    proto = (handler.headers.get("X-Forwarded-Proto") or "").strip().lower()
+    secure = "; Secure" if (COOKIE_SECURE or proto == "https") else ""
+    return f"Path=/; HttpOnly; SameSite=Lax{secure}"
+
+
+def _prune_fails(now: float):
+    if len(_fails) < MAX_FAIL_ENTRIES:
+        return
+    expired = [k for k, v in _fails.items() if (v[1] and v[1] <= now) or (now - v[2] > LOCK_SECONDS * 2)]
+    for k in expired:
+        _fails.pop(k, None)
+    if len(_fails) >= MAX_FAIL_ENTRIES:
+        oldest = sorted(_fails.items(), key=lambda kv: kv[1][2])[: len(_fails) - MAX_FAIL_ENTRIES + 1]
+        for k, _ in oldest:
+            _fails.pop(k, None)
+
+
 def rate_check(ip: str):
     now = time.time()
-    ent = _fails.get(ip)
-    if not ent:
+    with _lock:
+        ent = _fails.get(ip)
+        if not ent:
+            return 0
+        if ent[1] > now:
+            return int(ent[1] - now) + 1
         return 0
-    if ent[1] > now:
-        return int(ent[1] - now) + 1
-    return 0
 
 
 def rate_fail(ip: str):
     now = time.time()
     with _lock:
+        _prune_fails(now)
         ent = _fails.get(ip)
-        if not ent or ent[1] <= now and ent[0] >= MAX_FAILS:
-            ent = [1, 0]
+        if not ent or (ent[1] <= now and ent[0] >= MAX_FAILS):
+            ent = [1, 0, now]
         else:
-            ent = [ent[0] + 1, 0]
+            ent = [ent[0] + 1, 0, now]
         if ent[0] >= MAX_FAILS:
-            ent = [ent[0], now + LOCK_SECONDS]
+            ent = [ent[0], now + LOCK_SECONDS, now]
         _fails[ip] = ent
     return now + LOCK_SECONDS if ent[0] >= MAX_FAILS else 0
 
@@ -153,7 +209,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, "ok", "text/plain; charset=utf-8")
             return self._send(401, "unauthorized", "text/plain; charset=utf-8")
         if path == "/logout":
-            clear = f"{COOKIE_NAME}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax"
+            fetch_site = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+            if fetch_site == "cross-site":
+                return self._send(403, "forbidden", "text/plain; charset=utf-8")
+            clear = f"{COOKIE_NAME}=; Max-Age=0; {_cookie_flags(self)}"
             return self._send(302, b"", "text/plain; charset=utf-8", [("Set-Cookie", clear), ("Location", "/login")])
         return self._send(404, "not found", "text/plain; charset=utf-8")
 
@@ -190,7 +249,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(500, '{"ok":false,"error":"server"}')
         if ok:
             rate_ok(ip)
-            cookie = f"{COOKIE_NAME}={make_token()}; Max-Age={COOKIE_TTL}; Path=/; HttpOnly; SameSite=Lax"
+            cookie = f"{COOKIE_NAME}={make_token()}; Max-Age={COOKIE_TTL}; {_cookie_flags(self)}"
             return self._send(200, '{"ok":true}', extra=[("Set-Cookie", cookie)])
         time.sleep(0.45)
         locked = rate_fail(ip)
