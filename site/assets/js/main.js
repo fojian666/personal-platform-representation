@@ -582,6 +582,20 @@
         <div class="m-bar-labels"><span>OURS ${vs[1]}</span><span>BASE ${vs[2]}</span></div>
       </div>`;
     }
+    const rangeArr = s.match(/([0-9]+(?:\.[0-9]+)?)%?\s*[–-]\s*([0-9]+(?:\.[0-9]+)?)%?\s*(?:→|->)\s*([0-9]+(?:\.[0-9]+)?)%?\s*[–-]\s*([0-9]+(?:\.[0-9]+)?)%?/);
+    if (rangeArr) {
+      const a = (parseFloat(rangeArr[1]) + parseFloat(rangeArr[2])) / 2;
+      const b = (parseFloat(rangeArr[3]) + parseFloat(rangeArr[4])) / 2;
+      const max = Math.max(a, b, 0.0001);
+      const wa = Math.max(14, Math.min(100, Math.round((a / max) * 100)));
+      const wb = Math.max(14, Math.min(100, Math.round((b / max) * 100)));
+      const isPct = s.includes('%') ? '%' : '';
+      return `<div class="m-bar-wrap" aria-hidden="true">
+        <div class="m-bar-track"><i class="m-bar-fill is-base" style="--bar-w:${wa}%"></i></div>
+        <div class="m-bar-track"><i class="m-bar-fill" style="--bar-w:${wb}%"></i></div>
+        <div class="m-bar-labels"><span>BEFORE ${rangeArr[1]}${isPct}–${rangeArr[2]}${isPct}</span><span>AFTER ${rangeArr[3]}${isPct}–${rangeArr[4]}${isPct}</span></div>
+      </div>`;
+    }
     const arr = s.match(/([0-9]+(?:\.[0-9]+)?)\s*(?:→|->)\s*([0-9]+(?:\.[0-9]+)?)/);
     if (arr) {
       const a = parseFloat(arr[1]), b = parseFloat(arr[2]);
