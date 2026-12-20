@@ -312,7 +312,7 @@
         ["+21.9 pp", "Franka 严格成功提升；扰动减少 93%–95%"],
         ["13-54 ms", "NOCS / HOPE 场景的规划耗时"]
       ],
-      output: "投稿稿里附中英文对照精读稿、三位盲审专家意见，以及一份法证一致性审计报告。",
+      output: "投稿包里附中英文对照精读稿、三位盲审专家意见，以及一份法证一致性审计报告。",
       tags: ["RGB-D", "线性规划", "遮挡推理", "桌面重排", "Franka 仿真"]
     },
     p4: {
@@ -344,7 +344,7 @@
       kicker: "NLP / 讽刺识别",
       title: "UNMUTE",
       subtitle: "超越阈值：用稀疏 MLP 掩码让大语言模型中的反讽重新发声",
-      status: "投稿稿 / 合作完成",
+      status: "投稿版 / 合作完成",
       img: "assets/img/p5-unmute.webp",
       alt: "UNMUTE 稀疏 MLP 掩码与读出分数重排机制示意",
       caption: "Figure: Beyond the Threshold, UNMUTE sparse MLP mask overview.",
