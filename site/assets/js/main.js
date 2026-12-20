@@ -1606,16 +1606,16 @@
         w.el.style.setProperty('--heat', heat.toFixed(4));
         if (r.bottom > -120 && r.top < vh + 120) {
           const stepTick = Math.floor(wp * 140);
-          const toWave = clamp((wp - 0.16) / 0.56, 0, 1);
+          const toWave = clamp((wp - 0.16) / 0.54, 0, 1) * 1.22;
           const toN = Math.max(1, w.toChars.length - 1);
           for (let j = 0; j < w.toChars.length; j++) {
             const c = w.toChars[j];
             if (c.isSpace) continue;
             const pos = j / toN;
-            if (toWave >= pos + 0.13) {
+            if (wp >= 0.74 || toWave >= pos + 0.13) {
               if (c.el.textContent !== c.ch) c.el.textContent = c.ch;
               c.el.classList.remove('is-hot', 'is-pre');
-            } else if (toWave >= pos - 0.14) {
+            } else if (toWave >= pos - 0.14 && wp > 0.14) {
               const g = WIPE_GLYPHS[(stepTick + j * 7 + i * 3) % WIPE_GLYPHS.length];
               if (c.el.textContent !== g) c.el.textContent = g;
               c.el.classList.add('is-hot');
@@ -1626,17 +1626,20 @@
               c.el.classList.add('is-pre');
             }
           }
-          const fromWave = clamp((wp - 0.28) / 0.46, 0, 1);
+          const fromWave = clamp((wp - 0.28) / 0.44, 0, 1) * 1.24;
           const fromN = Math.max(1, w.fromChars.length - 1);
           for (let j = 0; j < w.fromChars.length; j++) {
             const c = w.fromChars[j];
             if (c.isSpace) continue;
             const pos = j / fromN;
-            if (fromWave > pos + 0.16) {
+            if (wp <= 0.26) {
+              if (c.el.textContent !== c.ch) c.el.textContent = c.ch;
+              c.el.classList.remove('is-hot', 'is-gone');
+            } else if (wp >= 0.76 || fromWave > pos + 0.16) {
               if (c.el.textContent !== c.ch) c.el.textContent = c.ch;
               c.el.classList.remove('is-hot');
               c.el.classList.add('is-gone');
-            } else if (fromWave >= pos - 0.08 && wp > 0.29) {
+            } else if (fromWave >= pos - 0.08) {
               const g = WIPE_GLYPHS[(stepTick + j * 5 + i * 11) % WIPE_GLYPHS.length];
               if (c.el.textContent !== g) c.el.textContent = g;
               c.el.classList.add('is-hot');
