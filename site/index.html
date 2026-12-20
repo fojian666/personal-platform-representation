@@ -21,7 +21,7 @@
 <link rel="preload" href="assets/fonts/lxgw-wenkai-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/lxgw-wenkai-medium.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="theme-color" content="#F1EEE5">
-<link rel="stylesheet" href="assets/css/main.css?v=20261220r">
+<link rel="stylesheet" href="assets/css/main.css?v=20261220s">
 <noscript><style>.loader,.cursor,.motion-toggle,.progress,.index{display:none!important}.reveal,.reveal-lines>span,.hero-title .line-in,.hero-statement,.hero-actions,.hero-foot,.hero-canvas,.dossier-head,.dossier-peek,.dossier-list li{opacity:1!important;transform:none!important}.research-pin{height:auto!important}.research-sticky{position:static!important;height:auto!important}.research-track{overflow-x:auto!important;transform:none!important}.marquee-track{animation:none!important}</style></noscript>
 <script>
 (function(){var d=document.documentElement;d.classList.remove('no-js');d.classList.add('js');
@@ -69,10 +69,8 @@ d.dataset.lang=l;if(l==='en')d.lang='en';})();
       <a href="#about" data-scramble>About</a>
     </nav>
     <div class="nav-right">
-      <button class="cmd-trigger mono" id="cmdTrigger" type="button" aria-label="打开命令面板 (⌘K)" title="Command Palette (⌘K)"><span class="cmd-k-ico">⌘K</span></button>
-      <button class="sfx-toggle mono" id="sfxToggle" type="button" aria-pressed="false" title="Toggle subtle UI sound">SFX OFF</button>
-      <button class="motion-toggle mono" id="motionToggle" type="button" aria-pressed="true">MOTION ON</button>
-      <button type="button" class="lang-switch mono" id="langBtn" aria-label="EN — Switch to English">EN</button>
+            <button class="motion-toggle mono" id="motionToggle" type="button" aria-pressed="true">MOTION ON</button>
+<button type="button" class="lang-switch mono" id="langBtn" aria-label="EN — Switch to English">EN</button>
       <a class="nav-cta magnetic" href="https://github.com/fojian666" target="_blank" rel="noopener">GitHub <span class="ico">↗</span></a>
     </div>
   </div>
@@ -156,29 +154,10 @@ d.dataset.lang=l;if(l==='en')d.lang='en';})();
       <div class="research-sticky" id="researchSticky">
         <div class="research-top container">
           <span class="research-hint mono">Selected Papers / 2026 / 自动轮播</span>
-          <div class="research-actions">
-            <div class="view-switch mono" id="researchViewSwitch" role="tablist" aria-label="研究视图切换">
-              <button type="button" class="view-btn active" data-view="gallery" role="tab" aria-selected="true">GALLERY</button>
-              <button type="button" class="view-btn" data-view="graph" role="tab" aria-selected="false">GRAPH</button>
-            </div>
-            <div class="research-ctrl" id="researchCtrl">
-              <button type="button" class="ctrl-btn magnetic" data-mag="4" id="paperPrev" aria-label="上一篇">←</button>
-              <span class="research-counter mono" id="paperCounter">01 / 06</span>
-              <button type="button" class="ctrl-btn magnetic" data-mag="4" id="paperNext" aria-label="下一篇">→</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="research-graph-wrap container" id="researchGraphWrap" hidden>
-          <div class="research-graph-stage" id="researchGraphStage">
-            <canvas class="research-graph-canvas" id="researchGraphCanvas" aria-label="研究脉络知识图谱"></canvas>
-            <div class="graph-legend mono" id="graphLegend">
-              <span><i style="--dot:#8fb8ff"></i>Spatial / Robotics</span>
-              <span><i style="--dot:#d4a6ff"></i>Inference Geometry</span>
-              <span><i style="--dot:#8ff0ff"></i>Eval &amp; Simulation</span>
-              <span class="graph-tip">DRAG NODES · CLICK TO OPEN</span>
-            </div>
-            <div class="graph-hover-card" id="graphHoverCard" aria-hidden="true"></div>
+          <div class="research-ctrl">
+            <button type="button" class="ctrl-btn magnetic" data-mag="4" id="paperPrev" aria-label="上一篇">←</button>
+            <span class="research-counter mono" id="paperCounter">01 / 06</span>
+            <button type="button" class="ctrl-btn magnetic" data-mag="4" id="paperNext" aria-label="下一篇">→</button>
           </div>
         </div>
 
@@ -560,33 +539,7 @@ d.dataset.lang=l;if(l==='en')d.lang='en';})();
   </div>
 </div>
 
-<!-- IMAGE LIGHTBOX -->
-<div class="img-lightbox" id="imgLightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-label="论文插图放大预览">
-  <div class="img-lightbox-backdrop" data-lb-close></div>
-  <div class="img-lightbox-body">
-    <button class="img-lightbox-close mono" type="button" data-lb-close aria-label="关闭预览">CLOSE [ESC]</button>
-    <img id="imgLightboxImg" src="" alt="">
-    <p class="img-lightbox-cap mono" id="imgLightboxCap"></p>
-  </div>
-</div>
-
-<!-- COMMAND PALETTE (⌘K) -->
-<div class="cmd-overlay" id="cmdOverlay" aria-hidden="true">
-  <div class="cmd-backdrop" data-cmd-close></div>
-  <div class="cmd-dialog" role="dialog" aria-modal="true" aria-label="Archive Command Palette">
-    <div class="cmd-head">
-      <span class="cmd-prompt mono">&gt;_</span>
-      <input type="text" id="cmdInput" class="cmd-input" placeholder="搜索论文、关键词、板块或指令… / Search papers, topics, commands..." autocomplete="off" spellcheck="false">
-      <kbd class="cmd-esc mono">ESC</kbd>
-    </div>
-    <div class="cmd-list" id="cmdList" role="listbox"></div>
-    <div class="cmd-foot mono">
-      <span>↑↓ SELECT</span><span>↵ RUN</span><span>⌘K TOGGLE</span>
-    </div>
-  </div>
-</div>
-
-<script src="assets/js/i18n-data.js?v=20261220r" defer></script>
-<script src="assets/js/main.js?v=20261220r" defer></script>
+<script src="assets/js/i18n-data.js?v=20261220s" defer></script>
+<script src="assets/js/main.js?v=20261220s" defer></script>
 </body>
 </html>

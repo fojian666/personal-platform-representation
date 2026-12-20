@@ -567,8 +567,8 @@
       const wa = Math.max(12, Math.min(100, Math.round((a / max) * 100)));
       const wb = Math.max(12, Math.min(100, Math.round((b / max) * 100)));
       return `<div class="m-bar-wrap" aria-hidden="true">
-        <div class="m-bar-track"><span class="m-bar-fill" style="--bar-w:${wa}%"></span></div>
-        <div class="m-bar-track"><span class="m-bar-fill is-base" style="--bar-w:${wb}%"></span></div>
+        <div class="m-bar-track"><i class="m-bar-fill" style="--bar-w:${wa}%"></i></div>
+        <div class="m-bar-track"><i class="m-bar-fill is-base" style="--bar-w:${wb}%"></i></div>
         <div class="m-bar-labels"><span>OURS ${vs[1]}</span><span>BASE ${vs[2]}</span></div>
       </div>`;
     }
@@ -579,8 +579,8 @@
       const wa = Math.max(14, Math.min(100, Math.round((a / max) * 100)));
       const wb = Math.max(14, Math.min(100, Math.round((b / max) * 100)));
       return `<div class="m-bar-wrap" aria-hidden="true">
-        <div class="m-bar-track"><span class="m-bar-fill is-base" style="--bar-w:${wa}%"></span></div>
-        <div class="m-bar-track"><span class="m-bar-fill" style="--bar-w:${wb}%"></span></div>
+        <div class="m-bar-track"><i class="m-bar-fill is-base" style="--bar-w:${wa}%"></i></div>
+        <div class="m-bar-track"><i class="m-bar-fill" style="--bar-w:${wb}%"></i></div>
         <div class="m-bar-labels"><span>BEFORE ${arr[1]}</span><span>AFTER ${arr[2]}</span></div>
       </div>`;
     }
@@ -588,14 +588,14 @@
     if (pct) {
       const n = Math.abs(parseFloat(pct[1]));
       const w = pct[2].toLowerCase() === 'pp' ? Math.max(28, Math.min(96, Math.round(n * 3.1))) : Math.max(24, Math.min(100, Math.round(n)));
-      return `<div class="m-bar-wrap" aria-hidden="true"><div class="m-bar-track"><span class="m-bar-fill" style="--bar-w:${w}%"></span></div></div>`;
+      return `<div class="m-bar-wrap" aria-hidden="true"><div class="m-bar-track"><i class="m-bar-fill" style="--bar-w:${w}%"></i></div></div>`;
     }
     const dec = s.match(/^0\.([0-9]{2,4})/);
     if (dec) {
       const w = Math.max(20, Math.min(100, Math.round(parseFloat('0.' + dec[1]) * 100)));
-      return `<div class="m-bar-wrap" aria-hidden="true"><div class="m-bar-track"><span class="m-bar-fill" style="--bar-w:${w}%"></span></div></div>`;
+      return `<div class="m-bar-wrap" aria-hidden="true"><div class="m-bar-track"><i class="m-bar-fill" style="--bar-w:${w}%"></i></div></div>`;
     }
-    return `<div class="m-bar-wrap" aria-hidden="true"><div class="m-bar-track"><span class="m-bar-fill" style="--bar-w:74%"></span></div></div>`;
+    return `<div class="m-bar-wrap" aria-hidden="true"><div class="m-bar-track"><i class="m-bar-fill" style="--bar-w:74%"></i></div></div>`;
   }
 
   function buildBibTeX(id) {
@@ -2440,8 +2440,7 @@
      12. Web Audio Tactile Synthesizer (SFX OFF by default)
      ------------------------------------------------------------ */
   const SFX = (() => {
-    let on = false, ctx = null, lastTick = 0;
-    const btn = qs('#sfxToggle');
+    let on = false, ctx = null, lastTick = 0, btn = null;
     function ensureCtx() {
       if (!ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -2478,6 +2477,7 @@
       if (on) tone(660, 0.07, 0.025, 'triangle', 920);
     }
     function init() {
+      btn = qs('#sfxToggle');
       try { on = localStorage.getItem('archive_sfx') === '1'; } catch (_) { on = false; }
       syncBtn();
       if (btn) btn.addEventListener('click', () => toggle());
@@ -2506,7 +2506,7 @@
   /* ------------------------------------------------------------
      13. Live Telemetry (Hero HUD + Right Sector Rail Depth)
      ------------------------------------------------------------ */
-  let hudSectorEl = null, hudDepthEl = null, hudBarEl = null, indexDepthEl = null;
+  let hudSectorEl = null, hudDepthEl = null, hudBarEl = null, indexSectorEl = null, indexDepthEl = null;
   const WORLD_LABELS = {
     paper: '00 HERO',
     chrome: '01 CHROME',
@@ -2517,9 +2517,11 @@
   };
   function updateLiveTelemetry(p, world) {
     const pct = String(Math.round(clamp(p, 0, 1) * 100)).padStart(2, '0') + '%';
-    if (hudSectorEl) hudSectorEl.textContent = WORLD_LABELS[world] || '00 HERO';
+    const label = WORLD_LABELS[world] || '00 HERO';
+    if (hudSectorEl) hudSectorEl.textContent = label;
     if (hudDepthEl) hudDepthEl.textContent = pct;
     if (hudBarEl) hudBarEl.style.setProperty('--hud-depth', pct);
+    if (indexSectorEl) indexSectorEl.textContent = label;
     if (indexDepthEl) indexDepthEl.textContent = pct;
   }
 
@@ -2570,7 +2572,7 @@
     const stage = qs('#researchGraphStage');
     const canvas = qs('#researchGraphCanvas');
     const hoverCard = qs('#graphHoverCard');
-    const ctrl = qs('#researchCtrl');
+    const ctrl = qs('.research-ctrl', qs('#researchSticky'));
     const progressEl = qs('.research-progress');
     if (!sw || !wrap || !canvas || !stage) return;
     const ctx = canvas.getContext && canvas.getContext('2d');
@@ -2803,9 +2805,12 @@
       wrap.hidden = mode !== 'graph';
       if (mode === 'graph') {
         clearAutoplay();
-        build();
-        draw(0);
-        start();
+        visible = true;
+        requestAnimationFrame(() => {
+          build();
+          draw(performance.now());
+          start();
+        });
       } else {
         resetAutoplay();
       }
@@ -2821,10 +2826,15 @@
 
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(entries => {
-        entries.forEach(en => { visible = en.isIntersecting; if (visible) start(); });
-      }, { threshold: 0.04 }).observe(wrap);
+        entries.forEach(en => {
+          if (mode === 'graph') {
+            visible = en.isIntersecting;
+            if (visible) start();
+          }
+        });
+      }, { threshold: 0.02 }).observe(wrap);
     } else { visible = true; }
-    window.addEventListener('resize', () => { if (mode === 'graph') { build(); draw(0); } });
+    window.addEventListener('resize', () => { if (mode === 'graph') { build(); draw(performance.now()); } });
   }
 
   /* ------------------------------------------------------------
@@ -3039,13 +3049,13 @@
       hudBarEl = qs('#hudBar', hud);
     }
     const idxEl = qs('#index');
-    if (idxEl && !qs('.index-depth', idxEl)) {
-      const d = document.createElement('div');
-      d.className = 'index-depth mono';
-      d.id = 'indexDepth';
-      d.textContent = '00%';
-      idxEl.appendChild(d);
-      indexDepthEl = d;
+    if (idxEl && !qs('.index-telemetry', idxEl)) {
+      const box = document.createElement('div');
+      box.className = 'index-telemetry mono';
+      box.innerHTML = '<span class="idx-sec" id="indexSector">00 HERO</span><span id="indexDepth">00%</span>';
+      idxEl.appendChild(box);
+      indexSectorEl = qs('#indexSector', box);
+      indexDepthEl = qs('#indexDepth', box);
     }
     // light -> dark handoff strip between Ideas (03) and Methods (04)
     const methods = qs('#methods');
@@ -3095,7 +3105,103 @@
     html.dataset.world = activeWorld;
   }
 
+  /* Mount interactive workstation DOM nodes AFTER i18nTargets resolves original HTML paths */
+  function mountWorkstationDOM() {
+    const navRight = qs('.nav-right');
+    const motionBtn = qs('#motionToggle');
+    if (navRight && !qs('#cmdTrigger')) {
+      const cmdBtn = document.createElement('button');
+      cmdBtn.className = 'cmd-trigger mono';
+      cmdBtn.id = 'cmdTrigger';
+      cmdBtn.type = 'button';
+      cmdBtn.setAttribute('aria-label', '打开命令面板 (⌘K)');
+      cmdBtn.title = 'Command Palette (⌘K)';
+      cmdBtn.innerHTML = '<span class="cmd-k-ico">⌘K</span>';
+      const sfxBtn = document.createElement('button');
+      sfxBtn.className = 'sfx-toggle mono';
+      sfxBtn.id = 'sfxToggle';
+      sfxBtn.type = 'button';
+      sfxBtn.setAttribute('aria-pressed', 'false');
+      sfxBtn.title = 'Toggle subtle UI sound';
+      sfxBtn.textContent = 'SFX OFF';
+      navRight.insertBefore(cmdBtn, motionBtn || navRight.firstChild);
+      navRight.insertBefore(sfxBtn, motionBtn || navRight.firstChild);
+    }
+
+    const rTop = qs('.research-top');
+    const rCtrl = rTop && qs('.research-ctrl', rTop);
+    if (rTop && !qs('#researchViewSwitch')) {
+      const sw = document.createElement('div');
+      sw.className = 'view-switch mono';
+      sw.id = 'researchViewSwitch';
+      sw.setAttribute('role', 'tablist');
+      sw.setAttribute('aria-label', '研究视图切换');
+      sw.innerHTML =
+        '<button type="button" class="view-btn active" data-view="gallery" role="tab" aria-selected="true">GALLERY</button>' +
+        '<button type="button" class="view-btn" data-view="graph" role="tab" aria-selected="false">GRAPH</button>';
+      rTop.insertBefore(sw, rCtrl || null);
+    }
+
+    const rSticky = qs('#researchSticky');
+    if (rSticky && !qs('#researchGraphWrap')) {
+      const wrap = document.createElement('div');
+      wrap.className = 'research-graph-wrap container';
+      wrap.id = 'researchGraphWrap';
+      wrap.hidden = true;
+      wrap.innerHTML =
+        '<div class="research-graph-stage" id="researchGraphStage">' +
+          '<canvas class="research-graph-canvas" id="researchGraphCanvas" aria-label="研究脉络知识图谱"></canvas>' +
+          '<div class="graph-legend mono" id="graphLegend">' +
+            '<span><i style="--dot:#8fb8ff"></i>Spatial / Robotics</span>' +
+            '<span><i style="--dot:#d4a6ff"></i>Inference Geometry</span>' +
+            '<span><i style="--dot:#8ff0ff"></i>Eval &amp; Simulation</span>' +
+            '<span class="graph-tip">DRAG NODES · CLICK TO OPEN</span>' +
+          '</div>' +
+          '<div class="graph-hover-card" id="graphHoverCard" aria-hidden="true"></div>' +
+        '</div>';
+      rSticky.insertBefore(wrap, qs('#researchTrack', rSticky) || null);
+    }
+
+    if (!qs('#imgLightbox')) {
+      const lb = document.createElement('div');
+      lb.className = 'img-lightbox';
+      lb.id = 'imgLightbox';
+      lb.setAttribute('aria-hidden', 'true');
+      lb.setAttribute('role', 'dialog');
+      lb.setAttribute('aria-modal', 'true');
+      lb.setAttribute('aria-label', '论文插图放大预览');
+      lb.innerHTML =
+        '<div class="img-lightbox-backdrop" data-lb-close></div>' +
+        '<div class="img-lightbox-body">' +
+          '<button class="img-lightbox-close mono" type="button" data-lb-close aria-label="关闭预览">CLOSE [ESC]</button>' +
+          '<img id="imgLightboxImg" src="" alt="">' +
+          '<p class="img-lightbox-cap mono" id="imgLightboxCap"></p>' +
+        '</div>';
+      body.appendChild(lb);
+    }
+
+    if (!qs('#cmdOverlay')) {
+      const ov = document.createElement('div');
+      ov.className = 'cmd-overlay';
+      ov.id = 'cmdOverlay';
+      ov.setAttribute('aria-hidden', 'true');
+      ov.innerHTML =
+        '<div class="cmd-backdrop" data-cmd-close></div>' +
+        '<div class="cmd-dialog" role="dialog" aria-modal="true" aria-label="Archive Command Palette">' +
+          '<div class="cmd-head">' +
+            '<span class="cmd-prompt mono">&gt;_</span>' +
+            '<input type="text" id="cmdInput" class="cmd-input" placeholder="搜索论文、关键词、板块或指令… / Search papers, topics, commands..." autocomplete="off" spellcheck="false">' +
+            '<kbd class="cmd-esc mono">ESC</kbd>' +
+          '</div>' +
+          '<div class="cmd-list" id="cmdList" role="listbox"></div>' +
+          '<div class="cmd-foot mono"><span>↑↓ SELECT</span><span>↵ RUN</span><span>⌘K TOGGLE</span></div>' +
+        '</div>';
+      body.appendChild(ov);
+    }
+  }
+
   function boot() {
+    mountWorkstationDOM();
     SFX.init();
     applyLanguage(lang, { initial: true });
     initCyberUI();
