@@ -50,6 +50,7 @@ body{
   font-family:var(--font-sans);font-size:16px;line-height:1.7;
   -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
   overflow-x:hidden;
+  overflow-x:clip;
 }
 body.loading{overflow:hidden;height:100vh}
 /* read-only surface: no text selection, copy, image drag or iOS long-press callout */
@@ -2189,3 +2190,271 @@ html[data-world="vapor"]{
   .cmd-preview{display:none}
   .cmd-foot-hints{display:none}
 }
+
+/* ==========================================================================
+   SCROLL-DRIVEN STICKY WORLD WIPE (Option C — Split-Line Curtain)
+   ========================================================================== */
+.world-wipe{
+  position:relative;
+  height:165vh;
+  z-index:2;
+  pointer-events:none;
+  --p:0;
+  --blade-a:#9ec5ff;
+  --blade-b:#5fe3ff;
+  --blade-glow:rgba(120,196,255,.38);
+}
+.wipe-stage{
+  position:sticky;
+  top:0;
+  height:100vh;
+  width:100%;
+  overflow:hidden;
+  contain:layout style paint;
+}
+.wipe-layer{
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  will-change:clip-path;
+}
+.wipe-layer.is-from{
+  z-index:1;
+  clip-path:inset(0 0 calc(var(--p, 0) * 100%) 0);
+}
+.wipe-layer.is-to{
+  z-index:2;
+  clip-path:inset(calc((1 - var(--p, 0)) * 100%) 0 0 0);
+}
+.wipe-decor{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+}
+.wipe-copy{
+  position:relative;
+  z-index:2;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  text-align:center;
+  gap:14px;
+  padding-inline:24px;
+}
+.wipe-kicker{
+  font-size:11.5px;
+  letter-spacing:.26em;
+  text-transform:uppercase;
+  opacity:.72;
+}
+.wipe-title{
+  font-family:var(--font-serif);
+  font-size:clamp(42px,7.2vw,108px);
+  line-height:.96;
+  letter-spacing:-.025em;
+  font-weight:400;
+}
+.wipe-sub{
+  font-size:12px;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  opacity:.64;
+}
+
+/* 6 World Surfaces */
+.wipe-layer.w-paper{
+  background:radial-gradient(ellipse 80% 60% at 50% 45%,#fdfbf7 0%,#f4f0e8 60%,#eae4d7 100%);
+  color:#171614;
+}
+.wipe-layer.w-paper .wipe-decor{
+  background-image:radial-gradient(rgba(23,22,20,.14) 1px,transparent 1px);
+  background-size:24px 24px;
+  opacity:.55;
+}
+.wipe-layer.w-paper .wipe-kicker{color:#6a6257}
+.wipe-layer.w-paper .wipe-sub{color:#5a5248}
+
+.wipe-layer.w-chrome{
+  background:radial-gradient(ellipse 75% 58% at 50% 42%,#1a2232 0%,#0c1018 58%,#06080d 100%);
+  color:#eef4ff;
+}
+.wipe-layer.w-chrome .wipe-decor{
+  background-image:
+    linear-gradient(rgba(180,205,245,.07) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(180,205,245,.07) 1px,transparent 1px);
+  background-size:48px 48px;
+}
+.wipe-layer.w-chrome .wipe-title{
+  background:linear-gradient(180deg,#ffffff 0%,#c7d4ea 52%,#6c7c96 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+.wipe-layer.w-chrome .wipe-kicker{color:#9db4d8}
+
+.wipe-layer.w-stars{
+  background:radial-gradient(ellipse 70% 60% at 50% 45%,#101933 0%,#070b18 62%,#04060d 100%);
+  color:#e8eeff;
+}
+.wipe-layer.w-stars .wipe-decor{
+  background-image:
+    radial-gradient(rgba(220,235,255,.55) 1px,transparent 1.2px),
+    radial-gradient(rgba(130,175,255,.35) 1.5px,transparent 1.8px);
+  background-size:64px 64px,112px 112px;
+  background-position:0 0,28px 44px;
+  opacity:.65;
+}
+.wipe-layer.w-stars .wipe-kicker{color:#8fb2ff}
+
+.wipe-layer.w-holo{
+  background:radial-gradient(ellipse 78% 62% at 50% 48%,#22123b 0%,#10091e 58%,#080510 100%);
+  color:#f5ecff;
+}
+.wipe-layer.w-holo .wipe-decor{
+  background:
+    conic-gradient(from 120deg at 50% 50%,rgba(125,249,255,.16),rgba(196,130,255,.20),rgba(255,140,210,.16),rgba(125,249,255,.16));
+  filter:blur(40px);
+  opacity:.75;
+}
+.wipe-layer.w-holo .wipe-title{
+  background:linear-gradient(105deg,#9cf6ff 0%,#e2c4ff 48%,#ff9fe0 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+.wipe-layer.w-holo .wipe-kicker{color:#cfa8ff}
+
+.wipe-layer.w-cyber{
+  background:radial-gradient(ellipse 72% 56% at 50% 46%,#0c1f2b 0%,#070b12 58%,#04060a 100%);
+  color:#e6fbff;
+}
+.wipe-layer.w-cyber .wipe-decor{
+  background-image:
+    repeating-linear-gradient(0deg,rgba(0,240,255,.06) 0 1px,transparent 1px 4px),
+    linear-gradient(90deg,rgba(255,42,157,.07) 1px,transparent 1px);
+  background-size:100% 4px,56px 56px;
+}
+.wipe-layer.w-cyber .wipe-title{
+  color:#6af6ff;
+  text-shadow:0 0 28px rgba(0,240,255,.32);
+}
+.wipe-layer.w-cyber .wipe-kicker{color:#ff5eb3}
+
+.wipe-layer.w-vapor{
+  background:linear-gradient(180deg,#1a0a2e 0%,#35114a 44%,#6c1d5f 78%,#c94b6b 100%);
+  color:#fff2f8;
+}
+.wipe-layer.w-vapor .wipe-decor{
+  background:
+    radial-gradient(circle at 50% 62%,rgba(255,180,105,.38) 0%,rgba(255,95,165,.18) 28%,transparent 54%),
+    linear-gradient(rgba(255,130,215,.14) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,130,215,.12) 1px,transparent 1px);
+  background-size:100% 100%,44px 44px,44px 44px;
+}
+.wipe-layer.w-vapor .wipe-title{
+  background:linear-gradient(180deg,#fff6d6 0%,#ffb6e1 55%,#d59cff 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+.wipe-layer.w-vapor .wipe-kicker{color:#ffd099}
+
+/* Dividing Blade + Dual-Color Aura + Live Readout Pill */
+.wipe-blade{
+  position:absolute;
+  left:0;
+  right:0;
+  top:calc((1 - var(--p, 0)) * 100%);
+  z-index:4;
+  transform:translateY(-50%);
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  padding-inline:clamp(20px,5vw,72px);
+  opacity:calc(1 - max(0, (0.04 - var(--p, 0)) * 25) - max(0, (var(--p, 0) - 0.96) * 25));
+}
+.wipe-blade::before,
+.wipe-blade::after{
+  content:"";
+  position:absolute;
+  left:0;
+  right:0;
+  height:56px;
+  pointer-events:none;
+}
+.wipe-blade::before{
+  bottom:50%;
+  background:linear-gradient(to top,var(--blade-glow),transparent);
+}
+.wipe-blade::after{
+  top:50%;
+  background:linear-gradient(to bottom,var(--blade-glow),transparent);
+}
+.wipe-line{
+  position:absolute;
+  left:0;
+  right:0;
+  height:2px;
+  background:linear-gradient(90deg,transparent 0%,var(--blade-a) 18%,#ffffff 50%,var(--blade-b) 82%,transparent 100%);
+  box-shadow:0 0 18px var(--blade-glow),0 0 6px rgba(255,255,255,.55);
+}
+.wipe-readout{
+  position:relative;
+  z-index:2;
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  padding:6px 14px;
+  border-radius:999px;
+  background:rgba(10,12,18,.84);
+  border:1px solid rgba(255,255,255,.22);
+  box-shadow:0 8px 28px rgba(0,0,0,.42),0 0 18px var(--blade-glow);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  color:#f4f7ff;
+  font-size:11px;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  white-space:nowrap;
+}
+.wipe-readout i{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:linear-gradient(135deg,var(--blade-a),var(--blade-b));
+  box-shadow:0 0 10px var(--blade-b);
+}
+.wipe-readout b{
+  font-weight:600;
+  color:var(--blade-b);
+  min-width:34px;
+  text-align:right;
+}
+
+/* Per-Wipe Palette Accents */
+.wipe-01{--blade-a:#d9c8ae;--blade-b:#9fc5ff;--blade-glow:rgba(159,197,255,.36)}
+.wipe-12{--blade-a:#b9cbe6;--blade-b:#7aa7ff;--blade-glow:rgba(122,167,255,.36)}
+.wipe-23{--blade-a:#82a8ff;--blade-b:#d58cff;--blade-glow:rgba(195,135,255,.38)}
+.wipe-34{--blade-a:#d58cff;--blade-b:#3ef2ff;--blade-glow:rgba(62,242,255,.40)}
+.wipe-45{--blade-a:#3ef2ff;--blade-b:#ff7bc8;--blade-glow:rgba(255,123,200,.42)}
+
+@media (max-width:1120px){
+  .wipe-blade{padding-inline:16px}
+  .wipe-readout{transform:translateY(34px);padding:5px 11px;font-size:10px;gap:8px}
+  .wipe-title{font-size:clamp(32px,6.4vw,64px)}
+}
+
+@media (max-width:767px){
+  .world-wipe{height:135vh}
+  .wipe-title{font-size:clamp(28px,9.2vw,46px)}
+  .wipe-kicker,.wipe-sub{font-size:10px;letter-spacing:.18em}
+  .wipe-blade{justify-content:center}
+  .wipe-readout{transform:translateY(68px)}
+}
+
+html.reduced .world-wipe{height:200px}
+html.reduced .wipe-stage{position:static;height:100%}
+html.reduced .wipe-blade{opacity:1}
+html.reduced .wipe-title{font-size:clamp(26px,4.5vw,44px)}
+html.reduced .wipe-copy{gap:6px}

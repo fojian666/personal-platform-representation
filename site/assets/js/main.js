@@ -1302,6 +1302,7 @@
   const CURSOR_EASE = { paper: 0.16, chrome: 0.13, stars: 0.075, holo: 0.21, cyber: 0.18, vapor: 0.1 };
   let activeWorld = 'paper';
   let worldDefs = [];
+  let worldWipes = [];
 
   function initCursor() {
     if (!finePointer || !cursor) return;
@@ -1587,26 +1588,57 @@
       if (methodRailFill) methodRailFill.style.setProperty('--mprog', clamp((vh - r.top - vh * 0.25) / (r.height * 0.78), 0, 1).toFixed(4));
     }
 
-    // dark nav/cursor state: true whenever the probe line sits inside any night-themed module
+    // scroll-driven sticky world wipes: update --p (0 -> 1) and sync nav/world across the dividing blade
     const probeY = vh * 0.42;
-    let darkNow = false;
-    for (let i = 0; i < themeSections.length; i++) {
-      const r = themeSections[i].getBoundingClientRect();
-      if (r.top <= probeY && r.bottom >= probeY) { darkNow = true; break; }
+    const navProbeY = 34;
+    let navWipe = null;
+    let probeWipe = null;
+    for (let i = 0; i < worldWipes.length; i++) {
+      const w = worldWipes[i];
+      const r = w.el.getBoundingClientRect();
+      const travel = Math.max(1, r.height - vh);
+      const wp = clamp(-r.top / travel, 0, 1);
+      if (Math.abs(wp - w.lastP) > 0.0005) {
+        w.lastP = wp;
+        w.el.style.setProperty('--p', wp.toFixed(4));
+      }
+      const pct = Math.round(wp * 100);
+      if (w.pctEl && pct !== w.lastPct) {
+        w.lastPct = pct;
+        w.pctEl.textContent = String(pct).padStart(2, '0') + '%';
+      }
+      const cutY = (1 - wp) * vh;
+      if (r.top <= navProbeY && r.bottom >= navProbeY) navWipe = { w, cutY };
+      if (r.top <= probeY && r.bottom >= probeY) probeWipe = { w, cutY };
     }
-    if (!darkNow && themeBridge) {
-      const br = themeBridge.getBoundingClientRect();
-      if (br.top <= probeY && br.bottom >= probeY) darkNow = true;
+
+    // dark nav/cursor state: split cleanly across the wipe blade, otherwise probe sections
+    let darkNow = false;
+    if (navWipe) {
+      darkNow = navWipe.cutY > navProbeY ? navWipe.w.fromDark : navWipe.w.toDark;
+    } else {
+      for (let i = 0; i < themeSections.length; i++) {
+        const r = themeSections[i].getBoundingClientRect();
+        if (r.top <= probeY && r.bottom >= probeY) { darkNow = true; break; }
+      }
+      if (!darkNow && themeBridge) {
+        const br = themeBridge.getBoundingClientRect();
+        if (br.top <= probeY && br.bottom >= probeY) darkNow = true;
+      }
     }
     nav.classList.toggle('on-dark', darkNow);
     body.classList.toggle('on-dark', darkNow);
     if (cursor) cursor.classList.toggle('on-dark', darkNow);
 
-    // which visual world owns the pointer right now
+    // which visual world owns the probe line right now
     let world = 'paper';
-    for (let i = 0; i < worldDefs.length; i++) {
-      const r = worldDefs[i][1].getBoundingClientRect();
-      if (r.top <= probeY && r.bottom >= probeY) { world = worldDefs[i][0]; break; }
+    if (probeWipe) {
+      world = probeWipe.cutY > probeY ? probeWipe.w.from : probeWipe.w.to;
+    } else {
+      for (let i = 0; i < worldDefs.length; i++) {
+        const r = worldDefs[i][1].getBoundingClientRect();
+        if (r.top <= probeY && r.bottom >= probeY) { world = worldDefs[i][0]; break; }
+      }
     }
     if (world !== activeWorld) { activeWorld = world; html.dataset.world = world; }
     updateLiveTelemetry(p, world);
@@ -1718,6 +1750,12 @@
       if (nav) nav.classList.remove('on-dark');
       if (cursor) cursor.classList.remove('on-dark');
       papers.forEach(p => p.style.removeProperty('--off'));
+      worldWipes.forEach(w => {
+        w.lastP = 0.5;
+        w.lastPct = 50;
+        w.el.style.setProperty('--p', '0.5');
+        if (w.pctEl) w.pctEl.textContent = '50%';
+      });
       Field.drawOnce && Field.drawOnce();
     } else {
       html.classList.add('has-cursor');
@@ -3393,50 +3431,83 @@
       const mhBtn = qs('#miniHudCmd', mh);
       if (mhBtn) mhBtn.addEventListener('click', () => openCommandPalette());
     }
-    // light -> dark handoff strip between Ideas (03) and Methods (04)
-    const methods = qs('#methods');
-    if (methods && !qs('.sector-bridge')) {
-      const bridge = document.createElement('div');
-      bridge.className = 'sector-bridge';
-      bridge.setAttribute('aria-hidden', 'true');
-      bridge.innerHTML =
-        '<div class="container bridge-inner">' +
-          '<div class="bridge-tag mono"><i></i><span class="bt-code">// 03 → 04</span><span class="bt-name">SIGNAL HANDOFF</span></div>' +
-          '<div class="bridge-track"><span></span><span></span></div>' +
-          '<div class="bridge-tag bridge-tag-r mono"><span class="bt-name">ENTERING DARK SECTOR</span><span class="bt-code">NIGHT_MODE</span><i></i></div>' +
-        '</div>';
-      methods.parentNode.insertBefore(bridge, methods);
-      themeBridge = bridge;
-    }
-    // hand-off seams between the other themed modules (03 -> 04 uses the bridge above)
-    const seamDefs = [
-      ['#research', 'seam-01', '// 00 → 01', 'PAPER DESK', 'LIQUID CHROME', 'CHROME / Y2K'],
-      ['#systems', 'seam-12', '// 01 → 02', 'CHROME VAULT', 'STAR FIELD', 'CONSTELLATION'],
-      ['#ideas', 'seam-23', '// 02 → 03', 'ORBIT', 'HOLO FOIL AHEAD', 'HOLO CARD'],
-      ['#about', 'seam-45', '// 04 → 05', 'NIGHT_MODE', 'SUNSET HORIZON', 'VAPORWAVE']
+    // 5 full-screen sticky scroll-driven world wipes (Option C)
+    const wipeSpecs = [
+      {
+        sel: '#research', cls: 'wipe-01', code: '// 00 → 01',
+        from: 'paper', fromDark: false, fromNum: '00', fromTitle: 'PAPER DESK', fromSub: 'ARCHIVAL STUDY',
+        to: 'chrome', toDark: true, toNum: '01', toTitle: 'LIQUID CHROME', toSub: 'RESEARCH ARCHIVE'
+      },
+      {
+        sel: '#systems', cls: 'wipe-12', code: '// 01 → 02',
+        from: 'chrome', fromDark: true, fromNum: '01', fromTitle: 'LIQUID CHROME', fromSub: 'BLUEPRINT VAULT',
+        to: 'stars', toDark: true, toNum: '02', toTitle: 'CONSTELLATION', toSub: 'SYSTEMS ORBIT'
+      },
+      {
+        sel: '#ideas', cls: 'wipe-23', code: '// 02 → 03',
+        from: 'stars', fromDark: true, fromNum: '02', fromTitle: 'CONSTELLATION', fromSub: 'STAR FIELD',
+        to: 'holo', toDark: true, toNum: '03', toTitle: 'HOLO CARD', toSub: 'OPEN IDEAS'
+      },
+      {
+        sel: '#methods', cls: 'wipe-34', code: '// 03 → 04',
+        from: 'holo', fromDark: true, fromNum: '03', fromTitle: 'HOLO CARD', fromSub: 'PRISM DECK',
+        to: 'cyber', toDark: true, toNum: '04', toTitle: 'CYBERPUNK', toSub: 'METHODS LOG'
+      },
+      {
+        sel: '#about', cls: 'wipe-45', code: '// 04 → 05',
+        from: 'cyber', fromDark: true, fromNum: '04', fromTitle: 'CYBERPUNK', fromSub: 'NIGHT SECTOR',
+        to: 'vapor', toDark: true, toNum: '05', toTitle: 'VAPORWAVE', toSub: 'SUNSET HORIZON'
+      }
     ];
-    seamDefs.forEach(([sel, cls, code, name, nameR, codeR]) => {
-      const target = qs(sel);
-      if (!target || qs('.' + cls)) return;
-      const seam = document.createElement('div');
-      seam.className = 'world-seam ' + cls;
-      seam.setAttribute('aria-hidden', 'true');
-      seam.innerHTML = '<span class="seam-sheen"></span>' +
-        (cls === 'seam-45' ? '<span class="seam-floor"></span>' : '') +
-        '<div class="container bridge-inner">' +
-          '<div class="bridge-tag mono"><i></i><span class="bt-code">' + code + '</span><span class="bt-name">' + name + '</span></div>' +
-          '<div class="bridge-track"><span></span><span></span></div>' +
-          '<div class="bridge-tag bridge-tag-r mono"><span class="bt-name">' + nameR + '</span><span class="bt-code">' + codeR + '</span><i></i></div>' +
+    worldWipes = [];
+    wipeSpecs.forEach(sp => {
+      const target = qs(sp.sel);
+      if (!target || qs('.' + sp.cls)) return;
+      const el = document.createElement('div');
+      el.className = 'world-wipe ' + sp.cls;
+      el.setAttribute('aria-hidden', 'true');
+      el.style.setProperty('--p', '0');
+      el.innerHTML =
+        '<div class="wipe-stage">' +
+          '<div class="wipe-layer is-from w-' + sp.from + '">' +
+            '<div class="wipe-decor"></div>' +
+            '<div class="container wipe-copy">' +
+              '<span class="wipe-kicker mono">' + sp.fromNum + ' // DEPARTING</span>' +
+              '<div class="wipe-title">' + sp.fromTitle + '</div>' +
+              '<span class="wipe-sub mono">' + sp.fromSub + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="wipe-layer is-to w-' + sp.to + '">' +
+            '<div class="wipe-decor"></div>' +
+            '<div class="container wipe-copy">' +
+              '<span class="wipe-kicker mono">' + sp.toNum + ' // ENTERING</span>' +
+              '<div class="wipe-title">' + sp.toTitle + '</div>' +
+              '<span class="wipe-sub mono">' + sp.toSub + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="wipe-blade">' +
+            '<span class="wipe-line"></span>' +
+            '<span class="wipe-readout mono"><i></i><span>' + sp.code + '</span><b class="wipe-pct">00%</b></span>' +
+          '</div>' +
         '</div>';
-      target.parentNode.insertBefore(seam, target);
-      themeSections.push(seam);
+      target.parentNode.insertBefore(el, target);
+      worldWipes.push({
+        el,
+        pctEl: qs('.wipe-pct', el),
+        from: sp.from,
+        to: sp.to,
+        fromDark: sp.fromDark,
+        toDark: sp.toDark,
+        lastP: -1,
+        lastPct: -1
+      });
     });
     worldDefs = [
-      [qs('#research'), 'chrome'], [qs('.numbers'), 'chrome'], [qs('.seam-01'), 'chrome'],
-      [qs('.seam-12'), 'stars'], [qs('#systems'), 'stars'],
-      [qs('.seam-23'), 'holo'], [qs('#ideas'), 'holo'],
-      [qs('.sector-bridge'), 'cyber'], [qs('#methods'), 'cyber'],
-      [qs('.seam-45'), 'vapor'], [qs('#about'), 'vapor']
+      [qs('#research'), 'chrome'], [qs('.numbers'), 'chrome'],
+      [qs('#systems'), 'stars'],
+      [qs('#ideas'), 'holo'],
+      [qs('#methods'), 'cyber'],
+      [qs('#about'), 'vapor']
     ].filter(pair => pair[0]).map(pair => [pair[1], pair[0]]);
     html.dataset.world = activeWorld;
   }
