@@ -3534,19 +3534,40 @@
       const ignoreSel = opts.ignoreSel || 'button, input, textarea, a';
       let moved = false;
 
-      function applyPos(left, top) {
+      function clearDocked() {
+        targetEl.classList.remove('is-docked-left', 'is-docked-right');
+      }
+
+      function applyPos(left, top, dockSide = null) {
         const rect = targetEl.getBoundingClientRect();
         const w = rect.width || targetEl.offsetWidth || 200;
         const h = rect.height || targetEl.offsetHeight || 44;
         const maxL = Math.max(pad, window.innerWidth - w - pad);
         const maxT = Math.max(minTop, window.innerHeight - h - pad);
-        const cl = clamp(Math.round(left), pad, maxL);
         const ct = clamp(Math.round(top), minTop, maxT);
+        clearDocked();
+        if (opts.edgeSnap && dockSide === 'left') {
+          targetEl.style.left = '0px';
+          targetEl.style.right = 'auto';
+          targetEl.style.top = ct + 'px';
+          targetEl.style.bottom = 'auto';
+          targetEl.classList.add('is-docked-left');
+          return { left: 0, top: ct, dock: 'left' };
+        }
+        if (opts.edgeSnap && dockSide === 'right') {
+          targetEl.style.left = 'auto';
+          targetEl.style.right = '0px';
+          targetEl.style.top = ct + 'px';
+          targetEl.style.bottom = 'auto';
+          targetEl.classList.add('is-docked-right');
+          return { left: window.innerWidth - w, top: ct, dock: 'right' };
+        }
+        const cl = clamp(Math.round(left), pad, maxL);
         targetEl.style.left = cl + 'px';
         targetEl.style.top = ct + 'px';
         targetEl.style.right = 'auto';
         targetEl.style.bottom = 'auto';
-        return { left: cl, top: ct };
+        return { left: cl, top: ct, dock: null };
       }
 
       function loadSaved() {
@@ -3554,25 +3575,29 @@
           const raw = localStorage.getItem(storageKey);
           if (!raw) return;
           const pos = JSON.parse(raw);
-          if (typeof pos.left === 'number' && typeof pos.top === 'number') applyPos(pos.left, pos.top);
+          if (typeof pos.top === 'number') applyPos(pos.left || 0, pos.top, pos.dock || null);
         } catch (_) {}
       }
 
       function clampPos() {
-        if (!targetEl.style.left || targetEl.style.left === 'auto') return;
+        const isLeft = targetEl.classList.contains('is-docked-left');
+        const isRight = targetEl.classList.contains('is-docked-right');
+        if (!isLeft && !isRight && (!targetEl.style.left || targetEl.style.left === 'auto')) return;
         const r = targetEl.getBoundingClientRect();
-        applyPos(r.left, r.top);
+        applyPos(r.left, r.top, isLeft ? 'left' : (isRight ? 'right' : null));
       }
 
       function resetPos() {
+        clearDocked();
         targetEl.style.left = '';
         targetEl.style.top = '';
         targetEl.style.right = '';
         targetEl.style.bottom = '';
+        targetEl.style.removeProperty('--drag-tilt');
         try { localStorage.removeItem(storageKey); } catch (_) {}
       }
 
-      let dragging = false, pointerId = null, startX = 0, startY = 0, origL = 0, origT = 0;
+      let dragging = false, pointerId = null, startX = 0, startY = 0, origL = 0, origT = 0, lastX = 0;
       handleEl.addEventListener('pointerdown', e => {
         if (e.button !== 0 && e.pointerType === 'mouse') return;
         if (ignoreSel && e.target.closest && e.target.closest(ignoreSel)) return;
@@ -3580,7 +3605,7 @@
         dragging = true;
         moved = false;
         pointerId = e.pointerId;
-        startX = e.clientX;
+        startX = lastX = e.clientX;
         startY = e.clientY;
         origL = r.left;
         origT = r.top;
@@ -3590,11 +3615,19 @@
         if (!dragging || e.pointerId !== pointerId) return;
         const dx = e.clientX - startX;
         const dy = e.clientY - startY;
+        const vx = e.clientX - lastX;
+        lastX = e.clientX;
         if (!moved && Math.hypot(dx, dy) > 5) {
           moved = true;
+          clearDocked();
           targetEl.classList.add('is-dragging');
         }
-        if (moved) applyPos(origL + dx, origT + dy);
+        if (moved) {
+          if (opts.tilt && motionOn) {
+            targetEl.style.setProperty('--drag-tilt', clamp(vx * 0.32, -5.5, 5.5).toFixed(2) + 'deg');
+          }
+          applyPos(origL + dx, origT + dy);
+        }
       });
       function endDrag(e) {
         if (!dragging || (pointerId !== null && e.pointerId !== pointerId)) return;
@@ -3602,9 +3635,15 @@
         try { handleEl.releasePointerCapture(pointerId); } catch (_) {}
         pointerId = null;
         targetEl.classList.remove('is-dragging');
+        targetEl.style.removeProperty('--drag-tilt');
         if (moved) {
           const r = targetEl.getBoundingClientRect();
-          const saved = applyPos(r.left, r.top);
+          let dockSide = null;
+          if (opts.edgeSnap) {
+            if (r.left <= 36) dockSide = 'left';
+            else if (window.innerWidth - r.right <= 36) dockSide = 'right';
+          }
+          const saved = applyPos(r.left, r.top, dockSide);
           try { localStorage.setItem(storageKey, JSON.stringify(saved)); } catch (_) {}
           if (opts.onDragEnd) opts.onDragEnd();
         } else if (opts.onClick) {
@@ -3620,7 +3659,9 @@
     const tabDrag = makeDraggable(floatTab, floatTab, 'archive-float-tab-pos', {
       minTop: 12,
       pad: 12,
-      ignoreSel: '',
+      ignoreSel: '.float-quick-btn',
+      tilt: true,
+      edgeSnap: true,
       onClick: () => openCmd()
     });
     const dockDrag = makeDraggable(dockBar, dialog, 'archive-dock-pos', {
@@ -3628,6 +3669,86 @@
       pad: 12,
       ignoreSel: 'button, input, textarea, a, .dock-modes'
     });
+
+    // Quick-launch buttons inside hover-expanded floating pill
+    qsa('.float-quick-btn', floatTab).forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        SFX.click();
+        openCmd(btn.dataset.quickMode || 'console');
+      });
+    });
+
+    // Cursor-reactive surface spotlight inside expanded glass window
+    dialog.addEventListener('pointermove', e => {
+      if (!motionOn) return;
+      const r = dialog.getBoundingClientRect();
+      dialog.style.setProperty('--mx', Math.round(e.clientX - r.left) + 'px');
+      dialog.style.setProperty('--my', Math.round(e.clientY - r.top) + 'px');
+    }, { passive: true });
+
+    // Resizable bottom-right handle with localStorage persistence
+    const dockResize = qs('#dockResize', dialog);
+    function loadDockSize() {
+      try {
+        const raw = localStorage.getItem('archive-dock-size');
+        if (!raw) return;
+        const sz = JSON.parse(raw);
+        if (sz.w >= 500 && sz.h >= 400) {
+          dialog.style.width = clamp(sz.w, 500, window.innerWidth - 28) + 'px';
+          dialog.style.height = clamp(sz.h, 400, window.innerHeight - 88) + 'px';
+        }
+      } catch (_) {}
+    }
+    loadDockSize();
+    if (dockResize) {
+      let rsz = false, rPid = null, rx0 = 0, ry0 = 0, rw0 = 0, rh0 = 0;
+      dockResize.addEventListener('pointerdown', e => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        e.stopPropagation();
+        const r = dialog.getBoundingClientRect();
+        rsz = true; rPid = e.pointerId; rx0 = e.clientX; ry0 = e.clientY; rw0 = r.width; rh0 = r.height;
+        dialog.style.left = Math.round(r.left) + 'px';
+        dialog.style.top = Math.round(r.top) + 'px';
+        dialog.style.right = 'auto';
+        dialog.style.bottom = 'auto';
+        dialog.classList.add('is-resizing');
+        try { dockResize.setPointerCapture(rPid); } catch (_) {}
+      });
+      dockResize.addEventListener('pointermove', e => {
+        if (!rsz || e.pointerId !== rPid) return;
+        const r = dialog.getBoundingClientRect();
+        const maxW = Math.max(500, window.innerWidth - r.left - 12);
+        const maxH = Math.max(400, window.innerHeight - r.top - 12);
+        dialog.style.width = clamp(Math.round(rw0 + e.clientX - rx0), 500, maxW) + 'px';
+        dialog.style.height = clamp(Math.round(rh0 + e.clientY - ry0), 400, maxH) + 'px';
+        syncModePill(true);
+        syncTabPill(true);
+        syncListRail(true);
+      });
+      function endResize(e) {
+        if (!rsz || (rPid !== null && e.pointerId !== rPid)) return;
+        rsz = false;
+        try { dockResize.releasePointerCapture(rPid); } catch (_) {}
+        rPid = null;
+        dialog.classList.remove('is-resizing');
+        const r = dialog.getBoundingClientRect();
+        try { localStorage.setItem('archive-dock-size', JSON.stringify({ w: Math.round(r.width), h: Math.round(r.height) })); } catch (_) {}
+      }
+      dockResize.addEventListener('pointerup', endResize);
+      dockResize.addEventListener('pointercancel', endResize);
+    }
+
+    function updateMorphOrigin() {
+      if (!floatTab || !dialog) return;
+      const tr = floatTab.getBoundingClientRect();
+      const dr = dialog.getBoundingClientRect();
+      if (!dr.width || !dr.height) return;
+      const ox = clamp(((tr.left + tr.width / 2 - dr.left) / dr.width) * 100, 5, 95);
+      const oy = clamp(((tr.top + tr.height / 2 - dr.top) / dr.height) * 100, 5, 95);
+      dialog.style.setProperty('--morph-ox', ox.toFixed(1) + '%');
+      dialog.style.setProperty('--morph-oy', oy.toFixed(1) + '%');
+    }
 
     if (floatTab) {
       floatTab.addEventListener('keydown', e => {
@@ -3717,7 +3838,7 @@
     }
 
     function formatPaperMetricsList(p) {
-      return '<ul>' + (p.metrics || []).map(([v, l]) => `<li><strong>${escHtml(v)}</strong> — ${escHtml(l)}</li>`).join('') + '</ul>';
+      return '<div class="chat-metric-grid">' + (p.metrics || []).map(([v, l]) => `<div class="chat-metric-card"><b>${escHtml(v)}</b><span>${escHtml(l)}</span></div>`).join('') + '</div>';
     }
 
     function jumpToEl(sel) {
@@ -4016,8 +4137,21 @@
       appendChatMsg('user', `<p>${escHtml(q)}</p>`);
       if (chatInput) chatInput.value = '';
       const res = answerArchiveQuery(q);
-      appendChatMsg('bot', res.html, { actions: res.actions, chips: res.chips });
-      SFX.tick();
+      if (!motionOn || !chatFeed) {
+        appendChatMsg('bot', res.html, { actions: res.actions, chips: res.chips });
+        SFX.tick();
+        return;
+      }
+      const think = document.createElement('div');
+      think.className = 'chat-msg is-bot';
+      think.innerHTML = `<div class="chat-msg-meta mono">${lang === 'en' ? 'ARCHIVE AI · THINKING' : '卷宗助手 · 检索中'}</div><div class="chat-msg-body"><span class="chat-thinking"><i></i><i></i><i></i></span></div>`;
+      chatFeed.appendChild(think);
+      chatFeed.scrollTop = chatFeed.scrollHeight;
+      setTimeout(() => {
+        if (think.parentNode) think.remove();
+        appendChatMsg('bot', res.html, { actions: res.actions, chips: res.chips });
+        SFX.tick();
+      }, 170);
     }
 
     syncDockLang = () => {
@@ -4036,7 +4170,11 @@
       if (chatInput) chatInput.placeholder = isEn
         ? 'Ask about any paper, compare methods, or run commands...'
         : '问论文细节、对比两篇工作，或直接下达指令…';
-      if (chatSend) chatSend.textContent = isEn ? 'SEND ↵' : '发送 ↵';
+      const qCon = qs('.float-quick-btn[data-quick-mode="console"]', floatTab);
+      const qChat = qs('.float-quick-btn[data-quick-mode="chat"]', floatTab);
+      if (qCon) qCon.textContent = isEn ? '⌘ Console' : '⌘ 控制台';
+      if (qChat) qChat.textContent = isEn ? '✦ Chat' : '✦ 对话';
+      if (chatSend) { chatSend.textContent = '↑'; chatSend.title = isEn ? 'Send (Enter)' : '发送 (Enter)'; }
       if (chatClear) chatClear.title = isEn ? 'Clear chat' : '清空对话';
       if (dockResetPos) dockResetPos.title = isEn ? 'Reset position' : '重置位置';
       if (dockMinBtn) dockMinBtn.title = isEn ? 'Minimize to floating tab (ESC)' : '收起为悬浮标签 (ESC)';
@@ -4057,6 +4195,7 @@
       syncWorldState();
       scope = 'all';
       allItems = buildItems();
+      updateMorphOrigin();
       overlay.classList.add('open');
       overlay.setAttribute('aria-hidden', 'false');
       body.classList.add('cmd-open');
@@ -4075,6 +4214,7 @@
 
     function closeCmd() {
       if (!cmdOpen) return;
+      updateMorphOrigin();
       cmdOpen = false;
       overlay.classList.remove('open');
       overlay.setAttribute('aria-hidden', 'true');
@@ -4103,7 +4243,10 @@
         SFX.tick();
         dockDrag.resetPos();
         tabDrag.resetPos();
-        flashToast(lang === 'en' ? 'POSITION RESET ✓' : '已重置悬浮位置 ✓');
+        dialog.style.width = '';
+        dialog.style.height = '';
+        try { localStorage.removeItem('archive-dock-size'); } catch (_) {}
+        flashToast(lang === 'en' ? 'POSITION & SIZE RESET ✓' : '已重置悬浮位置与尺寸 ✓');
       });
     }
     if (clearBtn) clearBtn.addEventListener('click', () => { input.value = ''; render('', 0, { animate: true, instantPill: true }); input.focus(); });
@@ -4372,9 +4515,12 @@
       ft.setAttribute('aria-label', '打开悬浮控制台与对话助手 (⌘K)');
       ft.title = '拖动移动 · 点击打开控制台 / 对话 (⌘K)';
       ft.innerHTML =
-        '<span class="float-tab-grip" aria-hidden="true">⋮⋮</span>' +
-        '<span class="float-tab-dot" aria-hidden="true"></span>' +
+        '<span class="float-wave" aria-hidden="true"><i></i><i></i><i></i></span>' +
         '<span class="float-tab-label">控制台 · 对话</span>' +
+        '<span class="float-quick">' +
+          '<button type="button" class="float-quick-btn" data-quick-mode="console">⌘ 控制台</button>' +
+          '<button type="button" class="float-quick-btn" data-quick-mode="chat">✦ 对话</button>' +
+        '</span>' +
         '<kbd class="float-tab-kbd">⌘K</kbd>';
       body.appendChild(ft);
     }
@@ -4386,6 +4532,7 @@
       ov.setAttribute('aria-hidden', 'true');
       ov.innerHTML =
         '<div class="cmd-dialog" id="cmdDialog" role="dialog" aria-modal="false" aria-label="Floating Research Workstation & AI Chat">' +
+          '<span class="dock-hud-corners" aria-hidden="true"></span>' +
           '<div class="dock-bar" id="dockBar">' +
             '<div class="dock-brand">' +
               '<span class="dock-grip" aria-hidden="true">⋮⋮</span>' +
@@ -4418,9 +4565,11 @@
           '<div class="cmd-pane cmd-pane-chat" id="cmdPaneChat" hidden>' +
             '<div class="chat-feed" id="chatFeed" aria-live="polite"></div>' +
             '<div class="chat-composer">' +
-              '<input type="text" id="chatInput" class="chat-input" placeholder="问论文细节、对比两篇工作，或直接下达指令…" autocomplete="off" spellcheck="false">' +
-              '<button type="button" id="chatClear" class="chat-clear-btn mono" title="清空对话" aria-label="清空对话">↺</button>' +
-              '<button type="button" id="chatSend" class="chat-send mono">发送 ↵</button>' +
+              '<div class="chat-composer-pill">' +
+                '<input type="text" id="chatInput" class="chat-input" placeholder="问论文细节、对比两篇工作，或直接下达指令…" autocomplete="off" spellcheck="false">' +
+                '<button type="button" id="chatClear" class="chat-clear-btn mono" title="清空对话" aria-label="清空对话">↺</button>' +
+                '<button type="button" id="chatSend" class="chat-send mono" title="发送 (Enter)" aria-label="发送消息">↑</button>' +
+              '</div>' +
             '</div>' +
           '</div>' +
           '<div class="cmd-foot mono">' +
@@ -4428,6 +4577,7 @@
             '<span class="cmd-foot-hints" id="cmdFootHints"><span>↑↓ 导航</span><span>Tab 分类</span><span>↵ 执行</span></span>' +
             '<span id="cmdFootCount">0 / 0</span>' +
           '</div>' +
+          '<div class="dock-resize" id="dockResize" aria-hidden="true"></div>' +
         '</div>';
       body.appendChild(ov);
     }
