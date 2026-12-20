@@ -719,7 +719,8 @@
       let ox = rect.width / 2, oy = rect.height / 2;
       const sx = evt && evt.clientX ? evt.clientX : trigger ? trigger.getBoundingClientRect().left + trigger.getBoundingClientRect().width / 2 : window.innerWidth / 2;
       const sy = evt && evt.clientY ? evt.clientY : trigger ? trigger.getBoundingClientRect().top + trigger.getBoundingClientRect().height / 2 : window.innerHeight / 2;
-      ox = sx - rect.left; oy = sy - rect.top;
+      ox = clamp(sx - rect.left, 0, rect.width || window.innerWidth);
+      oy = clamp(sy - rect.top, 0, rect.height || window.innerHeight);
       modalPanel.style.setProperty('--ox', ox + 'px');
       modalPanel.style.setProperty('--oy', oy + 'px');
       lastFocus = document.activeElement;
@@ -2799,7 +2800,7 @@
         b.classList.toggle('active', on);
         b.setAttribute('aria-selected', String(on));
       });
-      if (track) track.hidden = mode === 'graph';
+      if (researchTrack) researchTrack.hidden = mode === 'graph';
       if (ctrl) ctrl.style.visibility = mode === 'graph' ? 'hidden' : '';
       if (progressEl) progressEl.hidden = mode === 'graph';
       wrap.hidden = mode !== 'graph';
