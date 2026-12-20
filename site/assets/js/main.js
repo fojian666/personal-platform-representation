@@ -2505,9 +2505,11 @@
   })();
 
   /* ------------------------------------------------------------
-     13. Live Telemetry (Hero HUD + Right Sector Rail Depth)
+     13. Live Telemetry (Hero HUD + Right Rail + Narrow Mini-HUD)
      ------------------------------------------------------------ */
   let hudSectorEl = null, hudDepthEl = null, hudBarEl = null, indexSectorEl = null, indexDepthEl = null;
+  let miniHudSectorEl = null, miniHudDepthEl = null, miniHudBarEl = null;
+  let lastTelemetrySector = '00 HERO', lastTelemetryPct = '00%';
   const WORLD_LABELS = {
     paper: '00 HERO',
     chrome: '01 CHROME',
@@ -2519,11 +2521,16 @@
   function updateLiveTelemetry(p, world) {
     const pct = String(Math.round(clamp(p, 0, 1) * 100)).padStart(2, '0') + '%';
     const label = WORLD_LABELS[world] || '00 HERO';
+    lastTelemetrySector = label;
+    lastTelemetryPct = pct;
     if (hudSectorEl) hudSectorEl.textContent = label;
     if (hudDepthEl) hudDepthEl.textContent = pct;
     if (hudBarEl) hudBarEl.style.setProperty('--hud-depth', pct);
     if (indexSectorEl) indexSectorEl.textContent = label;
     if (indexDepthEl) indexDepthEl.textContent = pct;
+    if (miniHudSectorEl) miniHudSectorEl.textContent = label;
+    if (miniHudDepthEl) miniHudDepthEl.textContent = pct;
+    if (miniHudBarEl) miniHudBarEl.style.setProperty('--hud-depth', pct);
   }
 
   /* ------------------------------------------------------------
@@ -2588,12 +2595,12 @@
       eval: { col: '#8ff0ff', glow: 'rgba(143,240,255,0.45)' }
     };
     const nodeSpecs = [
-      { id: 'p1', num: '01', cluster: 'eval', rx: 0.2, ry: 0.3 },
-      { id: 'p2', num: '02', cluster: 'spatial', rx: 0.36, ry: 0.56 },
-      { id: 'p3', num: '03', cluster: 'spatial', rx: 0.24, ry: 0.76 },
-      { id: 'p4', num: '04', cluster: 'geometry', rx: 0.66, ry: 0.3 },
-      { id: 'p5', num: '05', cluster: 'geometry', rx: 0.76, ry: 0.62 },
-      { id: 'p6', num: '06', cluster: 'eval', rx: 0.54, ry: 0.76 }
+      { id: 'p1', num: '01', cluster: 'eval', rx: 0.2, ry: 0.3, mx: 0.28, my: 0.19 },
+      { id: 'p2', num: '02', cluster: 'spatial', rx: 0.36, ry: 0.56, mx: 0.72, my: 0.24 },
+      { id: 'p3', num: '03', cluster: 'spatial', rx: 0.24, ry: 0.76, mx: 0.27, my: 0.48 },
+      { id: 'p4', num: '04', cluster: 'geometry', rx: 0.66, ry: 0.3, mx: 0.73, my: 0.52 },
+      { id: 'p5', num: '05', cluster: 'geometry', rx: 0.76, ry: 0.62, mx: 0.28, my: 0.75 },
+      { id: 'p6', num: '06', cluster: 'eval', rx: 0.54, ry: 0.76, mx: 0.72, my: 0.76 }
     ];
     const edges = [
       ['p2', 'p3', 'RGB-D / Tabletop 3D', 'RGB-D / 桌面三维几何'],
@@ -2607,21 +2614,26 @@
 
     function build() {
       const r = stage.getBoundingClientRect();
-      W = Math.max(320, Math.round(r.width));
+      W = Math.max(300, Math.round(r.width));
       H = Math.max(360, Math.round(r.height));
       dpr = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const compact = W < 600;
+      const rad = compact ? 20 : (W < 760 ? 23 : 28);
       if (!nodes.length) {
-        nodes = nodeSpecs.map(s => ({
-          ...s, x: s.rx * W, y: s.ry * H, tx: s.rx * W, ty: s.ry * H, vx: 0, vy: 0, r: W < 640 ? 22 : 28
-        }));
+        nodes = nodeSpecs.map(s => {
+          const tx = (compact ? s.mx : s.rx) * W;
+          const ty = (compact ? s.my : s.ry) * H;
+          return { ...s, x: tx, y: ty, tx, ty, vx: 0, vy: 0, r: rad };
+        });
       } else {
         nodes.forEach(n => {
-          n.tx = n.rx * W; n.ty = n.ry * H;
-          n.x = clamp(n.x, 44, W - 44); n.y = clamp(n.y, 44, H - 56);
-          n.r = W < 640 ? 22 : 28;
+          n.tx = (compact ? n.mx : n.rx) * W;
+          n.ty = (compact ? n.my : n.ry) * H;
+          n.x = n.tx; n.y = n.ty; n.vx = 0; n.vy = 0;
+          n.r = rad;
         });
       }
     }
@@ -2640,15 +2652,15 @@
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
         if (dragging === n) continue;
-        const ax = n.tx + Math.sin(t * 0.0007 + i * 1.3) * 10;
-        const ay = n.ty + Math.cos(t * 0.0006 + i * 1.7) * 8;
+        const ax = n.tx + Math.sin(t * 0.0007 + i * 1.3) * (W < 600 ? 6 : 10);
+        const ay = n.ty + Math.cos(t * 0.0006 + i * 1.7) * (W < 600 ? 5 : 8);
         n.vx += (ax - n.x) * 0.004;
         n.vy += (ay - n.y) * 0.004;
         for (let j = i + 1; j < nodes.length; j++) {
           const m = nodes[j];
           const dx = n.x - m.x, dy = n.y - m.y;
           const d = Math.sqrt(dx * dx + dy * dy) || 1;
-          const minD = W < 640 ? 96 : 135;
+          const minD = W < 600 ? 84 : 135;
           if (d < minD) {
             const f = (minD - d) * 0.003;
             n.vx += (dx / d) * f; n.vy += (dy / d) * f;
@@ -2656,8 +2668,8 @@
           }
         }
         n.vx *= 0.88; n.vy *= 0.88;
-        n.x = clamp(n.x + n.vx, 48, W - 48);
-        n.y = clamp(n.y + n.vy, 48, H - 64);
+        n.x = clamp(n.x + n.vx, 42, W - 42);
+        n.y = clamp(n.y + n.vy, 42, H - 64);
       }
     }
 
@@ -2721,11 +2733,12 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(n.num, n.x, n.y);
 
-        const shortTitle = p ? (p.title.length > 22 ? p.title.slice(0, 20) + '…' : p.title) : n.id;
-        ctx.font = '500 12px Georgia, serif';
+        const maxLen = W < 600 ? 15 : 22;
+        const shortTitle = p ? (p.title.length > maxLen ? p.title.slice(0, maxLen - 1) + '…' : p.title) : n.id;
+        ctx.font = W < 600 ? '500 11px Georgia, serif' : '500 12px Georgia, serif';
         ctx.fillStyle = isHot ? '#ffffff' : 'rgba(225,235,255,0.88)';
         ctx.textBaseline = 'top';
-        ctx.fillText(shortTitle, n.x, n.y + r + 8);
+        ctx.fillText(shortTitle, n.x, n.y + r + 7);
       });
     }
 
@@ -2763,8 +2776,8 @@
       const r = canvas.getBoundingClientRect();
       const x = e.clientX - r.left, y = e.clientY - r.top;
       if (dragging) {
-        dragging.x = clamp(x, 44, W - 44);
-        dragging.y = clamp(y, 44, H - 56);
+        dragging.x = clamp(x, 42, W - 42);
+        dragging.y = clamp(y, 42, H - 56);
         dragging.vx = 0; dragging.vy = 0;
         dragMoved = true;
         return;
@@ -2839,78 +2852,171 @@
   }
 
   /* ------------------------------------------------------------
-     16. Global Archive Command Palette (⌘K / Ctrl+K)
+     16. Pro Research Spotlight Command Palette (⌘K / Ctrl+K)
      ------------------------------------------------------------ */
+  let openCommandPalette = () => {};
   function initCommandPalette() {
     const overlay = qs('#cmdOverlay');
     const input = qs('#cmdInput');
+    const clearBtn = qs('#cmdClear');
+    const tabsEl = qs('#cmdTabs');
     const list = qs('#cmdList');
+    const preview = qs('#cmdPreview');
+    const footStatus = qs('#cmdFootStatus');
+    const footCount = qs('#cmdFootCount');
     const trigger = qs('#cmdTrigger');
-    if (!overlay || !input || !list) return;
+    if (!overlay || !input || !list || !preview) return;
 
-    let items = [], activeIdx = 0;
+    const SCOPES = ['all', 'papers', 'systems', 'ideas', 'sectors', 'commands'];
+    let scope = 'all', allItems = [], items = [], activeIdx = 0, toastTimer = 0;
+
+    const escHtml = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    function hlText(text, q) {
+      const safe = escHtml(text);
+      if (!q) return safe;
+      const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return safe.replace(new RegExp('(' + escapedQ + ')', 'ig'), '<mark>$1</mark>');
+    }
+    function flashToast(msg) {
+      if (!footStatus) return;
+      clearTimeout(toastTimer);
+      footStatus.classList.add('cmd-toast');
+      footStatus.textContent = msg;
+      toastTimer = setTimeout(() => {
+        footStatus.classList.remove('cmd-toast');
+        footStatus.textContent = `${lastTelemetrySector} · ${lastTelemetryPct}`;
+      }, 1900);
+    }
 
     function buildItems() {
       const zh = typeof PAPER_DATA_ZH !== 'undefined' ? PAPER_DATA_ZH : getPaperData();
       const en = typeof PAPER_DATA_EN !== 'undefined' ? PAPER_DATA_EN : getPaperData();
       const out = [];
+
+      // 1. Papers (6)
       PAPER_ORDER.forEach(id => {
         const pz = zh[id], pe = en[id];
         const p = lang === 'en' ? pe : pz;
         if (!p) return;
         const kw = [
-          pz && pz.title, pz && pz.subtitle, pz && pz.kicker, ...(pz && pz.tags || []),
-          pe && pe.title, pe && pe.subtitle, pe && pe.kicker, ...(pe && pe.tags || []),
+          id, p.num,
+          pz && pz.title, pz && pz.subtitle, pz && pz.kicker, pz && pz.status, ...(pz && pz.tags || []),
+          pe && pe.title, pe && pe.subtitle, pe && pe.kicker, pe && pe.status, ...(pe && pe.tags || []),
           ...(p.metrics || []).map(m => m[0] + ' ' + m[1])
         ].join(' ').toLowerCase();
         out.push({
-          group: lang === 'en' ? 'PAPERS' : '论文卷宗 / PAPERS',
-          title: `${p.num} · ${p.title}`,
+          scope: 'papers',
+          group: lang === 'en' ? 'PAPERS · 06' : '论文卷宗 / PAPERS',
+          ico: p.num,
+          title: p.title,
           sub: p.subtitle,
-          tag: 'OPEN',
+          tag: 'PAPER',
           kw,
-          run: () => openPaper(id, null, null)
+          paperId: id,
+          paper: p,
+          run: () => { closeCmd(); openPaper(id, null, null); }
         });
       });
 
-      const sections = [
-        ['#top', '00 · Top / Hero', '返回顶部与卷宗索引', 'top hero home 顶部 首页'],
-        ['#research', '01 · Research', '六篇论文与研究脉络图谱', 'research papers 论文 研究 液态铬'],
-        ['#systems', '02 · Systems', '工程系统与星图实验场', 'systems 工程 系统 星图'],
-        ['#ideas', '03 · Ideas', '全息卡片与研究直觉', 'ideas 想法 全息'],
-        ['#methods', '04 · Methods', '方法论与执行日志', 'methods 方法 赛博 原则'],
-        ['#about', '05 · About & Links', '个人简介、动态与联系方式', 'about contact github gitee 关于 联系']
-      ];
-      sections.forEach(([sel, title, sub, kw]) => {
+      // 2. Systems (3, live from DOM so language always matches)
+      qsa('#systems .sys').forEach((card, i) => {
+        const titleEl = qs('.sys-title', card);
+        const catEl = qs('.sys-cat', card);
+        const descEl = qs('.sys-body p', card);
+        const imgEl = qs('.sys-media img', card);
+        const tags = qsa('.sys-tags li', card).map(li => li.textContent.trim());
+        const title = titleEl ? titleEl.textContent.trim() : `System ${i + 1}`;
+        const cat = catEl ? catEl.textContent.trim() : 'SYSTEM';
+        const desc = descEl ? descEl.textContent.trim() : '';
         out.push({
-          group: lang === 'en' ? 'SECTORS' : '板块导航 / SECTORS',
+          scope: 'systems',
+          group: lang === 'en' ? 'SYSTEMS · 03' : '工程系统 / SYSTEMS',
+          ico: 'S' + (i + 1),
           title,
-          sub,
-          tag: 'JUMP',
-          kw: (title + ' ' + sub + ' ' + kw).toLowerCase(),
+          sub: cat,
+          tag: 'SYS',
+          kw: [title, cat, desc, ...tags, 'system demo 工程 系统'].join(' ').toLowerCase(),
+          sys: { title, cat, desc, img: imgEl ? imgEl.getAttribute('src') : '', tags },
           run: () => {
+            closeCmd();
+            card.scrollIntoView({ behavior: motionOn ? 'smooth' : 'auto', block: 'center' });
+          }
+        });
+      });
+
+      // 3. Ideas (4, live from DOM)
+      qsa('#ideas .idea').forEach((card, i) => {
+        const idEl = qs('.idea-top span:first-child', card);
+        const stateEl = qs('.idea-state', card);
+        const titleEl = qs('h3', card);
+        const descEl = qs('p', card);
+        const nextEl = qs('.idea-meta span:last-child', card);
+        const code = idEl ? idEl.textContent.trim() : `I-0${i + 1}`;
+        const state = stateEl ? stateEl.textContent.trim() : '';
+        const title = titleEl ? titleEl.textContent.trim() : code;
+        const desc = descEl ? descEl.textContent.trim() : '';
+        const next = nextEl ? nextEl.textContent.trim() : '';
+        out.push({
+          scope: 'ideas',
+          group: lang === 'en' ? 'OPEN IDEAS · 04' : '开放想法 / IDEAS',
+          ico: code.replace('I-', 'I'),
+          title,
+          sub: `${code} · ${state}`,
+          tag: 'IDEA',
+          kw: [code, state, title, desc, next, 'idea 想法 全息'].join(' ').toLowerCase(),
+          idea: { code, state, title, desc, next },
+          run: () => {
+            closeCmd();
+            card.scrollIntoView({ behavior: motionOn ? 'smooth' : 'auto', block: 'center' });
+          }
+        });
+      });
+
+      // 4. Sectors (6)
+      const sectors = [
+        ['#top', '00', 'Hero / Dossier', 'PAPER DESK', '返回顶部、粒子场与卷宗索引', 'top hero home 顶部 首页'],
+        ['#research', '01', 'Research', 'LIQUID CHROME', '六篇论文画廊与交互式知识图谱', 'research papers 论文 研究 液态铬'],
+        ['#systems', '02', 'Systems', 'CONSTELLATION', '三个工程系统与交互星图', 'systems 工程 系统 星图'],
+        ['#ideas', '03', 'Ideas', 'HOLO CARD', '四条开放研究直觉与全息卡片', 'ideas 想法 全息'],
+        ['#methods', '04', 'Methods', 'CYBERPUNK', '方法论、能力边界与示波遥测', 'methods 方法 赛博 原则'],
+        ['#about', '05', 'About & Contact', 'VAPORWAVE', '个人简介、更新日志与学术邮箱', 'about contact github gitee 关于 联系']
+      ];
+      sectors.forEach(([sel, num, name, theme, desc, kw]) => {
+        out.push({
+          scope: 'sectors',
+          group: lang === 'en' ? 'SECTORS · 06' : '板块导航 / SECTORS',
+          ico: num,
+          title: `${num} · ${name}`,
+          sub: desc,
+          tag: theme.split(' ')[0],
+          kw: `${num} ${name} ${theme} ${desc} ${kw}`.toLowerCase(),
+          sector: { num, name, theme, desc },
+          run: () => {
+            closeCmd();
             const el = qs(sel);
             if (el) el.scrollIntoView({ behavior: motionOn ? 'smooth' : 'auto' });
           }
         });
       });
 
-      out.push(
+      // 5. Rich Workstation Commands (8)
+      const cmds = [
         {
-          group: lang === 'en' ? 'COMMANDS' : '快捷指令 / COMMANDS',
-          title: lang === 'en' ? 'Switch Language (中文)' : '切换界面语言 (English)',
-          sub: 'ZH ↔ EN live decode',
+          ico: '文',
+          title: lang === 'en' ? 'Switch Language → 中文' : '切换界面语言 → English',
+          sub: lang === 'en' ? 'Live matrix-decode switch to Chinese' : '全站实时解码切换至英文版',
           tag: 'LANG',
-          kw: 'language lang zh en 中英 语言 切换',
-          run: () => applyLanguage(lang === 'en' ? 'zh' : 'en')
+          kw: 'language lang zh en 中英 语言 切换 decode',
+          run: () => { closeCmd(); applyLanguage(lang === 'en' ? 'zh' : 'en'); }
         },
         {
-          group: lang === 'en' ? 'COMMANDS' : '快捷指令 / COMMANDS',
+          ico: '◈',
           title: lang === 'en' ? 'Toggle Research Knowledge Graph' : '切换研究脉络知识图谱视图',
-          sub: 'Gallery ↔ Force-Directed Graph',
+          sub: 'Gallery ↔ Interactive Force-Directed Graph',
           tag: 'GRAPH',
-          kw: 'graph gallery knowledge map 图谱 画廊 脉络',
+          kw: 'graph gallery knowledge map 图谱 画廊 脉络 节点',
           run: () => {
+            closeCmd();
             const sec = qs('#research');
             if (sec) sec.scrollIntoView({ behavior: motionOn ? 'smooth' : 'auto' });
             const wrap = qs('#researchGraphWrap');
@@ -2918,75 +3024,271 @@
           }
         },
         {
-          group: lang === 'en' ? 'COMMANDS' : '快捷指令 / COMMANDS',
-          title: SFX.isOn() ? 'Mute UI Sound Effects (SFX OFF)' : 'Enable Tactile UI Sound (SFX ON)',
-          sub: 'Web Audio synthesized clicks & sweeps',
-          tag: 'SFX',
+          ico: '♪',
+          title: SFX.isOn()
+            ? (lang === 'en' ? 'Mute Tactile UI Audio (SFX OFF)' : '关闭触觉合成音效 (SFX OFF)')
+            : (lang === 'en' ? 'Enable Tactile UI Audio (SFX ON)' : '开启触觉合成音效 (SFX ON)'),
+          sub: 'Web Audio synthesized ticks, clicks & sweeps',
+          tag: SFX.isOn() ? 'ON' : 'OFF',
           kw: 'sound audio sfx mute 音效 声音 静音',
-          run: () => SFX.toggle()
+          run: () => {
+            SFX.toggle();
+            allItems = buildItems();
+            render(input.value, activeIdx);
+            flashToast(SFX.isOn() ? 'SFX ENABLED ✓' : 'SFX MUTED ✓');
+          }
         },
         {
-          group: lang === 'en' ? 'COMMANDS' : '快捷指令 / COMMANDS',
-          title: motionOn ? 'Reduce Motion (MOTION OFF)' : 'Enable Full Motion (MOTION ON)',
-          sub: 'Toggle ambient canvases & transitions',
-          tag: 'MOTION',
+          ico: '◎',
+          title: motionOn
+            ? (lang === 'en' ? 'Reduce Motion (MOTION OFF)' : '切换低动效节能模式 (MOTION OFF)')
+            : (lang === 'en' ? 'Enable Full Motion (MOTION ON)' : '开启完整视觉动效 (MOTION ON)'),
+          sub: 'Toggle ambient canvases, cursor & transitions',
+          tag: motionOn ? 'ON' : 'OFF',
           kw: 'motion animation reduced 动效 动画 省电',
-          run: () => { const mt = qs('#motionToggle'); if (mt) mt.click(); }
+          run: () => {
+            const mt = qs('#motionToggle');
+            if (mt) mt.click();
+            allItems = buildItems();
+            render(input.value, activeIdx);
+            flashToast(motionOn ? 'MOTION ON ✓' : 'MOTION OFF ✓');
+          }
         },
         {
-          group: lang === 'en' ? 'COMMANDS' : '快捷指令 / COMMANDS',
-          title: 'Copy GitHub Profile URL',
+          ico: '❝',
+          title: lang === 'en' ? 'Copy All 6 BibTeX Entries' : '一键打包复制全部 6 篇论文 BibTeX',
+          sub: 'ParcelBridge-CA · Verso · AnisoShift · CentraGate · UNMUTE · Relief',
+          tag: 'BIB×6',
+          kw: 'bibtex cite citation all copy 引用 打包 复制 全部',
+          run: () => {
+            const bundle = PAPER_ORDER.map(id => buildBibTeX(id)).filter(Boolean).join('\n\n');
+            copyTextSafe(bundle).then(() => {
+              SFX.click();
+              flashToast(lang === 'en' ? 'COPIED ALL 6 BIBTEX ✓' : '已复制全部 6 篇 BIBTEX ✓');
+            });
+          }
+        },
+        {
+          ico: '✦',
+          title: lang === 'en' ? 'Open a Random Paper' : '随机漫游一篇论文卷宗',
+          sub: lang === 'en' ? 'Jump straight into a random dossier' : '从 6 篇研究工作里随机抽取一篇打开详情',
+          tag: 'RAND',
+          kw: 'random discover lucky 随机 探索 漫游',
+          run: () => {
+            const id = PAPER_ORDER[Math.floor(Math.random() * PAPER_ORDER.length)];
+            closeCmd();
+            openPaper(id, null, null);
+          }
+        },
+        {
+          ico: '@',
+          title: lang === 'en' ? 'Copy Academic Email' : '复制学术邮箱 (NJUPT)',
+          sub: 'B24042616@njupt.edu.cn',
+          tag: 'COPY',
+          kw: 'email mail contact njupt 复制 邮箱 联系',
+          run: () => {
+            copyTextSafe('B24042616@njupt.edu.cn').then(() => {
+              SFX.click();
+              flashToast('COPIED B24042616@njupt.edu.cn ✓');
+            });
+          }
+        },
+        {
+          ico: '↗',
+          title: lang === 'en' ? 'Copy GitHub Profile URL' : '复制 GitHub 主页链接',
           sub: 'https://github.com/fojian666',
           tag: 'COPY',
-          kw: 'copy github url link 复制 链接',
-          run: () => copyTextSafe('https://github.com/fojian666')
+          kw: 'copy github url link code 复制 链接 代码',
+          run: () => {
+            copyTextSafe('https://github.com/fojian666').then(() => {
+              SFX.click();
+              flashToast('COPIED GITHUB URL ✓');
+            });
+          }
+        },
+        {
+          ico: '⚿',
+          title: lang === 'en' ? 'Lock Archive Session' : '锁定站点会话 (LOCK SITE)',
+          sub: lang === 'en' ? 'Sign out & return to KeyGate' : '退出当前访问会话并返回密钥门禁',
+          tag: 'LOCK',
+          kw: 'lock logout exit signout 锁定 退出 登出',
+          run: () => { closeCmd(); window.location.href = '/logout'; }
         }
-      );
+      ];
+      cmds.forEach(c => out.push({
+        scope: 'commands',
+        group: lang === 'en' ? 'COMMANDS' : '快捷指令 / COMMANDS',
+        ...c
+      }));
+
       return out;
     }
 
-    function render(query) {
+    function renderTabs(q) {
+      if (!tabsEl) return;
+      const labels = lang === 'en'
+        ? { all: 'ALL', papers: 'PAPERS', systems: 'SYSTEMS', ideas: 'IDEAS', sectors: 'SECTORS', commands: 'COMMANDS' }
+        : { all: '全部', papers: '论文', systems: '系统', ideas: '想法', sectors: '板块', commands: '指令' };
+      const matched = q ? allItems.filter(it => it.kw.includes(q) || it.title.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q)) : allItems;
+      tabsEl.innerHTML = SCOPES.map(sc => {
+        const cnt = sc === 'all' ? matched.length : matched.filter(it => it.scope === sc).length;
+        return `<button type="button" class="cmd-tab${scope === sc ? ' active' : ''}" data-scope="${sc}" role="tab" aria-selected="${scope === sc}">${labels[sc]}<b>${cnt}</b></button>`;
+      }).join('');
+      qsa('.cmd-tab', tabsEl).forEach(btn => {
+        btn.addEventListener('click', () => {
+          scope = btn.dataset.scope;
+          SFX.tick();
+          render(input.value);
+          input.focus();
+        });
+      });
+    }
+
+    function renderPreview(it) {
+      if (!it) {
+        preview.innerHTML = `<div class="cp-eyebrow mono"><span>WORKSTATION</span><span class="cp-pill">${lastTelemetrySector}</span></div>
+          <p class="cp-desc">${lang === 'en' ? 'Type any paper name, metric, method keyword, or command.' : '输入论文标题、关键词、指标或指令名称即可实时检索。'}</p>`;
+        return;
+      }
+      if (it.paper) {
+        const p = it.paper;
+        const mHtml = (p.metrics || []).slice(0, 2).map(([v, l]) =>
+          `<div class="cp-metric"><b>${escHtml(v)}</b><span>${escHtml(l)}</span></div>`
+        ).join('');
+        const tHtml = (p.tags || []).slice(0, 4).map(t => `<span>${escHtml(t)}</span>`).join('');
+        preview.innerHTML = `
+          <div class="cp-eyebrow mono"><span>${escHtml(p.num)} · ${escHtml(p.kicker)}</span><span class="cp-pill">${escHtml(p.status)}</span></div>
+          <div class="cp-fig"><img src="${escHtml(p.img)}" alt="${escHtml(p.title)}"></div>
+          <h4 class="cp-title">${escHtml(p.title)}</h4>
+          <p class="cp-sub">${escHtml(p.subtitle)}</p>
+          <div class="cp-metrics">${mHtml}</div>
+          <div class="cp-tags">${tHtml}</div>
+          <div class="cp-actions">
+            <button type="button" class="cp-btn primary" data-cp-act="open">${lang === 'en' ? 'OPEN DOSSIER ↵' : '打开详情 ↵'}</button>
+            <button type="button" class="cp-btn" data-cp-act="bib">${lang === 'en' ? 'COPY BIBTEX' : '复制 BIBTEX'}</button>
+            <button type="button" class="cp-btn" data-cp-act="graph">${lang === 'en' ? 'GRAPH VIEW' : '图谱视图'}</button>
+          </div>`;
+        const openBtn = qs('[data-cp-act="open"]', preview);
+        const bibBtn = qs('[data-cp-act="bib"]', preview);
+        const graphBtn = qs('[data-cp-act="graph"]', preview);
+        if (openBtn) openBtn.addEventListener('click', () => { SFX.click(); it.run(); });
+        if (bibBtn) bibBtn.addEventListener('click', () => {
+          copyTextSafe(buildBibTeX(it.paperId)).then(() => {
+            SFX.click();
+            bibBtn.textContent = lang === 'en' ? 'COPIED ✓' : '已复制 ✓';
+            flashToast(`COPIED ${p.title} BIBTEX ✓`);
+          });
+        });
+        if (graphBtn) graphBtn.addEventListener('click', () => {
+          SFX.click();
+          closeCmd();
+          const sec = qs('#research');
+          if (sec) sec.scrollIntoView({ behavior: motionOn ? 'smooth' : 'auto' });
+          setResearchView('graph');
+        });
+        return;
+      }
+      if (it.sys) {
+        const s = it.sys;
+        const tHtml = s.tags.map(t => `<span>#${escHtml(t)}</span>`).join('');
+        preview.innerHTML = `
+          <div class="cp-eyebrow mono"><span>SYSTEM ARTIFACT</span><span class="cp-pill">${escHtml(it.ico)}</span></div>
+          ${s.img ? `<div class="cp-fig is-cover"><img src="${escHtml(s.img)}" alt="${escHtml(s.title)}"></div>` : ''}
+          <h4 class="cp-title">${escHtml(s.title)}</h4>
+          <p class="cp-sub mono" style="font-size:10px;letter-spacing:.12em;color:#8fb4ff">${escHtml(s.cat)}</p>
+          <p class="cp-desc">${escHtml(s.desc)}</p>
+          <div class="cp-tags">${tHtml}</div>
+          <div class="cp-actions">
+            <button type="button" class="cp-btn primary" data-cp-act="run">${lang === 'en' ? 'JUMP TO SYSTEM ↵' : '跳转到系统 ↵'}</button>
+          </div>`;
+        const btn = qs('[data-cp-act="run"]', preview);
+        if (btn) btn.addEventListener('click', () => { SFX.click(); it.run(); });
+        return;
+      }
+      if (it.idea) {
+        const id = it.idea;
+        preview.innerHTML = `
+          <div class="cp-eyebrow mono"><span>OPEN RESEARCH IDEA · ${escHtml(id.code)}</span><span class="cp-pill">${escHtml(id.state)}</span></div>
+          <h4 class="cp-title">${escHtml(id.title)}</h4>
+          <p class="cp-desc">${escHtml(id.desc)}</p>
+          <div class="cp-stat mono"><span>NEXT MILESTONE</span><b>${escHtml(id.next)}</b></div>
+          <div class="cp-actions">
+            <button type="button" class="cp-btn primary" data-cp-act="run">${lang === 'en' ? 'JUMP TO IDEA ↵' : '跳转到想法 ↵'}</button>
+          </div>`;
+        const btn = qs('[data-cp-act="run"]', preview);
+        if (btn) btn.addEventListener('click', () => { SFX.click(); it.run(); });
+        return;
+      }
+      const wrap = qs('#researchGraphWrap');
+      const viewLabel = wrap && !wrap.hidden ? 'GRAPH' : 'GALLERY';
+      preview.innerHTML = `
+        <div class="cp-eyebrow mono"><span>${escHtml(it.sector ? 'SECTOR JUMP' : 'WORKSTATION ACTION')}</span><span class="cp-pill">${escHtml(it.tag)}</span></div>
+        <h4 class="cp-title">${escHtml(it.title)}</h4>
+        <p class="cp-desc">${escHtml(it.sub)}</p>
+        <div class="cp-status-grid mono">
+          <div class="cp-stat"><span>SECTOR</span><b>${escHtml(lastTelemetrySector)}</b></div>
+          <div class="cp-stat"><span>DEPTH</span><b>${escHtml(lastTelemetryPct)}</b></div>
+          <div class="cp-stat"><span>AUDIO / MOTION</span><b>${SFX.isOn() ? 'SFX ON' : 'SFX OFF'} · ${motionOn ? 'FULL' : 'CALM'}</b></div>
+          <div class="cp-stat"><span>LANG / VIEW</span><b>${lang.toUpperCase()} · ${viewLabel}</b></div>
+        </div>
+        <div class="cp-actions">
+          <button type="button" class="cp-btn primary" data-cp-act="run">${lang === 'en' ? 'EXECUTE ↵' : '立即执行 ↵'}</button>
+        </div>`;
+      const btn = qs('[data-cp-act="run"]', preview);
+      if (btn) btn.addEventListener('click', () => { SFX.click(); it.run(); });
+    }
+
+    function render(query, keepIdx) {
       const q = (query || '').trim().toLowerCase();
-      const all = buildItems();
-      items = q ? all.filter(it => it.kw.includes(q) || it.title.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q)) : all;
-      activeIdx = 0;
+      if (clearBtn) clearBtn.classList.toggle('show', !!q);
+      renderTabs(q);
+      const scoped = scope === 'all' ? allItems : allItems.filter(it => it.scope === scope);
+      items = q ? scoped.filter(it => it.kw.includes(q) || it.title.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q)) : scoped;
+      activeIdx = typeof keepIdx === 'number' && items.length ? clamp(keepIdx, 0, items.length - 1) : 0;
+      if (footCount) footCount.textContent = `${items.length} / ${allItems.length}`;
+      if (footStatus && !footStatus.classList.contains('cmd-toast')) {
+        footStatus.textContent = `${lastTelemetrySector} · ${lastTelemetryPct}`;
+      }
       if (!items.length) {
-        list.innerHTML = `<div class="cmd-empty">${lang === 'en' ? 'No matching archive entries.' : '未找到匹配的卷宗或指令。'}</div>`;
+        list.innerHTML = `<div class="cmd-empty">${lang === 'en' ? 'No matching archive entries.' : '未找到匹配的卷宗、系统或指令。'}</div>`;
+        renderPreview(null);
         return;
       }
       let htmlOut = '', lastGroup = '';
       items.forEach((it, i) => {
         if (it.group !== lastGroup) {
-          htmlOut += `<div class="cmd-group">${it.group}</div>`;
+          htmlOut += `<div class="cmd-group">${escHtml(it.group)}</div>`;
           lastGroup = it.group;
         }
-        htmlOut += `<button type="button" class="cmd-item${i === 0 ? ' active' : ''}" data-cmd-idx="${i}" role="option" aria-selected="${i === 0}">
-          <span class="cmd-item-main"><span class="cmd-item-title">${it.title}</span><span class="cmd-item-sub">${it.sub}</span></span>
-          <span class="cmd-item-tag">${it.tag}</span>
+        htmlOut += `<button type="button" class="cmd-item${i === activeIdx ? ' active' : ''}" data-cmd-idx="${i}" role="option" aria-selected="${i === activeIdx}">
+          <span class="cmd-item-ico">${escHtml(it.ico)}</span>
+          <span class="cmd-item-main"><span class="cmd-item-title">${hlText(it.title, q)}</span><span class="cmd-item-sub">${hlText(it.sub, q)}</span></span>
+          <span class="cmd-item-tag">${escHtml(it.tag)}</span>
         </button>`;
       });
       list.innerHTML = htmlOut;
       qsa('.cmd-item', list).forEach(el => {
         el.addEventListener('click', () => runItem(Number(el.dataset.cmdIdx)));
-        el.addEventListener('pointerenter', () => setActive(Number(el.dataset.cmdIdx)));
+        el.addEventListener('pointerenter', () => setActive(Number(el.dataset.cmdIdx), false));
       });
+      renderPreview(items[activeIdx]);
     }
 
-    function setActive(i) {
+    function setActive(i, scrollInto = true) {
       if (!items.length) return;
       activeIdx = (i + items.length) % items.length;
       qsa('.cmd-item', list).forEach((el, idx) => {
         const on = idx === activeIdx;
         el.classList.toggle('active', on);
         el.setAttribute('aria-selected', String(on));
-        if (on) el.scrollIntoView({ block: 'nearest' });
+        if (on && scrollInto) el.scrollIntoView({ block: 'nearest' });
       });
+      renderPreview(items[activeIdx]);
     }
 
     function runItem(i) {
       const it = items[i];
       if (!it) return;
-      closeCmd();
       SFX.click();
       it.run();
     }
@@ -2994,6 +3296,8 @@
     function openCmd() {
       if (cmdOpen) return;
       cmdOpen = true;
+      scope = 'all';
+      allItems = buildItems();
       overlay.classList.add('open');
       overlay.setAttribute('aria-hidden', 'false');
       input.value = '';
@@ -3010,12 +3314,21 @@
       SFX.close();
     }
 
+    openCommandPalette = openCmd;
     if (trigger) trigger.addEventListener('click', openCmd);
+    if (clearBtn) clearBtn.addEventListener('click', () => { input.value = ''; render(''); input.focus(); });
     qsa('[data-cmd-close]', overlay).forEach(el => el.addEventListener('click', closeCmd));
     input.addEventListener('input', () => render(input.value));
     input.addEventListener('keydown', e => {
       if (e.key === 'ArrowDown') { e.preventDefault(); setActive(activeIdx + 1); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(activeIdx - 1); }
+      else if (e.key === 'Tab') {
+        e.preventDefault();
+        const dir = e.shiftKey ? -1 : 1;
+        scope = SCOPES[(SCOPES.indexOf(scope) + dir + SCOPES.length) % SCOPES.length];
+        SFX.tick();
+        render(input.value);
+      }
       else if (e.key === 'Enter') { e.preventDefault(); runItem(activeIdx); }
       else if (e.key === 'Escape') { e.preventDefault(); closeCmd(); }
     });
@@ -3057,6 +3370,24 @@
       idxEl.appendChild(box);
       indexSectorEl = qs('#indexSector', box);
       indexDepthEl = qs('#indexDepth', box);
+    }
+    if (!qs('#miniHud')) {
+      const mh = document.createElement('div');
+      mh.className = 'mini-hud mono';
+      mh.id = 'miniHud';
+      mh.setAttribute('aria-label', '实时位置与快捷命令');
+      mh.innerHTML =
+        '<i class="mini-hud-dot" aria-hidden="true"></i>' +
+        '<span class="mini-hud-sec" id="miniHudSector">00 HERO</span>' +
+        '<span class="mini-hud-bar" aria-hidden="true"><i id="miniHudBar"></i></span>' +
+        '<span class="mini-hud-depth" id="miniHudDepth">00%</span>' +
+        '<button type="button" class="mini-hud-cmd" id="miniHudCmd" aria-label="打开命令面板">⌘K</button>';
+      body.appendChild(mh);
+      miniHudSectorEl = qs('#miniHudSector', mh);
+      miniHudDepthEl = qs('#miniHudDepth', mh);
+      miniHudBarEl = qs('#miniHudBar', mh);
+      const mhBtn = qs('#miniHudCmd', mh);
+      if (mhBtn) mhBtn.addEventListener('click', () => openCommandPalette());
     }
     // light -> dark handoff strip between Ideas (03) and Methods (04)
     const methods = qs('#methods');
@@ -3188,14 +3519,23 @@
       ov.setAttribute('aria-hidden', 'true');
       ov.innerHTML =
         '<div class="cmd-backdrop" data-cmd-close></div>' +
-        '<div class="cmd-dialog" role="dialog" aria-modal="true" aria-label="Archive Command Palette">' +
+        '<div class="cmd-dialog" role="dialog" aria-modal="true" aria-label="Archive Spotlight Command Palette">' +
           '<div class="cmd-head">' +
             '<span class="cmd-prompt mono">&gt;_</span>' +
-            '<input type="text" id="cmdInput" class="cmd-input" placeholder="搜索论文、关键词、板块或指令… / Search papers, topics, commands..." autocomplete="off" spellcheck="false">' +
+            '<input type="text" id="cmdInput" class="cmd-input" placeholder="搜索论文、系统、想法、指标或指令… / Search papers, systems, ideas, commands..." autocomplete="off" spellcheck="false">' +
+            '<button type="button" id="cmdClear" class="cmd-clear" aria-label="清空搜索">×</button>' +
             '<kbd class="cmd-esc mono">ESC</kbd>' +
           '</div>' +
-          '<div class="cmd-list" id="cmdList" role="listbox"></div>' +
-          '<div class="cmd-foot mono"><span>↑↓ SELECT</span><span>↵ RUN</span><span>⌘K TOGGLE</span></div>' +
+          '<div class="cmd-tabs" id="cmdTabs" role="tablist" aria-label="检索范围"></div>' +
+          '<div class="cmd-body">' +
+            '<div class="cmd-list" id="cmdList" role="listbox"></div>' +
+            '<aside class="cmd-preview" id="cmdPreview" aria-label="实时预览"></aside>' +
+          '</div>' +
+          '<div class="cmd-foot mono">' +
+            '<span class="cmd-foot-status" id="cmdFootStatus">00 HERO · 00%</span>' +
+            '<span class="cmd-foot-hints"><span>↑↓ 导航</span><span>Tab 分类</span><span>↵ 执行</span></span>' +
+            '<span id="cmdFootCount">0 / 0</span>' +
+          '</div>' +
         '</div>';
       body.appendChild(ov);
     }
