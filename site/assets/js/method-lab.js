@@ -165,8 +165,11 @@
     ctx.font = '600 10px "LXGW WenKai", "PingFang SC", sans-serif';
     const tw = ctx.measureText(text).width;
     const pw = tw + 12, ph = 18;
-    const rx = clamp(x - pw / 2, 6, ctx.canvas.width - pw - 6);
-    const ry = y - ph / 2;
+    const dpr = (ctx.getTransform && ctx.getTransform().a) || 1;
+    const logicalW = ctx.canvas.width / dpr;
+    const logicalH = ctx.canvas.height / dpr;
+    const rx = clamp(x - pw / 2, 6, Math.max(6, logicalW - pw - 6));
+    const ry = clamp(y - ph / 2, 6, Math.max(6, logicalH - ph - 6));
     ctx.fillStyle = bg || 'rgba(250,248,242,0.92)';
     ctx.strokeStyle = color || P.ink;
     ctx.lineWidth = 1;
@@ -2240,8 +2243,11 @@
     const resetBtn = deck.querySelector('#g4Reset');
     const bannerEl = deck.querySelector('#g4Banner');
 
+    let failTimeoutId = null;
+
     function stopTimer(){
       if (timerId) { clearInterval(timerId); timerId = null; }
+      if (failTimeoutId) { clearTimeout(failTimeoutId); failTimeoutId = null; }
       timerActive = false;
     }
 
@@ -2300,7 +2306,10 @@
         gameSFX.stamp(false);
       }
       renderCase();
-      if (hp <= 0) setTimeout(() => finishCourt(false), 750);
+      if (hp <= 0) {
+        if (failTimeoutId) clearTimeout(failTimeoutId);
+        failTimeoutId = setTimeout(() => { failTimeoutId = null; finishCourt(false); }, 750);
+      }
     }
 
     function finishCourt(won){

@@ -1771,6 +1771,7 @@
       clearSysAutoplay();
       SFX.open();
       requestAnimationFrame(() => {
+        if (!modalOpen || currentLabIdx !== nextIdx) return;
         window.__archiveMethodLab.mount(modalScroll, nextIdx);
       });
       setTimeout(() => { const btn = qs('.modal-close'); if (btn) btn.focus({ preventScroll: true }); }, 60);
@@ -2000,6 +2001,8 @@
   document.addEventListener('keydown', e => {
     if (!modalOpen || lightboxOpen || cmdOpen) return;
     if (e.key === 'Escape') { closePaper(); return; }
+    const inFormEl = e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
+    if (inFormEl && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
     if (e.key === 'ArrowLeft' && currentPaperId) {
       e.preventDefault();
       const idx = PAPER_ORDER.indexOf(currentPaperId);
@@ -2694,14 +2697,16 @@
       if (!shown) { shown = true; cur.rx = cur.x; cur.ry = cur.y; cursor.style.setProperty('--rx', cur.x + 'px'); cursor.style.setProperty('--ry', cur.y + 'px'); cursor.classList.add('visible'); }
     }, { passive: true });
     document.addEventListener('mouseover', e => {
-      const openEl = e.target.closest('[data-cursor]');
-      const linkEl = e.target.closest('a, button, .paper');
+      const t = e.target && typeof e.target.closest === 'function' ? e.target : null;
+      const openEl = t ? t.closest('[data-cursor]') : null;
+      const linkEl = t ? t.closest('a, button, .paper') : null;
       cursor.classList.toggle('is-open', !!openEl);
       cursor.classList.toggle('is-link', !openEl && !!linkEl);
       if (openEl) cursorLabel.textContent = openEl.dataset.cursor || 'OPEN';
     }, { passive: true });
     document.addEventListener('mousedown', () => { cur.down = true; cursor.classList.add('is-down'); });
-    document.addEventListener('mouseup', () => { cur.down = false; cursor.classList.remove('is-down'); });
+    window.addEventListener('mouseup', () => { cur.down = false; cursor.classList.remove('is-down'); });
+    window.addEventListener('blur', () => { cur.down = false; cursor.classList.remove('is-down', 'visible'); });
     document.addEventListener('mouseleave', () => { cursor.classList.remove('visible'); });
     document.addEventListener('mouseenter', () => { cursor.classList.add('visible'); });
   }
@@ -5791,7 +5796,7 @@
     if (chatInput) {
       chatInput.addEventListener('keydown', e => {
         if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitChatQuery(chatInput.value); }
-        else if (e.key === 'Escape') { e.preventDefault(); closeCmd(); }
+        else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeCmd(); }
       });
     }
     input.addEventListener('input', () => render(input.value, 0, { animate: false, instantPill: true }));
@@ -5815,7 +5820,7 @@
         render(input.value, 0, { animate: true, instantPill: false });
       }
       else if (e.key === 'Enter') { e.preventDefault(); runItem(activeIdx); }
-      else if (e.key === 'Escape') { e.preventDefault(); closeCmd(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeCmd(); }
     });
     document.addEventListener('keydown', e => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -5823,9 +5828,10 @@
         if (cmdOpen) closeCmd(); else openCmd();
       } else if (cmdOpen && e.key === 'Escape') {
         e.preventDefault();
+        e.stopPropagation();
         closeCmd();
       }
-    });
+    }, true);
   }
 
   function initCyberUI() {
