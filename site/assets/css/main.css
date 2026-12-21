@@ -1661,7 +1661,7 @@ html[data-world="stars"] .cursor.is-open .cursor-label{color:#eef4ff}
 
 /* 03 HOLO CARD — prismatic foil dot + spinning rainbow rim */
 html[data-world="holo"] .cursor-dot,
-html[data-world="holo"] .cursor.on-dark .cursor-dot{background:conic-gradient(from 20deg,#ff7ad9,#ffe98a,#7dffd0,#77a8ff,#c98bff,#ff7ad9);box-shadow:0 0 12px rgba(255,150,230,.85),0 0 4px #fff;animation:curTurn 4.5s linear infinite}
+html[data-world="holo"] .cursor.on-dark .cursor-dot{background:conic-gradient(from 20deg,#ff7ad9,#ffe98a,#7dffd0,#77a8ff,#c98bff,#ff7ad9);box-shadow:0 0 12px rgba(255,150,230,.85),0 0 4px #fff}
 html[data-world="holo"] .cursor-ring,
 html[data-world="holo"] .cursor.on-dark .cursor-ring{border-color:transparent;box-shadow:0 0 24px rgba(190,140,255,.32);background:transparent}
 html[data-world="holo"] .cursor-ring::before,
