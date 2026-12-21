@@ -1916,18 +1916,27 @@
     body.classList.add('loading');
     const countEl = qs('#loaderCount');
     const barEl = qs('#loaderBar');
-    const dur = 900;
+    const worldPills = qsa('#loaderWorlds span');
+    const dur = 1050;
     const start = performance.now();
     function tick(now) {
       const t = clamp((now - start) / dur, 0, 1);
       const e = easeOutCubic(t);
       if (countEl) countEl.textContent = String(Math.round(e * 100)).padStart(3, '0');
       if (barEl) barEl.style.setProperty('--l', e.toFixed(3));
+      if (worldPills.length) {
+        const lit = Math.max(1, Math.ceil(e * worldPills.length));
+        const active = Math.min(worldPills.length - 1, lit - 1);
+        worldPills.forEach((pill, i) => {
+          pill.classList.toggle('is-lit', i < lit);
+          pill.classList.toggle('is-now', i === active);
+        });
+      }
       if (t < 1) requestAnimationFrame(tick);
-      else setTimeout(finishLoader, 160);
+      else setTimeout(finishLoader, 180);
     }
     requestAnimationFrame(tick);
-    setTimeout(finishLoader, 2200);
+    setTimeout(finishLoader, 2400);
   }
 
   /* ------------------------------------------------------------
