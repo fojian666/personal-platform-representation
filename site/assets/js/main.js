@@ -761,10 +761,13 @@
   let modalOpen = false;
   let currentPaperId = null;
   let currentSysId = null;
+  let currentIdeaId = null;
   let lightboxOpen = false;
   let cmdOpen = false;
   const PAPER_ORDER = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
   const SYS_ORDER = ['s1', 's2', 's3', 's4'];
+  const IDEA_ORDER = ['i1', 'i2', 'i3', 'i4'];
+  let syncIdeasFilterLang = () => {};
   const SYS_IMG_DIMS = {
     s1: [1400, 710], s2: [1400, 972], s3: [512, 512], s4: [1400, 788]
   };
@@ -1411,12 +1414,372 @@
     });
   }
 
+  const IDEA_DATA_ZH = {
+    i1: {
+      num: '01',
+      code: 'I-01',
+      state: 'active',
+      stateLabel: '进行中 / ACTIVE',
+      kicker: 'OPEN IDEA · NLP / EMOTION ATTRIBUTION',
+      title: '情绪与证据的绑定',
+      subtitle: '当大模型同时报出混合情绪时，能否把每种判断精准绑定到各自的文本依据？',
+      hypothesis: '在 Relief（VCB-150）中我们已经看到：同一段日常叙事下，仅改变提问协议（二元极性 vs 六类细粒度）就会让模型翻转判断。更深一步的问题是——当一段故事里同时包含负担取消（释然）与表面损失（惋惜）时，模型虽然可以同时吐出两个情绪词，但它是否真的分清了哪条证据驱动了哪一种情绪？',
+      design: [
+        '反事实最小干预：固定人物、事件与时间窗，仅替换一条决定情绪归因的先验状态或结果句，检测目标情绪得分是否定向变化、而非目标情绪是否保持稳定。',
+        '双协议盲标对照：同时在自由生成、结构化三元组（PriorState / EventEffect / Attribution）与细粒度打分三种协议下记录归因漂移。',
+        '外部跨语料复核：复用 crowd-enVENT 与 EBS 的多情绪标注切片，区分“表面关键词共现”与“真实因果绑定”。'
+      ],
+      checks: [
+        ['反事实扰动', '单句先验替换下的归因专一性'],
+        ['双协议对照', '自由回答 vs 结构化事实检查'],
+        ['零泄漏盲标', '先固定标注规则再跑模型推理'],
+        ['外部核验', 'crowd-enVENT · EBS 联合切片']
+      ],
+      risk: '最大的混淆项是词面情感先验（lexical valence prior）：模型可能只是记住了“暴雨/取消”这类表面负向词，而不是在做真正的反事实归因。因此必须设计同事件、反先验的成对测试集。',
+      related: [
+        { type: 'paper', id: 'p6', label: '关联论文 · 06 Relief' },
+        { type: 'paper', id: 'p5', label: '关联论文 · 05 UNMUTE' },
+        { type: 'lab', id: 'l4', label: '进入 04 协议审计沙盒 ↗' }
+      ],
+      tags: ['情绪归因', '反事实最小对', '协议依赖', '盲标设计']
+    },
+    i2: {
+      num: '02',
+      code: 'I-02',
+      state: 'seed',
+      stateLabel: '种子 / SEED',
+      kicker: 'OPEN IDEA · SPATIAL SIMULATION / URBAN PLANNING',
+      title: '“已批未建”还能进入哪些决策',
+      subtitle: '把确定性 GIS 对齐 + 按需 LLM 的审批文本框架，拓展到控规调整、城市更新与配套时序校核',
+      hypothesis: 'ParcelBridge-CA 验证了施工许可与供地批文中的“已批未建”信号可以显著提升城市扩张元胞自动机的空间命中率。但规划管理里还有大量先于物理建造发生的文本档案——控规调整公示、城市更新批复、市政管网与学校/医院配套立项——它们都面临同样的时空错位与口径不一致难题。',
+      design: [
+        '多源台账确定性对齐：沿用“法定代码直连优先、无规范代码再唤醒轻量 LLM、失败即熔断回退”的零幻觉管线，避免大模型编造宗地坐标。',
+        '时窗滞后建模：不同类型批文从公示到开工的滞后分布差异极大，需要按工程类型建立中窗/长窗对齐机制。',
+        '供需配套错配审计：对比住宅供地批文与周边公共设施立项的时空重叠度，提前预警“建了房、缺配套”的潜在盲区。'
+      ],
+      checks: [
+        ['确定性 GIS', '坐标投影、宗地绑定与红线零幻觉'],
+        ['按需熔断', '校验不通过即归零回退基线'],
+        ['跨城数据', '先核查公开公示台账的时间跨度'],
+        ['反事实检验', '以 TOST 等价检验排除伪相关']
+      ],
+      risk: '公开控规调整与城市更新台账的颗粒度在不同城市差异很大，部分地区只有区级汇总；正如连云港对照所示，一旦空间载体退化为区级汇总，文本增益就会消失，必须先做载体可行性筛查。',
+      related: [
+        { type: 'paper', id: 'p1', label: '关联论文 · 01 ParcelBridge-CA' },
+        { type: 'system', id: 's1', label: '关联系统 · ParcelBridge-CA 演示' },
+        { type: 'lab', id: 'l1', label: '进入 01 元胞自动机沙盒 ↗' }
+      ],
+      tags: ['已批未建', '城市更新', '确定性 GIS', '时序校核']
+    },
+    i3: {
+      num: '03',
+      code: 'I-03',
+      state: 'seed',
+      stateLabel: '种子 / SEED',
+      kicker: 'OPEN IDEA · 3D GEOMETRY / OCCLUSION PRIOR',
+      title: '看不见的背面作为通用几何先验',
+      subtitle: '把 Verso 的嵌套可行距离场与 AnisoShift 的观测射线不对称，抽象成统一的单视角遮挡先验',
+      hypothesis: '单视角桌面落位（Verso）与单视角推挤重排（AnisoShift）表面上是两个任务，底层却撞上了同一堵几何墙：相机视线背后永远存在一片没有像素、也没有深度梯度的盲区。与其为每个下游任务单独补丁，能否抽出一套可复用的“观测射线方向性不确定度包络”？',
+      design: [
+        '统一表示层：将物体的可见前沿轮廓与沿视线延伸的背面支持缺口，共同编码为带方向权重的有符号可行距离场。',
+        '下游接口解耦：让该几何先验同时服务于静态落位评分、主动集线性规划推挤以及机械臂抓放避障。',
+        '跨数据集统一基准：在 YCB-Video、HOPE 与 NOCS REAL275 上建立同一套遮挡几何评测协议，量化方向性余量对比各向同性膨胀的通用收益。'
+      ],
+      checks: [
+        ['观测射线不对称', '背面支持缺口可达侧向 4.5×'],
+        ['零重训迁移', '解析相机几何 + sEDT 跨相机复用'],
+        ['端到端闭环', '同时检验静态落位与推挤重排'],
+        ['实时预算', '保持在 5–50 ms 级 CPU 求解内']
+      ],
+      risk: '如果把先验抽象得过于宽泛，可能会丢失特定任务（例如推挤中的扫掠足迹无环约束）的紧致性；必须在“通用几何包络”与“任务特化求解器”之间划清接口边界。',
+      related: [
+        { type: 'paper', id: 'p2', label: '关联论文 · 02 Verso' },
+        { type: 'paper', id: 'p3', label: '关联论文 · 03 AnisoShift' },
+        { type: 'lab', id: 'l2', label: '进入 02 遮挡落位沙盒 ↗' }
+      ],
+      tags: ['遮挡几何', '可行距离场', '观测射线', '统一基准']
+    },
+    i4: {
+      num: '04',
+      code: 'I-04',
+      state: 'paused',
+      stateLabel: '暂缓 / PAUSED',
+      kicker: 'OPEN IDEA · AGENT GOVERNANCE / AUDIT LAYER',
+      title: 'Agent 的审计层',
+      subtitle: '让进入科研与政务流程的 Agent 具备可追溯的 claim 台账、失败即关闭熔断与原始数据自动核算',
+      hypothesis: '当前多数 Agent 框架把精力花在工具编排和提示词技巧上，但在真实的科研评审、自然资源治理与论文实验核算里，真正决定系统能不能上线的不是“会不会调工具”，而是“每条结论能不能回溯到原始文件、出错时能不能安静停机”。',
+      design: [
+        'Claim 台账强制绑定：Agent 输出的每一条量化主张必须附带来源文件、章节/行号与校验哈希，未绑定的断言自动降级为待复核。',
+        '失败即关闭熔断器：借鉴 ParcelBridge-CA 与研信智评的工程原则——当检索置信度不足或外部模型不可用时，立刻切回确定性规则/离线基线，绝不硬编答案。',
+        '原始 JSON 自动对账：把文本报告中的数字与底层实验 JSON / 数据库快照做自动化一致性比对，拦截口径漂移。'
+      ],
+      checks: [
+        ['句级证据链', '每条断言绑定来源文档与原始 JSON'],
+        ['失败即关闭', '异常状态自动熔断，拒绝幻觉输出'],
+        ['离线兜底', '无外网环境下可降级为确定性规则'],
+        ['工作流提炼', '从 6 篇论文审计与研信智评抽象']
+      ],
+      risk: '目前暂缓推进为独立论文，原因是需要更多跨场景的失败案例沉淀；先继续在现有论文核算脚本与研信智评系统中打磨最小可用组件。',
+      related: [
+        { type: 'system', id: 's4', label: '关联系统 · 研信智评 RAG' },
+        { type: 'system', id: 's2', label: '关联系统 · 时空物联网平台' },
+        { type: 'lab', id: 'l4', label: '进入 04 协议审计沙盒 ↗' }
+      ],
+      tags: ['Agent 审计', 'Claim 台账', '失败即关闭', '自动核算']
+    }
+  };
+
+  const IDEA_DATA_EN = {
+    i1: {
+      num: '01',
+      code: 'I-01',
+      state: 'active',
+      stateLabel: 'ACTIVE',
+      kicker: 'OPEN IDEA · NLP / EMOTION ATTRIBUTION',
+      title: 'Binding emotions to their evidence',
+      subtitle: 'When an LLM reports two emotions at once, can it bind each inference to its own causal span?',
+      hypothesis: 'In Relief (VCB-150), we saw that changing only the readout protocol (binary polarity vs. six specific emotions) flips model judgments on the exact same story. The deeper question: when a narrative carries both burden cancellation (relief) and surface loss (regret), does the model truly know which clause supports which emotion?',
+      design: [
+        'Counterfactual minimal edits: hold character, event, and time window fixed, modifying only one supporting clause to test whether target emotion shifts while non-target emotion stays invariant.',
+        'Cross-protocol blind audit: log attribution drift across free-form answers, structured triples (PriorState / EventEffect / Attribution), and fine-grained scores.',
+        'External corpus checks: slice multi-emotion annotations in crowd-enVENT and EBS to separate lexical valence shortcuts from genuine causal binding.'
+      ],
+      checks: [
+        ['Counterfactual Swap', 'Attribution specificity under single-clause edits'],
+        ['Dual Protocol', 'Free-form vs. structured fact elicitation'],
+        ['Blind Annotation', 'Freeze rubrics before running model inference'],
+        ['External Validation', 'Joint crowd-enVENT & EBS slices']
+      ],
+      risk: 'The main confounder is lexical valence prior: models may react to surface-negative tokens ("storm", "canceled") rather than counterfactual relief. Same-event, opposite-prior minimal pairs are essential.',
+      related: [
+        { type: 'paper', id: 'p6', label: 'Related Paper · 06 Relief' },
+        { type: 'paper', id: 'p5', label: 'Related Paper · 05 UNMUTE' },
+        { type: 'lab', id: 'l4', label: 'Open Lab 04: Protocol Audit ↗' }
+      ],
+      tags: ['Emotion Attribution', 'Minimal Pairs', 'Protocol Dependence', 'Blind Audit']
+    },
+    i2: {
+      num: '02',
+      code: 'I-02',
+      state: 'seed',
+      stateLabel: 'SEED',
+      kicker: 'OPEN IDEA · SPATIAL SIMULATION / URBAN PLANNING',
+      title: 'Where else can “approved, not yet built” enter decisions',
+      subtitle: 'Extending deterministic GIS alignment + on-demand LLM from permits to zoning revisions and urban renewal',
+      hypothesis: 'ParcelBridge-CA showed that “approved, not yet built” signals in construction permits sharply raise urban CA accuracy. Many other municipal records—zoning adjustments, urban renewal approvals, and public-facility filings—precede physical construction yet suffer the same spatiotemporal mismatch.',
+      design: [
+        'Zero-hallucination ledger alignment: keep statutory-code fast paths and deterministic GIS projection, waking a compact LLM only for ambiguous prose with hard circuit breakers.',
+        'Lag-window calibration: different approval categories carry distinct lead-time distributions from notice to groundbreaking.',
+        'Infrastructure-housing sync audit: cross-check residential land approvals against school, transit, and utility filings to flag spatial-temporal mismatches early.'
+      ],
+      checks: [
+        ['Deterministic GIS', 'Zero coordinate hallucination on parcel joins'],
+        ['Fail-Closed Gate', 'Fallback to no-text baseline on any check failure'],
+        ['Carrier Screening', 'Verify parcel-level vs. district-level granularity'],
+        ['Equivalence Test', 'TOST verification against spurious correlation']
+      ],
+      risk: 'Public planning ledgers vary sharply in granularity across cities; as Lianyungang showed, once records collapse to district totals, text gains vanish—so carrier screening must come first.',
+      related: [
+        { type: 'paper', id: 'p1', label: 'Related Paper · 01 ParcelBridge-CA' },
+        { type: 'system', id: 's1', label: 'Related System · ParcelBridge-CA Demo' },
+        { type: 'lab', id: 'l1', label: 'Open Lab 01: Permit CA Sandbox ↗' }
+      ],
+      tags: ['Approved-Not-Built', 'Urban Renewal', 'Deterministic GIS', 'Temporal Audit']
+    },
+    i3: {
+      num: '03',
+      code: 'I-03',
+      state: 'seed',
+      stateLabel: 'SEED',
+      kicker: 'OPEN IDEA · 3D GEOMETRY / OCCLUSION PRIOR',
+      title: 'The unseen back as a general geometric prior',
+      subtitle: 'Unifying Verso’s nested feasible distance field and AnisoShift’s viewing-ray asymmetry into one 3D prior',
+      hypothesis: 'Single-view placement (Verso) and single-view push-to-place planning (AnisoShift) hit the exact same geometric wall: behind every occluder lies a blind zone with no pixels and zero depth gradient. Can we distill this directional visibility deficit into one reusable 3D prior?',
+      design: [
+        'Unified directional representation: encode visible front contours and ray-aligned rear support deficits into a single anisotropic signed feasible distance field.',
+        'Solver-agnostic interface: feed the same geometric envelope into static placement scoring, active-set LP push planning, and arm collision checks.',
+        'Shared benchmark suite: evaluate directional margins vs. isotropic inflation uniformly across YCB-Video, HOPE, and NOCS REAL275.'
+      ],
+      checks: [
+        ['Ray Asymmetry', 'Rear support deficit up to 4.5x lateral width'],
+        ['Zero Retraining', 'Analytic camera geometry + sEDT transfer'],
+        ['Closed-Loop Eval', 'Joint static placement & rearrangement test'],
+        ['Real-Time Budget', 'Stay within 5–50 ms CPU solve latency']
+      ],
+      risk: 'Over-generalizing the prior risks losing tightness for task-specific constraints like acyclic swept footprints; the boundary between shared geometry and task solver must stay crisp.',
+      related: [
+        { type: 'paper', id: 'p2', label: 'Related Paper · 02 Verso' },
+        { type: 'paper', id: 'p3', label: 'Related Paper · 03 AnisoShift' },
+        { type: 'lab', id: 'l2', label: 'Open Lab 02: Occlusion Sandbox ↗' }
+      ],
+      tags: ['Occlusion Geometry', 'Feasible Distance Field', 'Viewing Ray', 'Unified Benchmark']
+    },
+    i4: {
+      num: '04',
+      code: 'I-04',
+      state: 'paused',
+      stateLabel: 'PAUSED',
+      kicker: 'OPEN IDEA · AGENT GOVERNANCE / AUDIT LAYER',
+      title: 'An audit layer for agents',
+      subtitle: 'Traceable claim ledgers, fail-closed circuit breakers, and automated raw-data reconciliation for real workflows',
+      hypothesis: 'Most agent tooling focuses on orchestration and prompting, yet in research review and public-sector workflows, deployability hinges on whether every claim traces back to a primary record—and whether the system halts cleanly when evidence is missing.',
+      design: [
+        'Mandatory claim ledger: bind every quantitative statement to source file, section/line, and checksum; ungrounded assertions downgrade automatically.',
+        'Fail-closed circuit breakers: adopt the ParcelBridge-CA & Yanxin principle—fall back to deterministic rules or offline baselines instead of fabricating answers.',
+        'Automated raw-JSON reconciliation: diff prose tables against raw experiment JSON and database snapshots to block silent drift.'
+      ],
+      checks: [
+        ['Sentence Provenance', 'Every claim bound to source docs & raw JSON'],
+        ['Fail-Closed Gate', 'Halt or fallback on low confidence'],
+        ['Offline Fallback', 'Deterministic rule engine with zero external API'],
+        ['Workflow Extraction', 'Distilled from 6 paper audits & Yanxin']
+      ],
+      risk: 'Paused as a standalone paper until more cross-domain failure traces accumulate; components continue maturing inside the paper audit scripts and Yanxin platform.',
+      related: [
+        { type: 'system', id: 's4', label: 'Related System · Yanxin RAG' },
+        { type: 'system', id: 's2', label: 'Related System · Spatiotemporal IoT' },
+        { type: 'lab', id: 'l4', label: 'Open Lab 04: Protocol Audit ↗' }
+      ],
+      tags: ['Agent Audit', 'Claim Ledger', 'Fail-Closed', 'Auto-Reconciliation']
+    }
+  };
+  function getIdeaData() { return lang === 'en' ? IDEA_DATA_EN : IDEA_DATA_ZH; }
+
+  function renderIdea(id) {
+    const data = getIdeaData();
+    const it = data[id];
+    if (!it) return '';
+    const checks = it.checks.map(([v, l]) => `<div class="m-metric is-spec"><b>${escHtml(v)}</b><span>${escHtml(l)}</span></div>`).join('');
+    const steps = it.design.map(x => `<li>${escHtml(x)}</li>`).join('');
+    const tags = it.tags.map(x => `<li>${escHtml(x)}</li>`).join('');
+    const relBtns = (it.related || []).map(r =>
+      `<button type="button" class="m-pdf-btn${r.type === 'lab' ? ' is-primary' : ''}" data-idea-ref-type="${escHtml(r.type)}" data-idea-ref-id="${escHtml(r.id)}">${escHtml(r.label)}</button>`
+    ).join('');
+    const idx = IDEA_ORDER.indexOf(id);
+    const prevId = IDEA_ORDER[(idx - 1 + IDEA_ORDER.length) % IDEA_ORDER.length];
+    const nextId = IDEA_ORDER[(idx + 1) % IDEA_ORDER.length];
+    const prevI = data[prevId];
+    const nextI = data[nextId];
+    return `
+      <div class="m-meta m-anim"><span>${escHtml(it.code)} · ${it.num} / ${String(IDEA_ORDER.length).padStart(2, '0')}</span><span class="m-kicker">${escHtml(it.kicker)}</span></div>
+      <h3 class="m-title m-anim" id="modalTitle">${escHtml(it.title)}</h3>
+      <p class="m-sub m-anim">${escHtml(it.subtitle)}</p>
+      <div class="m-status-row m-anim">
+        <span class="m-status">${escHtml(it.stateLabel)}</span>
+        ${relBtns}
+        <button type="button" class="m-cite-btn" data-copy-idea="${id}">${lang === 'en' ? 'COPY MEMO' : '复制想法摘要'}</button>
+      </div>
+      <div class="m-cols">
+        <div>
+          <h4 class="m-h m-anim">${lang === 'en' ? 'CORE HYPOTHESIS' : '核心直觉 / HYPOTHESIS'}</h4>
+          <p class="m-p m-anim">${escHtml(it.hypothesis)}</p>
+          <h4 class="m-h m-anim">${lang === 'en' ? 'VALIDATION DESIGN' : '验证路线 / DESIGN'}</h4>
+          <ul class="m-points m-anim">${steps}</ul>
+          <ul class="m-tags m-anim">${tags}</ul>
+        </div>
+        <div>
+          <h4 class="m-h m-anim">${lang === 'en' ? 'KEY CHECKS' : '关键检验点 / CHECKS'}</h4>
+          <div class="m-metrics m-anim">${checks}</div>
+          <p class="m-output m-anim"><b>${lang === 'en' ? 'BOUNDARY & RISK' : '边界与风险'}</b>${escHtml(it.risk)}</p>
+        </div>
+      </div>
+      <div class="m-pager m-anim">
+        <button type="button" class="m-page-btn prev" data-nav-idea="${prevId}">
+          <span class="m-page-dir">← ${lang === 'en' ? 'PREVIOUS' : '上一条想法'} · ${prevI ? escHtml(prevI.code) : ''}</span>
+          <span class="m-page-name">${prevI ? escHtml(prevI.title) : ''}</span>
+        </button>
+        <button type="button" class="m-page-btn next" data-nav-idea="${nextId}">
+          <span class="m-page-dir">${nextI ? escHtml(nextI.code) : ''} · ${lang === 'en' ? 'NEXT' : '下一条想法'} →</span>
+          <span class="m-page-name">${nextI ? escHtml(nextI.title) : ''}</span>
+        </button>
+      </div>
+    `;
+  }
+
+  function wireIdeaModal(id) {
+    const copyBtn = qs('[data-copy-idea]', modalScroll);
+    if (copyBtn) {
+      copyBtn.addEventListener('click', () => {
+        const it = getIdeaData()[id];
+        if (!it) return;
+        const txt = `[${it.code}] ${it.title}\n${it.subtitle}\n\n${it.hypothesis}\n\n- ${it.design.join('\n- ')}`;
+        copyTextSafe(txt).then(() => {
+          SFX.click();
+          const orig = copyBtn.textContent;
+          copyBtn.classList.add('copied');
+          copyBtn.textContent = lang === 'en' ? 'COPIED ✓' : '已复制摘要 ✓';
+          setTimeout(() => { copyBtn.classList.remove('copied'); copyBtn.textContent = orig; }, 1600);
+        });
+      });
+    }
+    qsa('[data-idea-ref-type]', modalScroll).forEach(btn => {
+      btn.addEventListener('click', () => {
+        const refType = btn.dataset.ideaRefType;
+        const refId = btn.dataset.ideaRefId;
+        SFX.click();
+        if (refType === 'paper') openPaper(refId, null, null, { keepFocus: true });
+        else if (refType === 'system') openSystem(refId, null, null, { keepFocus: true });
+        else if (refType === 'lab') {
+          closePaper();
+          const labEl = qs('#methodLab') || qs('#methods');
+          if (labEl) smoothJumpTo(labEl);
+          const idxMap = { l1: 0, l2: 1, l3: 2, l4: 3 };
+          const tabIdx = idxMap[refId];
+          setTimeout(() => {
+            const tabs = qsa('#methodLab .mlab-tab');
+            if (typeof tabIdx === 'number' && tabs[tabIdx]) tabs[tabIdx].click();
+          }, 260);
+        }
+      });
+    });
+    qsa('[data-nav-idea]', modalScroll).forEach(btn => {
+      btn.addEventListener('click', () => {
+        SFX.click();
+        openIdea(btn.dataset.navIdea, null, null, { keepFocus: true });
+      });
+    });
+  }
+
+  function openIdea(id, trigger, evt, opts) {
+    const htmlStr = renderIdea(id);
+    if (!htmlStr) return;
+    modalScroll.innerHTML = htmlStr;
+    modalScroll.scrollTop = 0;
+    currentPaperId = null;
+    currentSysId = null;
+    currentIdeaId = id;
+    qsa('.m-anim', modalScroll).forEach((el, i) => el.style.setProperty('--i', i));
+    wireIdeaModal(id);
+    if (!modalOpen) {
+      const rect = modalPanel.getBoundingClientRect();
+      let ox = rect.width / 2, oy = rect.height / 2;
+      const sx = evt && evt.clientX ? evt.clientX : trigger ? trigger.getBoundingClientRect().left + trigger.getBoundingClientRect().width / 2 : window.innerWidth / 2;
+      const sy = evt && evt.clientY ? evt.clientY : trigger ? trigger.getBoundingClientRect().top + trigger.getBoundingClientRect().height / 2 : window.innerHeight / 2;
+      ox = clamp(sx - rect.left, 0, rect.width || window.innerWidth);
+      oy = clamp(sy - rect.top, 0, rect.height || window.innerHeight);
+      modalPanel.style.setProperty('--ox', ox + 'px');
+      modalPanel.style.setProperty('--oy', oy + 'px');
+      lastFocus = document.activeElement;
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+      body.classList.add('modal-open');
+      modalOpen = true;
+      clearAutoplay();
+      clearSysAutoplay();
+      SFX.open();
+      setTimeout(() => { const btn = qs('.modal-close'); if (btn) btn.focus({ preventScroll: true }); }, 60);
+    } else if (!(opts && opts.keepFocus)) {
+      const btn = qs('.modal-close'); if (btn) btn.focus({ preventScroll: true });
+    }
+  }
+
   function openSystem(id, trigger, evt, opts) {
     const htmlStr = renderSystem(id);
     if (!htmlStr) return;
     modalScroll.innerHTML = htmlStr;
     modalScroll.scrollTop = 0;
     currentPaperId = null;
+    currentIdeaId = null;
     currentSysId = id;
     qsa('.m-anim', modalScroll).forEach((el, i) => el.style.setProperty('--i', i));
     wireSystemModal(id);
@@ -1449,6 +1812,7 @@
     modalScroll.innerHTML = htmlStr;
     modalScroll.scrollTop = 0;
     currentSysId = null;
+    currentIdeaId = null;
     currentPaperId = id;
     qsa('.m-anim', modalScroll).forEach((el, i) => el.style.setProperty('--i', i));
     wireModalInteractive(id);
@@ -1483,10 +1847,91 @@
     modalOpen = false;
     currentPaperId = null;
     currentSysId = null;
+    currentIdeaId = null;
     SFX.close();
     if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus({ preventScroll: true });
     resetAutoplay();
     scheduleSysAutoplay();
+  }
+
+  function initIdeasInteractive() {
+    const ideasSec = qs('#ideas');
+    const grid = ideasSec && qs('.idea-grid', ideasSec);
+    if (!ideasSec || !grid) return;
+    const cards = qsa('.idea', grid);
+    cards.forEach(card => {
+      const id = card.dataset.idea;
+      if (!id) return;
+      card.setAttribute('aria-haspopup', 'dialog');
+      let iDownX = null, iDownY = null;
+      card.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'mouse' && e.button === 0) { iDownX = e.clientX; iDownY = e.clientY; }
+      });
+      card.addEventListener('click', e => {
+        if (e.target.closest('a, button')) return;
+        if (iDownX !== null && (Math.abs(e.clientX - iDownX) > 8 || Math.abs(e.clientY - iDownY) > 8)) {
+          iDownX = iDownY = null;
+          return;
+        }
+        iDownX = iDownY = null;
+        const sel = window.getSelection && window.getSelection();
+        if (sel && !sel.isCollapsed && sel.toString().trim()) return;
+        openIdea(id, card, e);
+      });
+      card.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          if (e.target.closest('a, button')) return;
+          e.preventDefault();
+          openIdea(id, card, null);
+        }
+      });
+    });
+
+    if (!qs('.idea-filter-bar', ideasSec)) {
+      const bar = document.createElement('div');
+      bar.className = 'idea-filter-bar mono';
+      bar.setAttribute('role', 'tablist');
+      const filters = [
+        { key: 'all', zh: '全部', en: 'ALL' },
+        { key: 'active', zh: '进行中', en: 'ACTIVE' },
+        { key: 'seed', zh: '种子', en: 'SEED' },
+        { key: 'paused', zh: '暂缓', en: 'PAUSED' }
+      ];
+      let activeFilter = 'all';
+      const countFor = key => key === 'all' ? cards.length : cards.filter(c => c.dataset.state === key).length;
+      bar.innerHTML = filters.map(f =>
+        `<button type="button" class="idea-filter-btn${f.key === 'all' ? ' is-active' : ''}" data-filter="${f.key}" role="tab" aria-selected="${f.key === 'all'}"><span class="ifb-lbl">${lang === 'en' ? f.en : f.zh}</span><b class="ifb-cnt">${countFor(f.key)}</b></button>`
+      ).join('');
+      grid.parentNode.insertBefore(bar, grid);
+      const applyFilter = key => {
+        activeFilter = key;
+        qsa('.idea-filter-btn', bar).forEach(b => {
+          const on = b.dataset.filter === key;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-selected', String(on));
+        });
+        cards.forEach(c => {
+          const hide = key !== 'all' && c.dataset.state !== key;
+          c.classList.toggle('is-filtered-out', hide);
+          c.hidden = hide;
+        });
+      };
+      qsa('.idea-filter-btn', bar).forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (btn.dataset.filter === activeFilter) return;
+          SFX.tick();
+          applyFilter(btn.dataset.filter);
+        });
+      });
+      syncIdeasFilterLang = () => {
+        bar.setAttribute('aria-label', lang === 'en' ? 'Filter open ideas by status' : '按状态筛选开放想法');
+        filters.forEach(f => {
+          const lbl = qs(`.idea-filter-btn[data-filter="${f.key}"] .ifb-lbl`, bar);
+          if (lbl) lbl.textContent = lang === 'en' ? f.en : f.zh;
+        });
+      };
+      syncIdeasFilterLang();
+    }
   }
 
   papers.forEach(paper => {
@@ -1535,6 +1980,20 @@
       const idx = SYS_ORDER.indexOf(currentSysId);
       SFX.click();
       openSystem(SYS_ORDER[(idx + 1) % SYS_ORDER.length], null, null, { keepFocus: true });
+      return;
+    }
+    if (e.key === 'ArrowLeft' && currentIdeaId) {
+      e.preventDefault();
+      const idx = IDEA_ORDER.indexOf(currentIdeaId);
+      SFX.click();
+      openIdea(IDEA_ORDER[(idx - 1 + IDEA_ORDER.length) % IDEA_ORDER.length], null, null, { keepFocus: true });
+      return;
+    }
+    if (e.key === 'ArrowRight' && currentIdeaId) {
+      e.preventDefault();
+      const idx = IDEA_ORDER.indexOf(currentIdeaId);
+      SFX.click();
+      openIdea(IDEA_ORDER[(idx + 1) % IDEA_ORDER.length], null, null, { keepFocus: true });
       return;
     }
     if (e.key === 'Tab') {
@@ -2012,8 +2471,16 @@
       qsa('.m-anim', modalScroll).forEach((el, i) => el.style.setProperty('--i', i));
       wireSystemModal(currentSysId);
       modalScroll.scrollTop = sc;
+    } else if (modalOpen && currentIdeaId) {
+      const sc = modalScroll.scrollTop;
+      modalScroll.innerHTML = renderIdea(currentIdeaId);
+      qsa('.m-anim', modalScroll).forEach((el, i) => el.style.setProperty('--i', i));
+      wireIdeaModal(currentIdeaId);
+      modalScroll.scrollTop = sc;
     }
+    syncIdeasFilterLang();
     document.documentElement.classList.add('i18n-ready');
+    try { window.dispatchEvent(new CustomEvent('archive:lang', { detail: { lang: l } })); } catch (_) {}
     if (!isInitial) {
       const targetY = prevY;
       jumpToY(targetY);
@@ -3996,6 +4463,7 @@
 
       // 3. Ideas (4, live from DOM)
       qsa('#ideas .idea').forEach((card, i) => {
+        const ideaId = card.dataset.idea || ('i' + (i + 1));
         const idEl = qs('.idea-top span:first-child', card);
         const stateEl = qs('.idea-state', card);
         const titleEl = qs('h3', card);
@@ -4013,9 +4481,13 @@
           title,
           sub: `${code} · ${state}`,
           tag: 'IDEA',
-          kw: [code, state, title, desc, next, 'idea 想法 全息'].join(' ').toLowerCase(),
-          idea: { code, state, title, desc, next },
+          kw: [ideaId, code, state, title, desc, next, 'idea 想法 全息 思考档案'].join(' ').toLowerCase(),
+          idea: { id: ideaId, code, state, title, desc, next },
           run: () => {
+            closeCmd();
+            openIdea(ideaId, null, null);
+          },
+          jump: () => {
             closeCmd();
             card.scrollIntoView({ behavior: motionOn ? 'smooth' : 'auto', block: 'center' });
           }
@@ -4325,10 +4797,13 @@
           <p class="cp-desc">${escHtml(id.desc)}</p>
           <div class="cp-stat mono"><span>NEXT MILESTONE</span><b>${escHtml(id.next)}</b></div>
           <div class="cp-actions">
-            <button type="button" class="cp-btn primary" data-cp-act="run">${lang === 'en' ? 'JUMP TO IDEA ↵' : '跳转到想法 ↵'}</button>
+            <button type="button" class="cp-btn primary" data-cp-act="run">${lang === 'en' ? 'OPEN MEMO ↵' : '打开思考档案 ↵'}</button>
+            <button type="button" class="cp-btn" data-cp-act="jump">${lang === 'en' ? 'JUMP TO CARD' : '定位到卡片'}</button>
           </div>`;
         const btn = qs('[data-cp-act="run"]', preview);
         if (btn) btn.addEventListener('click', () => { SFX.click(); it.run(); });
+        const jbtn = qs('[data-cp-act="jump"]', preview);
+        if (jbtn && it.jump) jbtn.addEventListener('click', () => { SFX.click(); it.jump(); });
         return;
       }
       const wrap = qs('#researchGraphWrap');
@@ -4926,7 +5401,7 @@
         };
       }
 
-      // 6. Ideas (4, live DOM)
+      // 6. Ideas (4, live DOM + direct memo actions)
       if (/(想法|直觉|全息|idea|open question)/.test(qLow)) {
         const cards = qsa('#ideas .idea');
         const rows = cards.map((c, i) => {
@@ -4935,9 +5410,15 @@
           const t = qs('h3', c)?.textContent.trim() || '';
           return `<li><strong>${escHtml(code)} · ${escHtml(t)}</strong> <code>${escHtml(st)}</code></li>`;
         }).join('');
+        const ideaActions = cards.slice(0, 4).map((c, i) => {
+          const iid = c.dataset.idea || ('i' + (i + 1));
+          const code = qs('.idea-top span:first-child', c)?.textContent.trim() || `I-0${i + 1}`;
+          return { label: code, primary: i === 0, run: () => { closeCmd(); openIdea(iid, null, null); } };
+        });
+        ideaActions.push({ label: isEn ? 'Jump to Ideas' : '跳转到 03 Ideas', run: () => jumpToEl('#ideas') });
         return {
           html: `<p>${isEn ? `There are <strong>${cards.length} open research ideas</strong> in Section 03:` : `03 Ideas 板块记录了 <strong>${cards.length} 条开放研究想法</strong>：`}</p><ul>${rows}</ul>`,
-          actions: [{ label: isEn ? 'Jump to Ideas' : '跳转到 03 Ideas', primary: true, run: () => jumpToEl('#ideas') }]
+          actions: ideaActions
         };
       }
 
@@ -5663,10 +6144,15 @@
   function boot() {
     mountWorkstationDOM();
     SFX.init();
+    window.__archiveOpenPaper = id => openPaper(id, null, null);
+    window.__archiveOpenSystem = id => openSystem(id, null, null);
+    window.__archiveOpenIdea = id => openIdea(id, null, null);
+    window.__archiveSFX = SFX;
     applyLanguage(lang, { initial: true });
     initCyberUI();
     syncVersesLang();
     initSectionThemes();
+    initIdeasInteractive();
     initLightbox();
     initResearchGraph();
     initCommandPalette();
