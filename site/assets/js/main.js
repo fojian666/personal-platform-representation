@@ -4565,19 +4565,19 @@
         from: 'stars', fromDark: true, fromNum: '02', fromTitle: 'CONSTELLATION', fromSub: 'STAR FIELD',
         fromVerse: '星垂平野阔，月涌大江流。', fromPoet: '杜甫',
         to: 'holo', toDark: true, toNum: '03', toTitle: 'HOLO CARD', toSub: 'OPEN IDEAS',
-        toVerse: '横看成岭侧成峰，远近高低各不同。', toPoet: '苏轼'
+        toVerse: '云销雨霁，彩彻区明。', toPoet: '王勃'
       },
       {
         sel: '#methods', cls: 'wipe-34', fx: 'cyber', code: '// 03 → 04',
         from: 'holo', fromDark: true, fromNum: '03', fromTitle: 'HOLO CARD', fromSub: 'PRISM DECK',
-        fromVerse: '横看成岭侧成峰，远近高低各不同。', fromPoet: '苏轼',
+        fromVerse: '云销雨霁，彩彻区明。', fromPoet: '王勃',
         to: 'cyber', toDark: true, toNum: '04', toTitle: 'CYBERPUNK', toSub: 'METHODS LOG',
-        toVerse: '千磨万击还坚劲，任尔东西南北风。', toPoet: '郑燮'
+        toVerse: '东风夜放花千树，更吹落、星如雨。', toPoet: '辛弃疾'
       },
       {
         sel: '#about', cls: 'wipe-45', fx: 'vhs', code: '// 04 → 05',
         from: 'cyber', fromDark: true, fromNum: '04', fromTitle: 'CYBERPUNK', fromSub: 'NIGHT SECTOR',
-        fromVerse: '千磨万击还坚劲，任尔东西南北风。', fromPoet: '郑燮',
+        fromVerse: '东风夜放花千树，更吹落、星如雨。', fromPoet: '辛弃疾',
         to: 'vapor', toDark: true, toNum: '05', toTitle: 'VAPORWAVE', toSub: 'SUNSET HORIZON',
         toVerse: '落霞与孤鹜齐飞，秋水共长天一色。', toPoet: '王勃'
       }
@@ -4805,8 +4805,8 @@
       ['#hero .hero-actions', '纸上得来终觉浅，绝知此事要躬行。', '陆游', 'is-paper'],
       ['#research .research-intro .sec-lead', '千淘万漉虽辛苦，吹尽狂沙始到金。', '刘禹锡', 'is-chrome'],
       ['#systems .sec-head .sec-lead', '星垂平野阔，月涌大江流。', '杜甫', 'is-stars'],
-      ['#ideas .sec-head .sec-lead', '横看成岭侧成峰，远近高低各不同。', '苏轼', 'is-holo'],
-      ['#methods .sec-lead', '千磨万击还坚劲，任尔东西南北风。', '郑燮', 'is-cyber'],
+      ['#ideas .sec-head .sec-lead', '云销雨霁，彩彻区明。', '王勃', 'is-holo'],
+      ['#methods .sec-lead', '东风夜放花千树，更吹落、星如雨。', '辛弃疾', 'is-cyber'],
       ['#about .about-bio:last-of-type', '落霞与孤鹜齐飞，秋水共长天一色。', '王勃', 'is-vapor']
     ];
     secVerses.forEach(([sel, line, poet, cls]) => {
