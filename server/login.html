@@ -18,7 +18,8 @@
   html[lang="zh-CN"] .title,html[lang="zh-CN"] .veil b,html[lang="zh-CN"] .brand .mark{font-weight:500}
   :root{
     --paper:#F1EEE5; --ink:#F4F1E8; --ink-2:rgba(244,241,232,.78); --muted:rgba(226,230,242,.56);
-    --rule:rgba(255,255,255,.15); --accent:#00E5FF; --magenta:#FF2E88;
+    --rule:rgba(255,255,255,.15); --accent:#9EC5FF; --magenta:#FF72C6;
+    --btn-a:#2646E8; --btn-b:#6D5BFF; --btn-glow:rgba(122,167,255,.42);
     --serif:"EB Garamond",Georgia,"LXGW WenKai","Songti SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun",serif;
     --sans:"LXGW WenKai","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
     --mono:ui-monospace,"SF Mono","JetBrains Mono","LXGW WenKai",Menlo,Consolas,monospace;
@@ -38,62 +39,69 @@
   input{-webkit-user-select:text;-moz-user-select:text;user-select:text;-webkit-touch-callout:default}
 
   /* ============================================================
-     SIX-WORLD 1/6 TILED PANORAMA BACKDROP
+     SIX-WORLD LIVING PANORAMA (1/6 breathing territories + encroachment)
      00 Paper · 01 Chrome · 02 Stars · 03 Holo · 04 Cyber · 05 Vapor
      ============================================================ */
   .worlds-bg{
-    position:fixed;inset:0;z-index:0;display:grid;grid-template-columns:repeat(6,1fr);
+    position:fixed;inset:0;z-index:0;display:flex;flex-direction:row;
     overflow:hidden;pointer-events:none;
   }
   .world-tile{
-    position:relative;overflow:hidden;isolation:isolate;
-    transition:filter .65s var(--ease);
+    position:relative;flex:var(--grow,1) 1 0%;min-width:0;overflow:hidden;isolation:isolate;
+    transition:filter .55s var(--ease);
     filter:saturate(.92) brightness(.94);
+    will-change:flex-grow;
   }
-  .world-tile.is-lit{filter:saturate(1.12) brightness(1.06)}
-  /* ultra-soft natural seam blending between adjacent 1/6 strips */
+  .world-tile.is-lit{filter:saturate(1.14) brightness(1.07)}
+  /* soft atmospheric seam feathering */
   .world-tile::after{
     content:"";position:absolute;inset:0;z-index:4;pointer-events:none;
-    background:linear-gradient(90deg,rgba(8,10,18,.22) 0%,transparent 10%,transparent 90%,rgba(8,10,18,.22) 100%);
-    box-shadow:inset 1px 0 0 rgba(255,255,255,.06);
+    background:linear-gradient(90deg,rgba(8,10,18,.26) 0%,transparent 12%,transparent 88%,rgba(8,10,18,.26) 100%);
   }
-  .world-tile:first-child::after{box-shadow:none}
   .world-decor{position:absolute;inset:0;z-index:1;pointer-events:none}
   .world-tag{
     position:absolute;left:14px;right:14px;bottom:56px;z-index:5;
     display:flex;flex-direction:column;gap:3px;
     font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;
     opacity:.62;transform:translateY(6px);
-    transition:opacity .6s var(--ease),transform .6s var(--ease);
+    transition:opacity .55s var(--ease),transform .55s var(--ease);
   }
-  body.ready .world-tag{opacity:.68;transform:none}
-  .world-tile.is-lit .world-tag{opacity:1;transform:translateY(-3px)}
+  body.ready .world-tag{opacity:.7;transform:none}
+  .world-tile.is-lit .world-tag{opacity:1;transform:translateY(-4px)}
   .world-tag b{font-weight:500;font-size:10px;letter-spacing:.2em}
-  .world-tag span{opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .world-tag span{opacity:.84;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-  /* 00 PAPER DESK */
+  /* 00 PAPER DESK — drifting drafting grid + warm paper light */
   .w-paper{
     background:
-      radial-gradient(120% 58% at 50% 18%,rgba(255,255,255,.65),transparent 65%),
-      radial-gradient(90% 50% at 30% 85%,rgba(29,57,255,.09),transparent 65%),
-      linear-gradient(180deg,#F5F2EA 0%,#EDE8DC 55%,#E5DFD0 100%);
+      radial-gradient(120% 58% at 50% 18%,rgba(255,255,255,.72),transparent 65%),
+      radial-gradient(90% 50% at 30% 85%,rgba(29,57,255,.10),transparent 65%),
+      linear-gradient(180deg,#F5F2EA 0%,#EDE8DC 55%,#E4DEC9 100%);
     color:#1E1D1A;
   }
   .w-paper .world-decor{
     background-image:
-      radial-gradient(rgba(22,22,21,.18) 1px,transparent 1.1px),
-      linear-gradient(90deg,transparent 0%,transparent calc(100% - 24px),rgba(10,12,20,.18) 100%);
+      radial-gradient(rgba(22,22,21,.20) 1px,transparent 1.1px),
+      linear-gradient(90deg,transparent 0%,transparent calc(100% - 28px),rgba(10,12,20,.22) 100%);
     background-size:22px 22px,100% 100%;
+    animation:wPaperDrift 22s linear infinite;
   }
+  .w-paper .world-decor::before{
+    content:"";position:absolute;inset:-20%;
+    background:radial-gradient(45% 32% at 38% 36%,rgba(29,57,255,.09),transparent 70%);
+    animation:wPaperLight 14s ease-in-out infinite alternate;
+  }
+  @keyframes wPaperDrift{from{background-position:0 0,0 0}to{background-position:44px 44px,0 0}}
+  @keyframes wPaperLight{from{transform:translate(-6%,-4%) scale(.96)}to{transform:translate(8%,6%) scale(1.08)}}
   .w-paper .world-tag{color:#262521}
   .w-paper .world-tag b{color:#1D39FF}
 
-  /* 01 LIQUID CHROME */
+  /* 01 LIQUID CHROME — flowing mercury sheen + blueprint grid */
   .w-chrome{
     background:
       radial-gradient(110% 42% at 55% 24%,rgba(195,214,255,.32),transparent 64%),
       radial-gradient(95% 44% at 45% 78%,rgba(110,145,235,.22),transparent 68%),
-      linear-gradient(180deg,#080B13 0%,#121928 50%,#070A12 100%);
+      linear-gradient(180deg,#080B13 0%,#121A2A 50%,#070A12 100%);
     color:#E8F0FF;
   }
   .w-chrome .world-decor{
@@ -103,14 +111,20 @@
     background-size:32px 32px;
   }
   .w-chrome .world-decor::before{
-    content:"";position:absolute;left:-25%;right:-25%;top:18%;height:42%;border-radius:50%;
-    background:radial-gradient(closest-side at 42% 38%,rgba(255,255,255,.55),rgba(150,180,240,.22) 52%,transparent 76%);
-    filter:blur(26px);animation:wChromeDrift 16s ease-in-out infinite alternate;
+    content:"";position:absolute;left:-28%;right:-28%;top:14%;height:46%;border-radius:50%;
+    background:radial-gradient(closest-side at 42% 38%,rgba(255,255,255,.62),rgba(150,180,240,.24) 52%,transparent 76%);
+    filter:blur(24px);animation:wChromeDrift 12s ease-in-out infinite alternate;
   }
-  @keyframes wChromeDrift{from{transform:translateY(-8px) scale(.96)}to{transform:translateY(14px) scale(1.06)}}
+  .w-chrome .world-decor::after{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(115deg,transparent 30%,rgba(220,236,255,.16) 50%,transparent 70%);
+    background-size:240% 100%;animation:wChromeSheen 9s ease-in-out infinite;
+  }
+  @keyframes wChromeDrift{from{transform:translate(-8%,-10px) scale(.94) rotate(-6deg)}to{transform:translate(8%,18px) scale(1.08) rotate(8deg)}}
+  @keyframes wChromeSheen{0%,100%{background-position:140% 0}50%{background-position:-40% 0}}
   .w-chrome .world-tag b{color:#9EC5FF}
 
-  /* 02 CONSTELLATION */
+  /* 02 CONSTELLATION — twinkling starfield + rotating orbital ring */
   .w-stars{
     background:
       radial-gradient(120% 48% at 50% 20%,rgba(74,102,220,.30),transparent 65%),
@@ -120,41 +134,49 @@
   }
   .w-stars .world-decor{
     background-image:
-      radial-gradient(rgba(232,242,255,.82) 1px,transparent 1.4px),
-      radial-gradient(rgba(146,184,255,.65) 1.3px,transparent 1.8px),
+      radial-gradient(rgba(232,242,255,.85) 1px,transparent 1.4px),
+      radial-gradient(rgba(146,184,255,.68) 1.3px,transparent 1.8px),
       radial-gradient(rgba(255,255,255,.55) .9px,transparent 1.2px);
     background-size:58px 74px,92px 118px,43px 61px;
     background-position:12px 18px,36px 54px,24px 9px;
-    animation:wStarTwinkle 7s ease-in-out infinite alternate;
+    animation:wStarTwinkle 5.5s ease-in-out infinite alternate;
   }
   .w-stars .world-decor::before{
-    content:"";position:absolute;left:50%;top:46%;width:150%;aspect-ratio:1;border-radius:50%;
-    transform:translate(-50%,-50%);
-    border:1px dashed rgba(154,188,255,.22);
-    box-shadow:0 0 0 36px rgba(120,160,255,.03);
+    content:"";position:absolute;left:50%;top:46%;width:155%;aspect-ratio:1;border-radius:50%;
+    border:1px dashed rgba(154,188,255,.26);
+    box-shadow:0 0 0 36px rgba(120,160,255,.035);
+    animation:wOrbitSpin 48s linear infinite;
   }
   @keyframes wStarTwinkle{from{opacity:.72}to{opacity:1}}
+  @keyframes wOrbitSpin{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
   .w-stars .world-tag b{color:#8FB4FF}
 
-  /* 03 HOLO CARD */
+  /* 03 HOLO CARD — spinning prism aurora + diagonal foil glint */
   .w-holo{
     background:
       radial-gradient(110% 45% at 50% 24%,rgba(176,104,255,.32),transparent 66%),
       radial-gradient(100% 45% at 50% 78%,rgba(255,118,214,.22),transparent 68%),
-      linear-gradient(180deg,#080512 0%,#140B29 52%,#090514 100%);
+      linear-gradient(180deg,#080512 0%,#150B2C 52%,#090514 100%);
     color:#F3ECFF;
   }
   .w-holo .world-decor{
     background:conic-gradient(from 110deg at 50% 48%,
-      rgba(255,122,217,.22),rgba(255,233,138,.14),rgba(125,255,208,.18),
-      rgba(119,168,255,.22),rgba(201,139,255,.24),rgba(255,122,217,.22));
-    filter:blur(30px);
-    animation:wHoloSpin 22s linear infinite;
+      rgba(255,122,217,.24),rgba(255,233,138,.15),rgba(125,255,208,.19),
+      rgba(119,168,255,.24),rgba(201,139,255,.26),rgba(255,122,217,.24));
+    filter:blur(28px);
+    animation:wHoloSpin 18s linear infinite;
+  }
+  .w-holo .world-decor::after{
+    content:"";position:absolute;inset:-20%;
+    background:linear-gradient(125deg,transparent 36%,rgba(255,255,255,.22) 48%,rgba(255,190,245,.16) 54%,transparent 66%);
+    background-size:240% 100%;
+    animation:wHoloGlint 7.5s ease-in-out infinite;
   }
   @keyframes wHoloSpin{to{transform:rotate(360deg)}}
+  @keyframes wHoloGlint{0%,100%{background-position:150% 0}50%{background-position:-50% 0}}
   .w-holo .world-tag b{color:#E09EFF}
 
-  /* 04 CYBERPUNK */
+  /* 04 CYBERPUNK — live scan-sweep + advancing neon perspective grid */
   .w-cyber{
     background:
       radial-gradient(110% 42% at 62% 16%,rgba(255,46,136,.24),transparent 65%),
@@ -168,54 +190,69 @@
       linear-gradient(90deg,rgba(255,46,136,.10) 1px,transparent 1px);
     background-size:100% 4px,40px 40px;
   }
+  .w-cyber .world-decor::before{
+    content:"";position:absolute;left:0;right:0;top:-16%;height:18%;
+    background:linear-gradient(180deg,transparent,rgba(0,229,255,.18) 55%,rgba(255,46,136,.14) 75%,transparent);
+    animation:wCyberScan 6.2s linear infinite;
+  }
   .w-cyber .world-decor::after{
-    content:"";position:absolute;left:-30%;right:-30%;bottom:-12px;height:34%;opacity:.55;
+    content:"";position:absolute;left:-30%;right:-30%;bottom:-12px;height:34%;opacity:.58;
     background-image:
-      linear-gradient(rgba(0,229,255,.65) 1px,transparent 1px),
+      linear-gradient(rgba(0,229,255,.68) 1px,transparent 1px),
       linear-gradient(90deg,rgba(0,229,255,.45) 1px,transparent 1px);
     background-size:32px 28px;
     transform:perspective(260px) rotateX(64deg);transform-origin:50% 100%;
     -webkit-mask-image:linear-gradient(to top,#000 10%,transparent 90%);
     mask-image:linear-gradient(to top,#000 10%,transparent 90%);
+    animation:wGridAdvance 3.8s linear infinite;
   }
+  @keyframes wCyberScan{from{transform:translateY(-20vh)}to{transform:translateY(125vh)}}
+  @keyframes wGridAdvance{from{background-position:0 0,0 0}to{background-position:0 28px,0 0}}
   .w-cyber .world-tag b{color:#00E5FF}
 
-  /* 05 VAPORWAVE */
+  /* 05 VAPORWAVE — pulsing retro sunset + scrolling synthwave horizon */
   .w-vapor{
     background:linear-gradient(180deg,#0E0626 0%,#1E0B44 34%,#3D1262 62%,#7A1E7D 84%,#B93786 100%);
     color:#FFF0FA;
   }
   .w-vapor .world-decor::before{
     content:"";position:absolute;left:50%;top:22%;width:min(130px,68%);aspect-ratio:1;
-    transform:translateX(-50%);border-radius:50%;opacity:.86;
+    transform:translateX(-50%);border-radius:50%;opacity:.88;
     background:linear-gradient(180deg,#FFF3A6 0%,#FFB0D0 40%,#FF5DA2 72%,#FF2E88 100%);
     -webkit-mask:repeating-linear-gradient(180deg,#000 0 9px,transparent 9px 12px);
     mask:repeating-linear-gradient(180deg,#000 0 9px,transparent 9px 12px);
-    filter:drop-shadow(0 0 28px rgba(255,110,170,.6));
-    animation:wSunFloat 8s ease-in-out infinite alternate;
+    filter:drop-shadow(0 0 28px rgba(255,110,170,.65));
+    animation:wSunFloat 6.5s ease-in-out infinite alternate;
   }
-  @keyframes wSunFloat{from{transform:translateX(-50%) translateY(0)}to{transform:translateX(-50%) translateY(8px)}}
+  @keyframes wSunFloat{from{transform:translateX(-50%) translateY(0) scale(.98)}to{transform:translateX(-50%) translateY(9px) scale(1.04)}}
   .w-vapor .world-decor::after{
-    content:"";position:absolute;left:-35%;right:-35%;bottom:-14px;height:36%;opacity:.58;
+    content:"";position:absolute;left:-35%;right:-35%;bottom:-14px;height:36%;opacity:.6;
     background-image:
-      linear-gradient(rgba(255,130,215,.72) 1px,transparent 1px),
+      linear-gradient(rgba(255,130,215,.74) 1px,transparent 1px),
       linear-gradient(90deg,rgba(140,225,255,.55) 1px,transparent 1px);
     background-size:34px 26px;
     transform:perspective(260px) rotateX(64deg);transform-origin:50% 100%;
     -webkit-mask-image:linear-gradient(to top,#000 12%,transparent 90%);
     mask-image:linear-gradient(to top,#000 12%,transparent 90%);
+    animation:wVaporGrid 3.2s linear infinite;
   }
+  @keyframes wVaporGrid{from{background-position:0 0,0 0}to{background-position:0 26px,0 0}}
   .w-vapor .world-tag b{color:#FFE29A}
+
+  /* cross-world encroachment canvas floating above the 6 tiles */
+  .bleed-canvas{
+    position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;
+  }
 
   /* soft top & bottom readability scrims over the 6 worlds */
   .worlds-scrim{
-    position:fixed;inset:0;z-index:1;pointer-events:none;
+    position:fixed;inset:0;z-index:2;pointer-events:none;
     background:
-      linear-gradient(180deg,rgba(8,10,18,.62) 0%,rgba(8,10,18,.08) 16%,rgba(8,10,18,.12) 82%,rgba(8,10,18,.68) 100%),
-      radial-gradient(62% 54% at 50% 50%,rgba(8,10,18,.34),transparent 78%);
+      linear-gradient(180deg,rgba(8,10,18,.58) 0%,rgba(8,10,18,.06) 15%,rgba(8,10,18,.10) 84%,rgba(8,10,18,.66) 100%),
+      radial-gradient(58% 50% at 50% 50%,rgba(8,10,18,.32),transparent 78%);
   }
   .grain{
-    position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.16;mix-blend-mode:overlay;
+    position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.14;mix-blend-mode:overlay;
     background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
   }
 
@@ -223,7 +260,7 @@
      FOREGROUND GATE CHROME & FROSTED ARCHIVE CARD
      ============================================================ */
   .gate{
-    position:relative;z-index:2;min-height:100dvh;display:flex;flex-direction:column;
+    position:relative;z-index:3;min-height:100dvh;display:flex;flex-direction:column;
     padding:clamp(16px,2.2vw,26px) var(--pad);
   }
   .top{
@@ -235,7 +272,7 @@
   body.ready .top{opacity:1;transform:none}
   .brand{display:flex;align-items:baseline;gap:10px}
   .brand .mark{font-family:var(--serif);font-size:22px;letter-spacing:.05em;line-height:1;color:#FAF7F0;display:inline-block;transition:transform .5s var(--ease),color .35s}
-  .brand:hover .mark{transform:rotate(-5deg) translateY(-1px);color:var(--accent)}
+  .brand:hover .mark{transform:rotate(-4deg) translateY(-1px);color:var(--accent)}
   .top-right{display:flex;align-items:center;gap:12px}
   .brand .sub,.aff{font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:rgba(240,242,250,.72)}
   .lang-switch{
@@ -253,20 +290,25 @@
     padding:clamp(22px,4vh,48px) 0;
   }
   .gate-card{
-    position:relative;width:min(580px,100%);
+    position:relative;width:min(584px,100%);
     padding:clamp(26px,4vw,44px) clamp(22px,4vw,44px) clamp(22px,3.2vw,34px);
     border-radius:16px;
-    background:rgba(10,12,20,.72);
+    background:rgba(10,12,20,.74);
     border:1px solid rgba(255,255,255,.16);
     box-shadow:
-      0 32px 84px -22px rgba(0,0,0,.76),
+      0 32px 84px -22px rgba(0,0,0,.78),
       inset 0 1px 0 rgba(255,255,255,.16);
     backdrop-filter:blur(22px) saturate(1.32);
     -webkit-backdrop-filter:blur(22px) saturate(1.32);
     opacity:0;transform:translateY(20px) scale(.985);
-    transition:opacity .95s var(--ease) .14s,transform .95s var(--ease) .14s;
+    transition:opacity .95s var(--ease) .14s,transform .95s var(--ease) .14s,box-shadow .55s var(--ease),border-color .55s var(--ease);
   }
   body.ready .gate-card{opacity:1;transform:none}
+  body.granted .gate-card{
+    border-color:rgba(158,197,255,.45);
+    box-shadow:0 0 60px -8px rgba(158,197,255,.45),0 32px 84px -22px rgba(0,0,0,.8);
+    transform:scale(.98);
+  }
   /* 6-world spectrum top hairline */
   .gate-card::before{
     content:"";position:absolute;left:22px;right:22px;top:-1px;height:2px;border-radius:999px;
@@ -276,7 +318,7 @@
   }
   /* subtle archival corner crop marks */
   .gate-card::after{
-    content:"";position:absolute;inset:9px;pointer-events:none;opacity:.34;
+    content:"";position:absolute;inset:9px;pointer-events:none;opacity:.32;
     background:
       linear-gradient(#fff,#fff) top left / 10px 1px no-repeat,
       linear-gradient(#fff,#fff) top left / 1px 10px no-repeat,
@@ -293,7 +335,7 @@
   }
   .eyebrow{
     font-family:var(--mono);font-size:10px;letter-spacing:.17em;text-transform:uppercase;
-    color:var(--accent);margin:0;
+    color:var(--accent);margin:0;transition:color .4s var(--ease);
   }
   .world-dots{display:inline-flex;align-items:center;gap:6px}
   .world-dots i{
@@ -301,7 +343,7 @@
     box-shadow:0 0 8px var(--c);opacity:.82;
     transition:transform .28s var(--ease),opacity .28s;
   }
-  .world-dots i.is-lit{transform:scale(1.45);opacity:1}
+  .world-dots i.is-lit{transform:scale(1.48);opacity:1}
 
   .title{
     font-family:var(--serif);font-weight:400;
@@ -330,41 +372,71 @@
   form:focus-within .label{color:var(--accent)}
   .field{
     display:flex;align-items:center;gap:10px;
-    border-bottom:1px solid rgba(255,255,255,.32);padding-bottom:8px;
-    transition:border-color .3s,box-shadow .3s;
+    border-bottom:1px solid rgba(255,255,255,.28);padding-bottom:10px;
+    transition:border-color .35s var(--ease),box-shadow .35s var(--ease);
   }
-  .field:focus-within{border-bottom-color:var(--accent);box-shadow:0 1px 0 0 rgba(0,229,255,.55)}
+  .field:focus-within{border-bottom-color:var(--accent);box-shadow:0 1px 0 0 rgba(158,197,255,.45)}
   input{
     flex:1;min-width:0;background:transparent;border:0;outline:0;padding:8px 0;
-    font-family:var(--mono);font-size:clamp(1rem,1.7vw,1.2rem);letter-spacing:.06em;color:#FFFFFF;
-    caret-color:var(--magenta);text-transform:lowercase;
+    font-family:var(--mono);font-size:clamp(1rem,1.65vw,1.18rem);letter-spacing:.06em;color:#FFFFFF;
+    caret-color:var(--accent);text-transform:lowercase;
   }
   input::placeholder{color:rgba(244,241,232,.34);letter-spacing:.08em}
-  .submit{
-    display:inline-flex;align-items:center;gap:11px;padding:11px 12px 11px 20px;
-    border:1px solid #FAF7F0;border-radius:999px;background:#FAF7F0;color:#0B0E16;
-    font-family:var(--sans);font-size:14px;font-weight:500;line-height:1;cursor:pointer;white-space:nowrap;
-    transition:background .38s var(--ease),border-color .38s,color .38s,transform .25s var(--ease),box-shadow .38s,opacity .3s;
-  }
-  .submit i{
-    width:24px;height:24px;border-radius:50%;background:#0B0E16;color:#FAF7F0;
-    display:grid;place-items:center;font-style:normal;font-size:12px;
-    transition:transform .45s var(--ease),background .38s,color .38s;
-  }
-  .submit:hover{
-    background:linear-gradient(135deg,#00B8D4,#D81E78);border-color:transparent;color:#fff;
-    transform:translateY(-2px);box-shadow:0 10px 26px -8px rgba(0,229,255,.45);
-  }
-  .submit:hover i{background:#fff;color:#B81968;transform:translateX(3px)}
-  .submit:active{transform:scale(.97)}
-  .submit:disabled{opacity:.6;pointer-events:none}
+
   .key-toggle{
-    display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;min-height:32px;
-    padding:4px 10px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:rgba(255,255,255,.04);
+    display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;height:32px;
+    padding:0 11px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:rgba(255,255,255,.04);
     color:var(--muted);font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
     cursor:pointer;transition:color .25s var(--ease),border-color .25s,background .25s;
   }
-  .key-toggle:hover,.key-toggle[aria-pressed="true"]{color:var(--accent);border-color:var(--accent);background:rgba(0,229,255,.1)}
+  .key-toggle:hover,.key-toggle[aria-pressed="true"]{color:var(--accent);border-color:var(--accent);background:rgba(158,197,255,.12)}
+
+  /* Polished Enter Archive button: zero gradient snap, zero 1px seam, stable width, shutter-glide arrow */
+  .submit{
+    position:relative;isolation:isolate;overflow:hidden;flex-shrink:0;
+    display:inline-flex;align-items:center;justify-content:space-between;gap:12px;
+    min-width:138px;height:44px;padding:0 9px 0 20px;
+    border:0;border-radius:999px;background:#F7F4EC;color:#0B0E16;
+    font-family:var(--sans);font-size:14px;font-weight:500;line-height:1;letter-spacing:.02em;
+    cursor:pointer;white-space:nowrap;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 6px 20px -8px rgba(0,0,0,.55);
+    transition:color .38s var(--ease),transform .32s var(--ease),box-shadow .42s var(--ease),opacity .3s;
+  }
+  /* smooth world-adaptive gradient veil (fades via opacity — never snaps) */
+  .submit::before{
+    content:"";position:absolute;inset:0;z-index:-2;border-radius:inherit;
+    background:linear-gradient(125deg,var(--btn-a),var(--btn-b));
+    opacity:0;transition:opacity .42s var(--ease);
+  }
+  /* diagonal specular sheen sweep on hover */
+  .submit::after{
+    content:"";position:absolute;inset:-2px;z-index:-1;pointer-events:none;
+    background:linear-gradient(115deg,transparent 28%,rgba(255,255,255,.32) 48%,transparent 68%);
+    transform:translateX(-115%);transition:transform .72s var(--ease);
+  }
+  .submit:hover{
+    color:#FFFFFF;transform:translateY(-1.5px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 14px 30px -8px var(--btn-glow);
+  }
+  .submit:hover::before{opacity:1}
+  .submit:hover::after{transform:translateX(115%)}
+  .submit:active{transform:translateY(0) scale(.975)}
+  .submit:disabled{opacity:.68;pointer-events:none}
+  .submit-text{position:relative;z-index:1}
+  .submit-ico{
+    position:relative;z-index:1;width:26px;height:26px;border-radius:50%;overflow:hidden;flex-shrink:0;
+    background:#0B0E16;color:#FAF7F0;display:grid;place-items:center;
+    transition:background .38s var(--ease),color .38s var(--ease),transform .38s var(--ease);
+  }
+  .submit-ico b{
+    position:absolute;inset:0;display:grid;place-items:center;font-weight:400;font-size:12.5px;line-height:1;
+    transition:transform .42s var(--ease),opacity .32s var(--ease);
+  }
+  .submit-ico .arr-in{transform:translateX(-130%);opacity:0}
+  .submit:hover .submit-ico{background:rgba(255,255,255,.94);color:#0B0E16}
+  .submit:hover .submit-ico .arr-out{transform:translateX(130%);opacity:0}
+  .submit:hover .submit-ico .arr-in{transform:translateX(0);opacity:1}
+
   .lang-switch:focus-visible,.key-toggle:focus-visible,.submit:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   .line{height:1px;margin-top:0;position:relative;overflow:hidden}
   .line span{
@@ -411,17 +483,18 @@
     .world-tag{left:10px;right:10px;bottom:52px}
   }
   @media (max-width:760px){
-    .worlds-bg{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr)}
+    .worlds-bg{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr)}
     .world-tag{display:none}
     .aff{display:none}
     .lang-switch{padding:8px 10px;min-width:40px;min-height:38px}
     .title{font-size:clamp(2rem,10vw,3rem)}
     .field{flex-wrap:wrap}
-    .submit{width:100%;justify-content:space-between;margin-top:8px}
+    .submit{width:100%;margin-top:8px}
     .foot span:last-child{display:none}
   }
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation:none!important;transition:none!important}
+    .bleed-canvas{display:none!important}
     .gate-card,.lead,.form,.top,.foot,.world-tag{opacity:1!important;transform:none!important}
     .title span{transform:none!important}
   }
@@ -457,6 +530,7 @@ document.documentElement.dataset.cyber='b';
     <div class="world-tag"><b>05</b><span>VAPORWAVE</span></div>
   </div>
 </div>
+<canvas class="bleed-canvas" id="bleedCanvas" aria-hidden="true"></canvas>
 <div class="worlds-scrim" aria-hidden="true"></div>
 <div class="grain" aria-hidden="true"></div>
 
@@ -470,7 +544,7 @@ document.documentElement.dataset.cyber='b';
   </header>
 
   <main class="center">
-    <section class="gate-card" aria-labelledby="titleText">
+    <section class="gate-card" id="gateCard" aria-labelledby="titleText">
       <div class="card-head">
         <p class="eyebrow" id="eyebrow">Restricted Access / 仅限受邀</p>
         <div class="world-dots" id="worldDots" aria-hidden="true">
@@ -491,7 +565,10 @@ document.documentElement.dataset.cyber='b';
         <div class="field">
           <input id="key" name="key" type="password" inputmode="latin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="输入访问密钥" aria-describedby="msg" maxlength="128">
           <button class="key-toggle" id="toggleKey" type="button" aria-pressed="false" aria-label="显示访问密钥">显示</button>
-          <button class="submit" id="submit" type="submit"><span id="submitLabel">进入档案</span><i aria-hidden="true">→</i></button>
+          <button class="submit" id="submit" type="submit">
+            <span class="submit-text" id="submitLabel">进入档案</span>
+            <span class="submit-ico" aria-hidden="true"><b class="arr-out">→</b><b class="arr-in">→</b></span>
+          </button>
         </div>
         <div class="line" aria-hidden="true"><span></span></div>
         <p class="msg" id="msg" role="status" aria-live="polite"></p>
@@ -512,6 +589,7 @@ document.documentElement.dataset.cyber='b';
 <script>
 (() => {
   'use strict';
+  const root = document.documentElement;
   const body = document.body;
   const form = document.getElementById('form');
   const input = document.getElementById('key');
@@ -520,6 +598,7 @@ document.documentElement.dataset.cyber='b';
   const submitLabel = document.getElementById('submitLabel');
   const toggleKey = document.getElementById('toggleKey');
   const langBtn = document.getElementById('langBtn');
+  const gateCard = document.getElementById('gateCard');
   const isEditable = e => !!(e.target && e.target.closest && e.target.closest('input, textarea'));
   ['selectstart', 'copy', 'cut', 'paste', 'contextmenu', 'dragstart'].forEach(ev => {
     document.addEventListener(ev, e => { if (!isEditable(e)) e.preventDefault(); }, true);
@@ -575,6 +654,7 @@ document.documentElement.dataset.cyber='b';
   let msgKey = '', msgCls = '', msgArg = null;
   let keyVisible = false;
   let lockTimer = null;
+  let unlockPulse = 0;
 
   function refreshToggle() {
     const t = I18N[lang];
@@ -650,6 +730,7 @@ document.documentElement.dataset.cyber='b';
     if (!e.persisted) return;
     clearLockout();
     keyVisible = false;
+    unlockPulse = 0;
     input.value = '';
     form.classList.remove('checking', 'ok');
     body.classList.remove('granted');
@@ -697,8 +778,9 @@ document.documentElement.dataset.cyber='b';
         form.classList.add('ok');
         state = 'ok'; refreshBtn();
         setMsg('msgGranted', 'ok');
-        body.classList.add('granted');
-        setTimeout(() => { location.replace('/'); }, 720);
+        unlockPulse = 1;
+        setTimeout(() => { body.classList.add('granted'); }, 140);
+        setTimeout(() => { location.replace('/'); }, 860);
         return;
       }
       form.classList.remove('checking');
@@ -728,27 +810,349 @@ document.documentElement.dataset.cyber='b';
     }
   });
 
-  // subtle pointer-band highlight across the 6 tiled worlds
+  /* ============================================================
+     LIVING 6-WORLD TERRITORY BREATHING + CROSS-WORLD ENCROACHMENT
+     ============================================================ */
   const tiles = Array.from(document.querySelectorAll('.world-tile'));
   const dots = Array.from(document.querySelectorAll('#worldDots i'));
+  const canvas = document.getElementById('bleedCanvas');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  if (tiles.length === 6 && !reduce.matches) {
+
+  // Per-world accent & button theme tokens
+  const WORLD_THEME = [
+    { accent: '#D8CFBE', a: '#1D39FF', b: '#4C6FFF', glow: 'rgba(29,57,255,.42)', rgb: [241, 238, 229], ink: [29, 57, 255] },
+    { accent: '#9EC5FF', a: '#4B74C8', b: '#94B8F0', glow: 'rgba(158,197,255,.45)', rgb: [188, 214, 255], ink: [220, 236, 255] },
+    { accent: '#8FB4FF', a: '#3558D6', b: '#7AA7FF', glow: 'rgba(122,167,255,.45)', rgb: [130, 174, 255], ink: [195, 220, 255] },
+    { accent: '#E09EFF', a: '#9656FF', b: '#E278D8', glow: 'rgba(224,158,255,.46)', rgb: [224, 158, 255], ink: [158, 245, 255] },
+    { accent: '#00E5FF', a: '#009EB8', b: '#D81E78', glow: 'rgba(0,229,255,.45)', rgb: [0, 229, 255], ink: [255, 46, 136] },
+    { accent: '#FF8AD0', a: '#D93B94', b: '#FF9E6B', glow: 'rgba(255,114,198,.46)', rgb: [255, 114, 198], ink: [255, 226, 154] }
+  ];
+  const DEFAULT_THEME = { accent: '#9EC5FF', a: '#2646E8', b: '#6D5BFF', glow: 'rgba(122,167,255,.42)' };
+
+  function applyWorldTheme(idx) {
+    const th = idx >= 0 ? WORLD_THEME[idx] : DEFAULT_THEME;
+    root.style.setProperty('--accent', th.accent);
+    root.style.setProperty('--btn-a', th.a);
+    root.style.setProperty('--btn-b', th.b);
+    root.style.setProperty('--btn-glow', th.glow);
+  }
+
+  if (tiles.length === 6 && canvas && !reduce.matches) {
+    const ctx = canvas.getContext('2d');
+    let W = 0, H = 0, dpr = 1;
+    let cardRect = { left: 0, right: 0, top: 0, bottom: 0, cx: 0, cy: 0 };
     let activeIdx = -1;
+    let lastPtrX = -1, lastPtrY = -1, lastTileIdx = -1;
+    const grows = [1, 1, 1, 1, 1, 1];
+    const seams = [0, 0, 0, 0, 0]; // 5 vertical seam x-positions (desktop)
+
+    function measure() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth || 1;
+      H = window.innerHeight || 1;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (gateCard) {
+        const r = gateCard.getBoundingClientRect();
+        cardRect = {
+          left: r.left - 18, right: r.right + 18,
+          top: r.top - 18, bottom: r.bottom + 18,
+          cx: r.left + r.width / 2, cy: r.top + r.height / 2
+        };
+      }
+    }
+    measure();
+    window.addEventListener('resize', measure, { passive: true });
+
     function setLit(idx) {
       if (idx === activeIdx) return;
       activeIdx = idx;
       tiles.forEach((t, i) => t.classList.toggle('is-lit', i === idx));
       dots.forEach((d, i) => d.classList.toggle('is-lit', i === idx));
+      applyWorldTheme(idx);
     }
-    addEventListener('pointermove', e => {
+
+    // Cross-world encroaching agents
+    // Types: 0=paper ink/crosshair, 1=chrome mercury bead, 2=star node, 3=holo prism orb, 4=cyber glitch slice, 5=vapor ember/haze
+    const agents = [];
+    const MAX_AGENTS = 76;
+
+    function spawnAgent(worldIdx, x, y, vx, vy, burst) {
+      if (agents.length >= MAX_AGENTS) agents.shift();
+      const dir = vx ? Math.sign(vx) : (worldIdx === 0 ? 1 : worldIdx === 5 ? -1 : (Math.random() < 0.5 ? 1 : -1));
+      const speed = (burst ? 1.15 : 0.42) + Math.random() * (burst ? 1.25 : 0.62);
+      agents.push({
+        w: worldIdx,
+        x, y,
+        vx: vx || dir * speed,
+        vy: vy || (Math.random() - 0.5) * 0.42,
+        size: worldIdx === 4 ? (14 + Math.random() * 26) : (worldIdx === 3 ? (6 + Math.random() * 12) : (2.2 + Math.random() * 4.2)),
+        life: 0,
+        maxLife: (burst ? 85 : 150) + Math.random() * 130,
+        phase: Math.random() * Math.PI * 2,
+        burst: !!burst
+      });
+    }
+
+    function seedAgents() {
+      const mobile = W <= 760;
+      for (let i = 0; i < 48; i++) {
+        const w = i % 6;
+        const seamIdx = w === 0 ? 0 : (w === 5 ? 4 : (Math.random() < 0.5 ? w - 1 : w));
+        const sx = mobile ? Math.random() * W : ((seamIdx + 1) / 6) * W + (Math.random() - 0.5) * 56;
+        spawnAgent(w, sx, Math.random() * H, 0, 0, false);
+      }
+    }
+    seedAgents();
+
+    // Pointer interaction: highlight world + drag cross-world encroachment wake across seams
+    window.addEventListener('pointermove', e => {
       if (e.pointerType !== 'mouse') return;
-      const w = innerWidth || 1;
-      const idx = w <= 760
-        ? Math.min(2, Math.floor((e.clientX / w) * 3)) + (e.clientY > (innerHeight || 1) / 2 ? 3 : 0)
-        : Math.min(5, Math.max(0, Math.floor((e.clientX / w) * 6)));
+      const x = e.clientX, y = e.clientY;
+      let idx = 0;
+      if (W <= 760) {
+        idx = Math.min(2, Math.floor((x / W) * 3)) + (y > H / 2 ? 3 : 0);
+      } else {
+        idx = 5;
+        for (let s = 0; s < 5; s++) {
+          if (x < seams[s]) { idx = s; break; }
+        }
+      }
       setLit(idx);
+
+      if (lastPtrX >= 0) {
+        const dx = x - lastPtrX, dy = y - lastPtrY;
+        const speed = Math.hypot(dx, dy);
+        // Crossing a boundary triggers a localized cross-world surge
+        if (lastTileIdx >= 0 && idx !== lastTileIdx) {
+          for (let k = 0; k < 4; k++) {
+            spawnAgent(
+              lastTileIdx,
+              x + (Math.random() - 0.5) * 14,
+              y + (Math.random() - 0.5) * 34,
+              Math.max(-2.6, Math.min(2.6, dx * 0.14 + (idx > lastTileIdx ? 1.1 : -1.1))),
+              (Math.random() - 0.5) * 0.7,
+              true
+            );
+          }
+        } else if (speed > 14 && Math.random() < 0.24) {
+          spawnAgent(idx, x, y, Math.max(-2.2, Math.min(2.2, dx * 0.08)), dy * 0.05, true);
+        }
+      }
+      lastPtrX = x; lastPtrY = y; lastTileIdx = idx;
     }, { passive: true });
-    document.addEventListener('pointerleave', () => setLit(-1));
+
+    document.addEventListener('pointerleave', () => {
+      setLit(-1);
+      lastPtrX = -1; lastTileIdx = -1;
+    });
+
+    // Attenuate visual noise directly behind the center gate card
+    function cardFade(x, y) {
+      const pad = 42;
+      if (x > cardRect.left && x < cardRect.right && y > cardRect.top && y < cardRect.bottom) return 0.14;
+      const dx = Math.max(cardRect.left - x, 0, x - cardRect.right);
+      const dy = Math.max(cardRect.top - y, 0, y - cardRect.bottom);
+      const dist = Math.hypot(dx, dy);
+      return dist < pad ? 0.14 + (dist / pad) * 0.86 : 1;
+    }
+
+    let rafId = 0;
+    function tick(now) {
+      rafId = requestAnimationFrame(tick);
+      if (document.hidden) return;
+      const t = now * 0.001;
+      const mobile = W <= 760;
+
+      // 1. Update breathing flex territories on desktop
+      if (!mobile) {
+        let sum = 0;
+        for (let i = 0; i < 6; i++) {
+          const wave = Math.sin(t * 0.52 + i * 1.18) * 0.065 + Math.cos(t * 0.31 - i * 0.85) * 0.035;
+          let target = 1 + wave;
+          if (activeIdx === i) target += 0.30;
+          else if (activeIdx >= 0 && Math.abs(activeIdx - i) === 1) target -= 0.08;
+          else if (activeIdx >= 0) target -= 0.035;
+          grows[i] += (target - grows[i]) * 0.065;
+          tiles[i].style.setProperty('--grow', grows[i].toFixed(4));
+          sum += grows[i];
+        }
+        let acc = 0;
+        for (let s = 0; s < 5; s++) {
+          acc += grows[s];
+          seams[s] = (acc / sum) * W;
+        }
+      }
+
+      ctx.clearRect(0, 0, W, H);
+
+      // 2. Draw organic breathing encroachment ribbons along the 5 seams (desktop)
+      if (!mobile) {
+        for (let s = 0; s < 5; s++) {
+          const sx = seams[s];
+          const cL = WORLD_THEME[s].rgb;
+          const cR = WORLD_THEME[s + 1].rgb;
+          const nearHover = activeIdx === s || activeIdx === s + 1;
+          const amp = (nearHover ? 18 : 11) + Math.sin(t * 0.9 + s) * 3;
+
+          // Left world bleeding right
+          const g1 = ctx.createLinearGradient(sx - 28, 0, sx + 34, 0);
+          g1.addColorStop(0, `rgba(${cL[0]},${cL[1]},${cL[2]},0)`);
+          g1.addColorStop(0.48, `rgba(${cL[0]},${cL[1]},${cL[2]},${nearHover ? 0.14 : 0.08})`);
+          g1.addColorStop(0.65, `rgba(${cR[0]},${cR[1]},${cR[2]},${nearHover ? 0.14 : 0.075})`);
+          g1.addColorStop(1, `rgba(${cR[0]},${cR[1]},${cR[2]},0)`);
+
+          ctx.beginPath();
+          for (let y = 0; y <= H; y += 28) {
+            const waveX = Math.sin(y * 0.0085 + t * 1.15 + s * 1.7) * amp
+                        + Math.cos(y * 0.017 - t * 0.75 + s) * (amp * 0.35);
+            if (y === 0) ctx.moveTo(sx + waveX, y);
+            else ctx.lineTo(sx + waveX, y);
+          }
+          ctx.strokeStyle = g1;
+          ctx.lineWidth = nearHover ? 44 : 30;
+          ctx.stroke();
+
+          // Delicate glowing filament along the shifting border
+          ctx.beginPath();
+          for (let y = 0; y <= H; y += 24) {
+            const waveX = Math.sin(y * 0.0085 + t * 1.15 + s * 1.7) * (amp * 0.62);
+            if (y === 0) ctx.moveTo(sx + waveX, y);
+            else ctx.lineTo(sx + waveX, y);
+          }
+          ctx.strokeStyle = `rgba(${cR[0]},${cR[1]},${cR[2]},${nearHover ? 0.24 : 0.11})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+
+      // 3. Replenish natural cross-border encroaching particles
+      if (Math.random() < 0.26 && agents.length < MAX_AGENTS) {
+        const s = Math.floor(Math.random() * 5);
+        const fromLeft = Math.random() < 0.5;
+        const wIdx = fromLeft ? s : s + 1;
+        const sx = mobile ? Math.random() * W : seams[s] + (fromLeft ? -10 : 10);
+        spawnAgent(wIdx, sx, Math.random() * H, fromLeft ? (0.45 + Math.random() * 0.65) : -(0.45 + Math.random() * 0.65), (Math.random() - 0.5) * 0.35, false);
+      }
+
+      // 4. Update & render cross-world agents
+      const starNodes = [];
+      for (let i = agents.length - 1; i >= 0; i--) {
+        const a = agents[i];
+        a.life++;
+        if (a.life >= a.maxLife || a.x < -60 || a.x > W + 60 || a.y < -60 || a.y > H + 60) {
+          agents.splice(i, 1);
+          continue;
+        }
+        // On unlock, gently pull particles inward toward the center card
+        if (unlockPulse > 0) {
+          a.vx += (cardRect.cx - a.x) * 0.0028;
+          a.vy += (cardRect.cy - a.y) * 0.0028;
+        }
+        a.x += a.vx;
+        a.y += a.vy + Math.sin(t * 1.8 + a.phase) * 0.18;
+
+        const p = a.life / a.maxLife;
+        const env = p < 0.18 ? p / 0.18 : (p > 0.72 ? (1 - p) / 0.28 : 1);
+        const alpha = env * cardFade(a.x, a.y) * (a.burst ? 0.85 : 0.62);
+        if (alpha <= 0.02) continue;
+
+        const th = WORLD_THEME[a.w];
+        const [r, g, b] = th.rgb;
+        const [ir, ig, ib] = th.ink;
+
+        if (a.w === 0) {
+          // 00 Paper: ink drafting crosshair / ring bleeding into Chrome
+          ctx.save();
+          ctx.strokeStyle = `rgba(${ir},${ig},${ib},${alpha * 0.78})`;
+          ctx.lineWidth = 1;
+          const s = a.size * 1.35;
+          ctx.beginPath();
+          ctx.moveTo(a.x - s, a.y); ctx.lineTo(a.x + s, a.y);
+          ctx.moveTo(a.x, a.y - s); ctx.lineTo(a.x, a.y + s);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(a.x, a.y, s * 0.55, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(${r},${g},${b},${alpha * 0.7})`;
+          ctx.stroke();
+          ctx.restore();
+        } else if (a.w === 1) {
+          // 01 Chrome: liquid mercury droplet with bright specular core
+          const rad = a.size * 1.25;
+          const gr = ctx.createRadialGradient(a.x - rad * 0.3, a.y - rad * 0.3, 0.5, a.x, a.y, rad);
+          gr.addColorStop(0, `rgba(255,255,255,${alpha})`);
+          gr.addColorStop(0.55, `rgba(${r},${g},${b},${alpha * 0.72})`);
+          gr.addColorStop(1, `rgba(40,60,110,0)`);
+          ctx.fillStyle = gr;
+          ctx.beginPath();
+          ctx.arc(a.x, a.y, rad, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (a.w === 2) {
+          // 02 Stars: star point + constellation links across boundaries
+          starNodes.push({ x: a.x, y: a.y, alpha });
+          ctx.fillStyle = `rgba(${ir},${ig},${ib},${alpha})`;
+          ctx.beginPath();
+          ctx.arc(a.x, a.y, a.size * 0.58, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = `rgba(${r},${g},${b},${alpha * 0.28})`;
+          ctx.beginPath();
+          ctx.arc(a.x, a.y, a.size * 1.9, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (a.w === 3) {
+          // 03 Holo: iridescent prism bokeh halo
+          const rad = a.size * 1.45;
+          const gr = ctx.createRadialGradient(a.x, a.y, 0.5, a.x, a.y, rad);
+          gr.addColorStop(0, `rgba(${ir},${ig},${ib},${alpha * 0.65})`);
+          gr.addColorStop(0.5, `rgba(${r},${g},${b},${alpha * 0.38})`);
+          gr.addColorStop(1, `rgba(255,122,217,0)`);
+          ctx.fillStyle = gr;
+          ctx.beginPath();
+          ctx.arc(a.x, a.y, rad, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (a.w === 4) {
+          // 04 Cyber: crisp cyan/magenta glitch data slice piercing neighbors
+          ctx.fillStyle = `rgba(${r},${g},${b},${alpha * 0.82})`;
+          ctx.fillRect(a.x, a.y, a.size, 1.8);
+          ctx.fillStyle = `rgba(${ir},${ig},${ib},${alpha * 0.58})`;
+          ctx.fillRect(a.x + 3, a.y + 2.5, a.size * 0.62, 1.2);
+        } else {
+          // 05 Vapor: warm sunset pink/gold ember & horizon glow
+          const rad = a.size * 1.8;
+          const gr = ctx.createRadialGradient(a.x, a.y, 0.4, a.x, a.y, rad);
+          gr.addColorStop(0, `rgba(${ir},${ig},${ib},${alpha * 0.85})`);
+          gr.addColorStop(0.5, `rgba(${r},${g},${b},${alpha * 0.45})`);
+          gr.addColorStop(1, `rgba(255,114,198,0)`);
+          ctx.fillStyle = gr;
+          ctx.beginPath();
+          ctx.arc(a.x, a.y, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Connect nearby drifting star nodes (including across Chrome/Holo borders)
+      for (let i = 0; i < starNodes.length; i++) {
+        for (let j = i + 1; j < starNodes.length; j++) {
+          const dx = starNodes[i].x - starNodes[j].x;
+          const dy = starNodes[i].y - starNodes[j].y;
+          const d = Math.hypot(dx, dy);
+          if (d < 115) {
+            const la = (1 - d / 115) * Math.min(starNodes[i].alpha, starNodes[j].alpha) * 0.45;
+            ctx.strokeStyle = `rgba(158,197,255,${la})`;
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(starNodes[i].x, starNodes[i].y);
+            ctx.lineTo(starNodes[j].x, starNodes[j].y);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    rafId = requestAnimationFrame(tick);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && !rafId) rafId = requestAnimationFrame(tick);
+    });
   }
 })();
 </script>
