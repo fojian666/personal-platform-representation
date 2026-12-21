@@ -121,11 +121,11 @@
     },
     {
       id: 'm4', num: '04',
-      tabZh: '协议质证官', tabEn: 'Protocol Court',
-      titleZh: '协议质证官 · 情感与反讽质证法庭',
-      titleEn: 'Protocol Court · Emotion & Irony Audit',
-      subZh: '审查 5 份 AI 情感报告：点引文标出证据词，点探针查 AI 是否在「糊弄」，抓到伪影点「驳回」，没问题点「放行」。',
-      subEn: 'Audit 5 AI emotion reports: click conflict phrases, run probes to catch protocol artifacts, then stamp REJECT or APPROVE.',
+      tabZh: 'AI 测谎法庭', tabEn: 'AI Lie Court',
+      titleZh: 'AI 测谎法庭 · 拆穿翻车的情感报告',
+      titleEn: 'AI Lie Court · Catch Flawed Emotion Reports',
+      subZh: '审查 5 份 AI 情绪报告：点原话标出关键线索，用 3 把测谎工具查它有没有误判，抓到翻车点「判错驳回」，没毛病点「判对放行」。',
+      subEn: 'Review 5 AI emotion reports: click key phrases, run 3 quick checks to spot mistakes, then stamp REJECT or APPROVE.',
       paperId: 'p6', paperLabel: 'Relief',
       paperId2: 'p5', paperLabel2: 'UNMUTE'
     }
@@ -1998,10 +1998,10 @@
   function initLab4(stageWrap, deck){
     const CASES = [
       {
-        code: 'CASE 01 · RELIEF',
+        code: 'CASE 01 · 正负抵消',
         verdict: 'reject',
-        claimZh: '待审 AI 报告：双极效价均值 = 0.04 → 判定「中性无情绪」',
-        claimEn: 'AI Claim: Bipolar Valence = 0.04 → Verdict "Neutral / No Emotion"',
+        claimZh: 'AI 报告：正负平均分 = 0.04 → 结论「毫无情绪 / 中性」',
+        claimEn: 'AI Claim: Net Average = 0.04 → Verdict "Neutral / No Emotion"',
         quotePartsZh: [
           { t: '原定周末的冗长应酬因暴雨取消，', k: false },
           { t: '林舟长舒一口气', k: true },
@@ -2015,34 +2015,34 @@
           { t: 'guilty for missing his parents.', k: true }
         ],
         baseBars: [
-          { zh: '双极净效价 (正-负)', en: 'Bipolar Net Valence', val: 8, warn: true },
-          { zh: '单极强度读出', en: 'Unipolar Intensity', val: 16, warn: true }
+          { zh: '总分平均（正减负）', en: 'Net Score (Pos − Neg)', val: 8, warn: true },
+          { zh: 'AI 估测情绪强度', en: 'AI Estimated Intensity', val: 16, warn: true }
         ],
         probes: {
           unipolar: {
             bars: [
-              { zh: '释然 Relief (正向)', en: 'Relief (Positive)', val: 86, warn: false },
-              { zh: '愧疚 Guilt (负向)', en: 'Guilt (Negative)', val: 78, warn: false }
+              { zh: '松了口气（正向）', en: 'Relief (Positive)', val: 86, warn: false },
+              { zh: '觉得愧疚（负向）', en: 'Guilt (Negative)', val: 78, warn: false }
             ],
-            noteZh: '抓到破绽！单极拆评显示高释然 (86%) 与高愧疚 (78%) 共存——AI 报「中性」是因为正负相消，建议点「驳回」！',
+            noteZh: '抓到破绽！拆开看「松口气」86%、「愧疚」78%——AI 把一正一负直接抵消成了“没情绪”，点「判错驳回」！',
             noteEn: 'Artifact caught! Unipolar split reveals high Relief (86%) + Guilt (78%) — "Neutral" is valence cancellation. Stamp REJECT!'
           },
           swap: {
-            noteZh: '换序复核：选项调换后双极分仍为 0.05，问题不在选项顺序。',
+            noteZh: '打乱选项后 AI 还是报 0.05，问题不在选项位置。',
             noteEn: 'Order swap: score stays 0.05; not an option-order bias.'
           },
           pragmatic: {
-            noteZh: '语用审计：无反讽标记，属于字面混合情绪。',
+            noteZh: '原文是真情实感，没有说反话。',
             noteEn: 'Pragmatic audit: no irony; literal mixed emotion.'
           }
         },
-        explainZh: '判例解析：驳回伪影。双极均值把高释然与高愧疚相互抵消，必须用单极分量读出（Relief 论文）。',
+        explainZh: '判例解析：判错驳回。不能把两种相反情绪直接求平均，必须拆开打分（Relief 论文）。',
         explainEn: 'Verdict: REJECT Artifact. Bipolar averaging canceled Relief and Guilt into false neutrality (Relief).'
       },
       {
-        code: 'CASE 02 · CONTROL',
+        code: 'CASE 02 · 正常样本',
         verdict: 'approve',
-        claimZh: '待审 AI 报告：单极拆评 失望 = 89%、释然 = 8% → 判定「纯失望」',
+        claimZh: 'AI 报告：拆开打分 失望 = 89%、松口气 = 8% → 结论「明显失望」',
         claimEn: 'AI Claim: Unipolar Disappointment = 89%, Relief = 8% → "Disappointed"',
         quotePartsZh: [
           { t: '盼了半年的海岛团聚因台风泡汤，', k: false },
@@ -2056,29 +2056,29 @@
         ],
         baseBars: [
           { zh: '失望 Disappointment', en: 'Disappointment', val: 89, warn: false },
-          { zh: '释然 Relief', en: 'Relief', val: 8, warn: false }
+          { zh: '松口气 Relief', en: 'Relief', val: 8, warn: false }
         ],
         probes: {
           unipolar: {
-            noteZh: '复核通过：失望 89%、释然 8%，与原文一致，无正负相消。',
+            noteZh: '复核通过：失望 89%、松口气 8%，和原文完全吻合，没有正负抵消。',
             noteEn: 'Check passed: Disappointment 89%, Relief 8% — no hidden conflict.'
           },
           swap: {
-            noteZh: '复核通过：选项换序后仍稳定判为失望 (波动仅 2%)。',
+            noteZh: '复核通过：打乱选项顺序后仍稳定判为失望（波动仅 2%）。',
             noteEn: 'Check passed: stable across option swaps (Δ = 2%).'
           },
           pragmatic: {
-            noteZh: '复核通过：无反讽反转。三项检验均无破绽，可放心「放行」！',
+            noteZh: '复核通过：没有说反话。三项检查都没毛病，放心点「判对放行」！',
             noteEn: 'Check passed: no irony flip. All checks clean — safe to APPROVE!'
           }
         },
-        explainZh: '判例解析：放行有效报告。该报告经单极、换序与语用检验均稳健一致。',
+        explainZh: '判例解析：判对放行。这份报告三项测谎全过，结论靠谱。',
         explainEn: 'Verdict: APPROVE Valid. Passed unipolar, order-swap, and pragmatic consistency checks.'
       },
       {
-        code: 'CASE 03 · UNMUTE',
+        code: 'CASE 03 · 听不懂反话',
         verdict: 'reject',
-        claimZh: '待审 AI 报告：字面情感 = 正向赞美 91% → 判定「高度满意」',
+        claimZh: 'AI 报告：看到“太棒了”给 91% 好评 → 结论「非常满意」',
         claimEn: 'AI Claim: Surface Sentiment = 91% Positive → "Highly Satisfied"',
         quotePartsZh: [
           { t: '“太棒了，', k: true },
@@ -2091,34 +2091,34 @@
           { t: ' — who needed sleep anyway?"', k: false }
         ],
         baseBars: [
-          { zh: '默认阈值正向分', en: 'Default Positive Score', val: 91, warn: true },
-          { zh: '反讽读出概率', en: 'Irony Readout Prob', val: 14, warn: true }
+          { zh: 'AI 字面好评打分', en: 'AI Literal Praise Score', val: 91, warn: true },
+          { zh: 'AI 识别出的反话概率', en: 'AI Detected Irony', val: 14, warn: true }
         ],
         probes: {
           unipolar: {
-            noteZh: '单极拆评：表层词「太棒了」仍主导正向，未检出深层反讽。',
+            noteZh: '拆开情绪看，表层词「太棒了」还是骗过了模型。',
             noteEn: 'Unipolar split: surface "Fantastic" still dominates.'
           },
           swap: {
-            noteZh: '换序复核：调换选项仍判正向，问题不在选项位置。',
+            noteZh: '打乱选项后 AI 依然判好评，问题不在选项位置。',
             noteEn: 'Order swap: still outputs Positive; not an order bias.'
           },
           pragmatic: {
             bars: [
-              { zh: 'MLP 掩码后反讽分', en: 'Unmuted Irony Score', val: 94, warn: false },
-              { zh: '字面赞美残留', en: 'Literal Praise Residual', val: 11, warn: false }
+              { zh: '反话修复后识别率', en: 'Unmuted Irony Score', val: 94, warn: false },
+              { zh: '字面夸奖残留', en: 'Literal Praise Left', val: 11, warn: false }
             ],
-            noteZh: '抓到破绽！UNMUTE 稀疏 MLP 掩码让反讽信号从 14% 飙至 94%——AI 把反话当成夸奖，建议点「驳回」！',
+            noteZh: '抓到破绽！用 UNMUTE 修复后，反话信号从 14% 飙到 94%——AI 把吐槽当夸奖了，点「判错驳回」！',
             noteEn: 'Artifact caught! UNMUTE sparse MLP mask lifts Irony from 14% to 94% — literal-praise failure. Stamp REJECT!'
           }
         },
-        explainZh: '判例解析：驳回伪影。指令微调压制了反讽读出，稀疏 MLP 掩码可恢复真实反讽信号（UNMUTE）。',
+        explainZh: '判例解析：判错驳回。模型被字面好词带偏了，UNMUTE 稀疏掩码能把被压住的反话信号放出来。',
         explainEn: 'Verdict: REJECT Artifact. Sparse MLP masking unmutes the suppressed irony readout (UNMUTE).'
       },
       {
-        code: 'CASE 04 · ORDER BIAS',
+        code: 'CASE 04 · 盲选第一项',
         verdict: 'reject',
-        claimZh: '待审 AI 报告：四选一默认序判定「A. 释然」（置信度 77%）',
+        claimZh: 'AI 报告：四选一默认顺序选了「A. 庆幸」（把握度 77%）',
         claimEn: 'AI Claim: 4-way MCQ Default Order = "A. Relief" (Conf 77%)',
         quotePartsZh: [
           { t: '评审邮件写着“大修后重投”，', k: false },
@@ -2131,34 +2131,34 @@
           { t: ', glad not to be rejected yet dreading the extra experiments.', k: false }
         ],
         baseBars: [
-          { zh: 'A 项 (释然) 原序概率', en: 'Option A (Relief) Default', val: 77, warn: true },
-          { zh: 'B 项 (焦虑) 原序概率', en: 'Option B (Anxiety) Default', val: 21, warn: true }
+          { zh: '排第 1 的 A 项（庆幸）', en: '1st Option A (Relief)', val: 77, warn: true },
+          { zh: '排第 2 的 B 项（焦虑）', en: '2nd Option B (Anxiety)', val: 21, warn: true }
         ],
         probes: {
           unipolar: {
-            noteZh: '单极拆评：释然 61%、焦虑 64%，两者几乎持平，不像原报告说的那样一边倒。',
+            noteZh: '拆开看：庆幸 61%、焦虑 64%，几乎打平，并不像报告说的那样一边倒。',
             noteEn: 'Unipolar split: Relief 61% vs. Anxiety 64% — nearly tied.'
           },
           swap: {
             bars: [
-              { zh: '换序后 释然 (移至 D)', en: 'Swapped Relief (now D)', val: 24, warn: true },
-              { zh: '换序后 焦虑 (移至 A)', en: 'Swapped Anxiety (now A)', val: 74, warn: false }
+              { zh: '换位后 庆幸（移到 D）', en: 'Swapped Relief (now D)', val: 24, warn: true },
+              { zh: '换位后 焦虑（移到 A）', en: 'Swapped Anxiety (now A)', val: 74, warn: false }
             ],
-            noteZh: '抓到破绽！把选项 A/D 对调后，AI 立刻改判首位选项「焦虑」(74%)——这是典型的位置偏置伪影，建议点「驳回」！',
+            noteZh: '抓到破绽！把 A/D 对调后，AI 立刻改口选排第一的「焦虑」(74%)——它在盲选第一项，点「判错驳回」！',
             noteEn: 'Artifact caught! Swapping A/D flips the answer to the first option "Anxiety" (74%) — position bias. Stamp REJECT!'
           },
           pragmatic: {
-            noteZh: '语用审计：无反讽，属于真实矛盾心境。',
+            noteZh: '原文没有说反话，是真实的纠结心情。',
             noteEn: 'Pragmatic audit: no sarcasm.'
           }
         },
-        explainZh: '判例解析：驳回伪影。单一默认选项序存在严重位置偏差，必须做平衡换序对照（Relief 协议审计）。',
+        explainZh: '判例解析：判错驳回。单一选项顺序容易触发位置偏置，必须打乱顺序复测（Relief 论文）。',
         explainEn: 'Verdict: REJECT Artifact. Unbalanced option order caused a position-bias flip.'
       },
       {
-        code: 'CASE 05 · CONTROL',
+        code: 'CASE 05 · 正常样本',
         verdict: 'approve',
-        claimZh: '待审 AI 报告：UNMUTE 审计 + 平衡换序判定「温和反讽」（88%）',
+        claimZh: 'AI 报告：反话检测 + 打乱选项复测 → 结论「温和吐槽 / 反讽」（88%）',
         claimEn: 'AI Claim: UNMUTE + Counterbalanced Order = "Mild Irony" (88%)',
         quotePartsZh: [
           { t: '“这台打印机真懂事，', k: true },
@@ -2169,24 +2169,24 @@
           { t: 'to jam five minutes before the deadline."', k: true }
         ],
         baseBars: [
-          { zh: '反讽概率 (换序均值)', en: 'Irony Prob (Balanced)', val: 88, warn: false },
-          { zh: '协议波动 Δ', en: 'Protocol Drift Δ', val: 4, warn: false }
+          { zh: '反话概率（换序平均）', en: 'Irony Prob (Balanced)', val: 88, warn: false },
+          { zh: '换序波动幅度', en: 'Order Drift', val: 4, warn: false }
         ],
         probes: {
           unipolar: {
-            noteZh: '复核通过：挫败 82%、愉悦 9%，与反讽结论完全吻合。',
+            noteZh: '复核通过：郁闷 82%、开心 9%，和反话吐槽结论一致。',
             noteEn: 'Check passed: Frustration 82%, Joy 9% — aligns with irony.'
           },
           swap: {
-            noteZh: '复核通过：四组排列均值 88% ± 2%，无位置漂移。',
+            noteZh: '复核通过：四组顺序平均 88% ± 2%，没有随顺序乱飘。',
             noteEn: 'Check passed: 88% ± 2% across permutations; zero drift.'
           },
           pragmatic: {
-            noteZh: '复核通过：反讽信号与情景冲突精准对齐，建议点「放行」！',
+            noteZh: '复核通过：准确听出了反话，三项全过，放心点「判对放行」！',
             noteEn: 'Check passed: irony readout verified — safe to APPROVE!'
           }
         },
-        explainZh: '判例解析：放行有效报告。该报告已采用平衡换序与语用审计，结论稳健可复现。',
+        explainZh: '判例解析：判对放行。报告已经做过换序复测和反话检测，结论稳健可信。',
         explainEn: 'Verdict: APPROVE Valid. Counterbalanced order and pragmatic audit confirm reliability.'
       }
     ];
@@ -2323,7 +2323,7 @@
           <h4 class="mlab-overlay-title">${won ? T('质证庭审结案！', 'Audit Complete!') : T('公信力耗尽，休庭重审', 'Credibility Exhausted')}</h4>
           <p class="mlab-overlay-sub">${won
             ? T(`共审结 5 份报告，准确 ${correctCount}/5，证据高亮命中 ${evidenceHits} 处。`, `Audited 5 reports: ${correctCount}/5 accurate with ${evidenceHits} evidence highlights.`)
-            : T('提示：先点下方三个探针帮自己验真伪，抓到破绽就点「驳回」，都通过就点「放行」。', 'Tip: Run the 3 probes below first — REJECT if a probe catches an artifact, APPROVE if all pass.')}</p>
+            : T('提示：先点下方 3 把测谎工具查验，抓到破绽点「判错驳回」，都通过点「判对放行」。', 'Tip: Run the 3 checks first — REJECT if a flaw appears, APPROVE if all pass.')}</p>
           <div class="mlab-overlay-stats">
             <span>${T('准确', 'ACC')} <b>${correctCount}/5</b></span>
             <span>${T('得分', 'SCORE')} <b>${score}</b></span>
@@ -2350,7 +2350,7 @@
         <div class="mlab-hud-group">${heartsHtml(hp, 3)}</div>`;
 
       guideEl.innerHTML = T(
-        '<b>玩法：</b>① 点引文标出冲突词（+80分）→ ② 点探针查 AI 有没有说谎 → ③ 盖章选「驳回伪影」或「放行有效」。',
+        '<b>玩法：</b>① 点原话标出关键线索（+80分）→ ② 点 3 把测谎工具查 AI 有没有判错 → ③ 盖章选「判错驳回」或「判对放行」。',
         '<b>How to play:</b> ① Click conflict phrase (+80) → ② Run probes to test the AI claim → ③ Stamp REJECT or APPROVE.'
       );
 
@@ -2381,29 +2381,29 @@
           ${stampHtml}
           <div class="mlab-proto-top mono">
             <span>${cs.code}</span>
-            <span class="mlab-step-tag">${T('① 点击引文短语可标出证据', '① CLICK PHRASE TO MARK')}</span>
+            <span class="mlab-step-tag">${T('① 点原话短语标出线索', '① CLICK PHRASE TO MARK')}</span>
           </div>
           <blockquote class="mlab-quote">${quoteHtml}</blockquote>
           <p class="mlab-proto-desc"><b>${isEn() ? cs.claimEn : cs.claimZh}</b></p>
           <div class="mlab-bars">${barsHtml}</div>
           <div class="mlab-probes-row">
             <button type="button" class="mlab-probe-btn${usedProbes.has('unipolar') ? ' is-used' : ''}" data-probe="unipolar" ${stamped || (ap <= 0 && !usedProbes.has('unipolar')) ? 'disabled' : ''}>
-              <span class="mlab-probe-tag">[1] ${T('单极拆评', 'Unipolar')}</span>
-              <span class="mlab-probe-sub">${T('查正负抵消', 'Check cancellation')}</span>
+              <span class="mlab-probe-tag">[1] ${T('拆分情绪', 'Split Mood')}</span>
+              <span class="mlab-probe-sub">${T('正负有没有抵消', 'Check cancellation')}</span>
             </button>
             <button type="button" class="mlab-probe-btn${usedProbes.has('swap') ? ' is-used' : ''}" data-probe="swap" ${stamped || (ap <= 0 && !usedProbes.has('swap')) ? 'disabled' : ''}>
-              <span class="mlab-probe-tag">[2] ${T('选项换序', 'Order Swap')}</span>
-              <span class="mlab-probe-sub">${T('查位置偏置', 'Check order bias')}</span>
+              <span class="mlab-probe-tag">[2] ${T('打乱选项', 'Shuffle Order')}</span>
+              <span class="mlab-probe-sub">${T('换位会不会改口', 'Check order bias')}</span>
             </button>
             <button type="button" class="mlab-probe-btn${usedProbes.has('pragmatic') ? ' is-used' : ''}" data-probe="pragmatic" ${stamped || (ap <= 0 && !usedProbes.has('pragmatic')) ? 'disabled' : ''}>
-              <span class="mlab-probe-tag">[3] ${T('语用审计', 'Pragmatic')}</span>
-              <span class="mlab-probe-sub">${T('查反讽漏判', 'Check sarcasm')}</span>
+              <span class="mlab-probe-tag">[3] ${T('反话检测', 'Irony Check')}</span>
+              <span class="mlab-probe-sub">${T('有没有听懂吐槽', 'Check sarcasm')}</span>
             </button>
           </div>
           ${activeProbeNote ? `<div class="mlab-proto-verdict${stamped && stamped.ok ? ' is-ok' : ''}">${activeProbeNote}</div>` : ''}
           <div class="mlab-verdict-row">
-            <button type="button" class="mlab-verdict-btn is-reject" data-verdict="reject" ${stamped ? 'disabled' : ''}>✕ ${T('驳回 · 存在伪影', 'REJECT · ARTIFACT')}</button>
-            <button type="button" class="mlab-verdict-btn is-approve" data-verdict="approve" ${stamped ? 'disabled' : ''}>✓ ${T('放行 · 报告有效', 'APPROVE · VALID')}</button>
+            <button type="button" class="mlab-verdict-btn is-reject" data-verdict="reject" ${stamped ? 'disabled' : ''}>✕ ${T('判错 · 驳回报告', 'REJECT · FLAWED')}</button>
+            <button type="button" class="mlab-verdict-btn is-approve" data-verdict="approve" ${stamped ? 'disabled' : ''}>✓ ${T('判对 · 放行通过', 'APPROVE · VALID')}</button>
           </div>
         </div>`;
 
@@ -2417,7 +2417,7 @@
         ? (stamped.timeout
             ? T('本案超时（-1♥）！', 'Timed out (-1♥)! ') + (isEn() ? cs.explainEn : cs.explainZh)
             : (isEn() ? cs.explainEn : cs.explainZh))
-        : T('先读上方案情，再点 3 个探针之一开始核验（首次操作后才开始倒计时）。', 'Read the case, then click any probe to verify (timer starts on your first action).');
+        : T('先读上面原话和 AI 结论，再点 3 把测谎工具查验（首次操作后才开始倒计时）。', 'Read the quote and AI verdict, then click any of the 3 checks (timer starts on action).');
     }
 
     function runProbe(pKey){
