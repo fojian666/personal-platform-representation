@@ -1306,6 +1306,18 @@
       try { history.replaceState(null, '', next === 'en' ? (location.pathname + '?lang=en') : location.pathname); } catch (e) {}
     });
   }
+  window.addEventListener('pageshow', e => {
+    if (!e.persisted) return;
+    try {
+      const saved = localStorage.getItem('archive-lang') === 'en' ? 'en' : 'zh';
+      if (saved !== lang) applyLanguage(saved, { initial: true });
+    } catch (_) {}
+  });
+  window.addEventListener('storage', e => {
+    if (e.key !== 'archive-lang') return;
+    const saved = e.newValue === 'en' ? 'en' : 'zh';
+    if (saved !== lang) applyLanguage(saved, { initial: true });
+  });
 
   /* ------------------------------------------------------------
      5. Generic scroll reveal + counters
@@ -3257,14 +3269,15 @@
 
       // 4. Sectors (6)
       const sectors = [
-        ['#top', '00', 'Hero / Index', 'PAPER DESK', '返回顶部、粒子场与论文索引', 'top hero home 顶部 首页'],
-        ['#research', '01', 'Research', 'LIQUID CHROME', '六篇论文画廊与交互式知识图谱', 'research papers 论文 研究 液态铬'],
-        ['#systems', '02', 'Systems', 'CONSTELLATION', '三个工程系统与交互星图', 'systems 工程 系统 星图'],
-        ['#ideas', '03', 'Ideas', 'HOLO CARD', '四条开放研究直觉与全息卡片', 'ideas 想法 全息'],
-        ['#methods', '04', 'Methods', 'CYBERPUNK', '方法论、能力边界与示波遥测', 'methods 方法 赛博 原则'],
-        ['#about', '05', 'About & Contact', 'VAPORWAVE', '个人简介、更新日志与学术邮箱', 'about contact github gitee 关于 联系']
+        ['#top', '00', 'Hero / Index', 'PAPER DESK', '返回顶部、粒子场与论文索引', 'Back to top, particle field & paper index', 'top hero home 顶部 首页'],
+        ['#research', '01', 'Research', 'LIQUID CHROME', '六篇论文画廊与交互式知识图谱', 'Six working papers gallery & interactive knowledge graph', 'research papers 论文 研究 液态铬'],
+        ['#systems', '02', 'Systems', 'CONSTELLATION', '三个工程系统与交互星图', 'Three engineering systems & interactive starfield', 'systems 工程 系统 星图'],
+        ['#ideas', '03', 'Ideas', 'HOLO CARD', '四条开放研究直觉与全息卡片', 'Four open research intuitions & holographic cards', 'ideas 想法 全息'],
+        ['#methods', '04', 'Methods', 'CYBERPUNK', '方法论、能力边界与示波遥测', 'Methods, scope boundaries & oscilloscope telemetry', 'methods 方法 赛博 原则'],
+        ['#about', '05', 'About & Contact', 'VAPORWAVE', '个人简介、更新日志与学术邮箱', 'Biography, changelog & academic email', 'about contact github gitee 关于 联系']
       ];
-      sectors.forEach(([sel, num, name, theme, desc, kw]) => {
+      sectors.forEach(([sel, num, name, theme, descZh, descEn, kw]) => {
+        const desc = lang === 'en' ? descEn : descZh;
         out.push({
           scope: 'sectors',
           group: lang === 'en' ? 'SECTORS · 06' : '板块导航 / SECTORS',
@@ -3272,7 +3285,7 @@
           title: `${num} · ${name}`,
           sub: desc,
           tag: theme.split(' ')[0],
-          kw: `${num} ${name} ${theme} ${desc} ${kw}`.toLowerCase(),
+          kw: `${num} ${name} ${theme} ${descZh} ${descEn} ${kw}`.toLowerCase(),
           sector: { num, name, theme, desc },
           run: () => {
             closeCmd();
@@ -3700,7 +3713,9 @@
           const raw = localStorage.getItem(storageKey);
           if (!raw) return;
           const pos = JSON.parse(raw);
-          if (typeof pos.top === 'number') applyPos(pos.left || 0, pos.top, pos.dock || null);
+          if (pos && typeof pos === 'object' && Number.isFinite(pos.top)) {
+            applyPos(Number.isFinite(pos.left) ? pos.left : 0, pos.top, (pos.dock === 'left' || pos.dock === 'right') ? pos.dock : null);
+          }
         } catch (_) {}
       }
 
@@ -3824,9 +3839,11 @@
         const raw = localStorage.getItem('archive-dock-size');
         if (!raw) return;
         const sz = JSON.parse(raw);
-        if (sz.w >= 500 && sz.h >= 400) {
-          dialog.style.width = clamp(sz.w, 500, window.innerWidth - 28) + 'px';
-          dialog.style.height = clamp(sz.h, 400, window.innerHeight - 88) + 'px';
+        const maxW = Math.max(320, window.innerWidth - 28);
+        const maxH = Math.max(320, window.innerHeight - 88);
+        if (sz && typeof sz === 'object' && Number.isFinite(sz.w) && Number.isFinite(sz.h) && sz.w >= 500 && sz.h >= 400 && maxW >= 500 && maxH >= 400) {
+          dialog.style.width = clamp(sz.w, 500, maxW) + 'px';
+          dialog.style.height = clamp(sz.h, 400, maxH) + 'px';
         }
       } catch (_) {}
     }
@@ -4309,9 +4326,16 @@
       if (qCon) qCon.textContent = isEn ? '⌘ Console' : '⌘ 控制台';
       if (qChat) qChat.textContent = isEn ? '✦ Chat' : '✦ 对话';
       if (chatSend) { chatSend.textContent = '↑'; chatSend.title = isEn ? 'Send (Enter)' : '发送 (Enter)'; }
-      if (chatClear) chatClear.title = isEn ? 'Clear chat' : '清空对话';
-      if (dockResetPos) dockResetPos.title = isEn ? 'Reset position' : '重置位置';
-      if (dockMinBtn) dockMinBtn.title = isEn ? 'Minimize to floating tab (ESC)' : '收起为悬浮标签 (ESC)';
+      if (chatClear) { chatClear.title = isEn ? 'Clear chat' : '清空对话'; chatClear.setAttribute('aria-label', isEn ? 'Clear conversation' : '清空对话'); }
+      if (clearBtn) clearBtn.setAttribute('aria-label', isEn ? 'Clear search' : '清空搜索');
+      if (dockModes) dockModes.setAttribute('aria-label', isEn ? 'Switch mode' : '模式切换');
+      if (dockResetPos) { dockResetPos.title = isEn ? 'Reset position' : '重置位置'; dockResetPos.setAttribute('aria-label', isEn ? 'Reset floating position' : '重置悬浮位置'); }
+      if (dockMinBtn) { dockMinBtn.title = isEn ? 'Minimize to floating tab (ESC)' : '收起为悬浮标签 (ESC)'; dockMinBtn.setAttribute('aria-label', isEn ? 'Minimize console' : '收起控制台'); }
+      const mhCmd = qs('#miniHudCmd');
+      if (mhCmd) mhCmd.setAttribute('aria-label', isEn ? 'Open research console' : '打开研究控制台');
+      if (chatInitialized && chatFeed && !qs('.chat-msg.is-user', chatFeed)) {
+        renderChatWelcome();
+      }
       if (cmdOpen) {
         allItems = buildItems();
         render(input.value, activeIdx, { animate: false, instantPill: true });
@@ -4614,6 +4638,7 @@
       el.setAttribute('aria-hidden', 'true');
       el.style.setProperty('--p', '0');
       el.style.setProperty('--heat', '0');
+      const escAttr = s => String(s || '').replace(/[&"<>]/g, c => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' }[c]));
       const isEnNow = lang === 'en';
       el.innerHTML =
         '<div class="wipe-stage">' +
@@ -4621,18 +4646,18 @@
             '<div class="wipe-decor"></div>' +
             '<div class="container wipe-copy">' +
               '<span class="wipe-kicker mono">' + sp.fromNum + ' // DEPARTING</span>' +
-              '<div class="wipe-title" data-text="' + sp.fromTitle + '">' + splitWipeChars(sp.fromTitle) + '</div>' +
-              '<span class="wipe-sub mono">' + sp.fromSub + '</span>' +
-              '<p class="wipe-verse" data-zh="' + sp.fromVerse + '" data-zh-poet="' + sp.fromPoet + '" data-en="' + sp.fromVerseEn + '" data-en-poet="' + sp.fromPoetEn + '"><span>' + (isEnNow ? ('“' + sp.fromVerseEn + '”') : sp.fromVerse) + '</span><cite>— ' + (isEnNow ? sp.fromPoetEn : sp.fromPoet) + '</cite></p>' +
+              '<div class="wipe-title" data-text="' + escAttr(sp.fromTitle) + '">' + splitWipeChars(sp.fromTitle) + '</div>' +
+              '<span class="wipe-sub mono">' + escAttr(sp.fromSub) + '</span>' +
+              '<p class="wipe-verse" data-zh="' + escAttr(sp.fromVerse) + '" data-zh-poet="' + escAttr(sp.fromPoet) + '" data-en="' + escAttr(sp.fromVerseEn) + '" data-en-poet="' + escAttr(sp.fromPoetEn) + '"><span>' + escAttr(isEnNow ? ('“' + sp.fromVerseEn + '”') : sp.fromVerse) + '</span><cite>— ' + escAttr(isEnNow ? sp.fromPoetEn : sp.fromPoet) + '</cite></p>' +
             '</div>' +
           '</div>' +
           '<div class="wipe-layer is-to w-' + sp.to + '">' +
             '<div class="wipe-decor"></div>' +
             '<div class="container wipe-copy">' +
               '<span class="wipe-kicker mono">' + sp.toNum + ' // ENTERING</span>' +
-              '<div class="wipe-title" data-text="' + sp.toTitle + '">' + splitWipeChars(sp.toTitle) + '</div>' +
-              '<span class="wipe-sub mono">' + sp.toSub + '</span>' +
-              '<p class="wipe-verse" data-zh="' + sp.toVerse + '" data-zh-poet="' + sp.toPoet + '" data-en="' + sp.toVerseEn + '" data-en-poet="' + sp.toPoetEn + '"><span>' + (isEnNow ? ('“' + sp.toVerseEn + '”') : sp.toVerse) + '</span><cite>— ' + (isEnNow ? sp.toPoetEn : sp.toPoet) + '</cite></p>' +
+              '<div class="wipe-title" data-text="' + escAttr(sp.toTitle) + '">' + splitWipeChars(sp.toTitle) + '</div>' +
+              '<span class="wipe-sub mono">' + escAttr(sp.toSub) + '</span>' +
+              '<p class="wipe-verse" data-zh="' + escAttr(sp.toVerse) + '" data-zh-poet="' + escAttr(sp.toPoet) + '" data-en="' + escAttr(sp.toVerseEn) + '" data-en-poet="' + escAttr(sp.toPoetEn) + '"><span>' + escAttr(isEnNow ? ('“' + sp.toVerseEn + '”') : sp.toVerse) + '</span><cite>— ' + escAttr(isEnNow ? sp.toPoetEn : sp.toPoet) + '</cite></p>' +
             '</div>' +
           '</div>' +
           '<div class="wipe-blade">' +
