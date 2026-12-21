@@ -3398,7 +3398,7 @@
         const desc = descEl ? descEl.textContent.trim() : '';
         out.push({
           scope: 'systems',
-          group: lang === 'en' ? 'SYSTEMS · 03' : '工程系统 / SYSTEMS',
+          group: lang === 'en' ? `SYSTEMS · ${String(totalSys).padStart(2, '0')}` : '工程系统 / SYSTEMS',
           ico: 'S' + (i + 1),
           title,
           sub: cat,
@@ -3445,7 +3445,7 @@
       const sectors = [
         ['#top', '00', 'Hero / Index', 'PAPER DESK', '返回顶部、粒子场与论文索引', 'Back to top, particle field & paper index', 'top hero home 顶部 首页'],
         ['#research', '01', 'Research', 'LIQUID CHROME', '六篇论文画廊与交互式知识图谱', 'Six working papers gallery & interactive knowledge graph', 'research papers 论文 研究 液态铬'],
-        ['#systems', '02', 'Systems', 'CONSTELLATION', '三个工程系统与交互星图', 'Three engineering systems & interactive starfield', 'systems 工程 系统 星图'],
+        ['#systems', '02', 'Systems', 'CONSTELLATION', '四个工程系统与交互星图', 'Four engineering systems & interactive starfield', 'systems 工程 系统 星图'],
         ['#ideas', '03', 'Ideas', 'HOLO CARD', '四条开放研究直觉与全息卡片', 'Four open research intuitions & holographic cards', 'ideas 想法 全息'],
         ['#methods', '04', 'Methods', 'CYBERPUNK', '方法论、能力边界与示波遥测', 'Methods, scope boundaries & oscilloscope telemetry', 'methods 方法 赛博 原则'],
         ['#about', '05', 'About & Contact', 'VAPORWAVE', '个人简介、更新日志与学术邮箱', 'Biography, changelog & academic email', 'about contact github gitee 关于 联系']
@@ -4385,8 +4385,8 @@
 
       return {
         html: `<p>${isEn
-          ? 'I can answer questions about the <strong>6 papers</strong> (ParcelBridge-CA, Verso, AnisoShift, CentraGate, UNMUTE, Relief), compare any two papers, inspect <strong>3 systems / 4 ideas / methods</strong>, or run workstation commands.'
-          : '我可以解答关于 <strong>6 篇论文</strong>（ParcelBridge-CA、Verso、AnisoShift、CentraGate、UNMUTE、Relief）的细节、对比任意两篇论文、检索 <strong>3 个系统 / 4 条想法 / 方法论</strong>，或直接执行工作台指令。'}</p>`,
+          ? `I can answer questions about the <strong>6 papers</strong> (ParcelBridge-CA, Verso, AnisoShift, CentraGate, UNMUTE, Relief), compare any two papers, inspect <strong>${totalSys} systems / 4 ideas / methods</strong>, or run workstation commands.`
+          : `我可以解答关于 <strong>6 篇论文</strong>（ParcelBridge-CA、Verso、AnisoShift、CentraGate、UNMUTE、Relief）的细节、对比任意两篇论文、检索 <strong>${totalSys} 个系统 / 4 条想法 / 方法论</strong>，或直接执行工作台指令。`}</p>`,
         chips: isEn
           ? ['Compare Verso vs AnisoShift', 'CentraGate key metrics', 'List all 6 papers', 'Open Knowledge Graph']
           : ['对比 Verso 和 AnisoShift', 'CentraGate 的核心指标是什么？', '6 篇论文总览', '打开知识图谱']
