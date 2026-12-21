@@ -1,1281 +1,2578 @@
-/* ============================================================
-   METHOD LAB — 4-in-1 Interactive Mechanism Playground
-   Lives inside #methods (04 Methods / Cyberpunk Execution Log).
-   Zero dependencies, retina Canvas, mouse + touch, full ZH/EN.
-   ============================================================ */
-(() => {
+/* ============================================================================
+   04 METHODS — INTERACTIVE MINI-GAMES SUITE (Modal Paper-Desk Edition)
+   4 full-loop games inside #modal (Theme 0 Paper Desk light aesthetic):
+     01 Permit Defense   (ParcelBridge-CA)   — 3-level CA wave tower-defense
+     02 Blind-Zone Push  (Verso/AnisoShift)  — 3-level physics push + Fog of War
+     03 Subspace Sniper  (CentraGate)        — 3-wave polar orthogonal arcade
+     04 Protocol Court   (Relief/UNMUTE)     — 5-case timed Papers-Please audit
+   Zero external dependencies · Retina Canvas · Mouse/Touch/Keyboard · ZH/EN
+   ============================================================================ */
+(function(){
   'use strict';
 
-  const methodsSec = document.querySelector('#methods');
-  const methodList = methodsSec && methodsSec.querySelector('.method-list');
-  if (!methodsSec || !methodList) return;
+  const isEn = () => document.documentElement.dataset.lang === 'en';
+  const T = (zh, en) => (isEn() ? en : zh);
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const dist2 = (ax, ay, bx, by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
+  const hypot = (dx, dy) => Math.sqrt(dx * dx + dy * dy);
 
-  const html = document.documentElement;
-  const getLang = () => (html.dataset.lang === 'en' ? 'en' : 'zh');
-  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const playTick = () => { try { window.__archiveSFX && window.__archiveSFX.tick(); } catch (_) {} };
-  const playClick = () => { try { window.__archiveSFX && window.__archiveSFX.click(); } catch (_) {} };
-  const openPaperById = id => { try { window.__archiveOpenPaper && window.__archiveOpenPaper(id); } catch (_) {} };
-  const openSystemById = id => { try { window.__archiveOpenSystem && window.__archiveOpenSystem(id); } catch (_) {} };
+  /* ---------- Theme 0 Paper Desk Ink & Print Palette ---------- */
+  const P = {
+    paper: '#FAF8F2',
+    paper2: '#F1EEE5',
+    paper3: '#E8E4D9',
+    ink: '#161615',
+    ink2: '#33322F',
+    muted: '#66625A',
+    rule: 'rgba(22,22,21,0.16)',
+    grid: 'rgba(22,22,21,0.08)',
+    cobalt: '#1D39FF',
+    teal: '#0086A8',
+    emerald: '#0E8A5F',
+    crimson: '#C92A4C',
+    ochre: '#D68E2A',
+    gold: '#C27803',
+    plum: '#9B1C52'
+  };
 
+  /* ---------- Lightweight WebAudio SFX Synth ---------- */
+  const gameSFX = (() => {
+    let ctx = null;
+    function getCtx(){
+      const btn = document.getElementById('sfxToggle');
+      if (btn && btn.getAttribute('aria-pressed') === 'false') return null;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!ctx) { try { ctx = new AC(); } catch (e) { return null; } }
+      if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+      return ctx;
+    }
+    function tone(freq, dur, type, vol, slide){
+      const ac = getCtx();
+      if (!ac) return;
+      const now = ac.currentTime;
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, slide), now + dur);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol || 0.08, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+    return {
+      place(){ tone(520, 0.09, 'triangle', 0.07, 740); },
+      remove(){ tone(360, 0.08, 'sine', 0.05, 220); },
+      block(){ tone(640, 0.11, 'triangle', 0.07, 920); },
+      scan(){ tone(300, 0.28, 'sine', 0.07, 980); },
+      erase(){ tone(760, 0.12, 'sawtooth', 0.055, 260); },
+      hit(){ tone(220, 0.14, 'square', 0.06, 110); },
+      warn(){ tone(190, 0.22, 'sawtooth', 0.07, 95); },
+      combo(n){ tone(440 + Math.min(n, 8) * 65, 0.12, 'triangle', 0.075, 580 + Math.min(n, 8) * 75); },
+      stamp(ok){
+        tone(140, 0.08, 'square', 0.08, 70);
+        setTimeout(() => tone(ok ? 660 : 280, 0.14, 'triangle', 0.07, ok ? 880 : 180), 65);
+      },
+      win(){
+        [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.18, 'triangle', 0.08), i * 80));
+      },
+      lose(){
+        [330, 277, 220].forEach((f, i) => setTimeout(() => tone(f, 0.2, 'sawtooth', 0.06), i * 110));
+      }
+    };
+  })();
+
+  const clickSfx = () => {
+    if (window.__archiveSFX && window.__archiveSFX.click) window.__archiveSFX.click();
+  };
+
+  /* ---------- Persistent Session Progress & Grades ---------- */
   const LAB_META = [
     {
-      id: 'm1',
-      num: '01',
-      paperId: 'p1',
-      sysId: 's1',
-      zh: {
-        tab: '01 审批元胞自动机',
-        title: '审批落子 · 微型元胞自动机',
-        sub: '在空白地块点选放置 1–3 个“已批未建”许可锚点，点击推演 6 轮，观察许可先验与生态红线熔断如何提升 FoM。',
-        paperBtn: '论文：ParcelBridge-CA ↗',
-        sysBtn: '系统：演示工具 ↗',
-        goal: '目标：FoM ≥ 62% 且红线违规为 0',
-        cleared: '已通过 · 审批先验 + 确定性红线门控显著超越纯历史 CA'
-      },
-      en: {
-        tab: '01 Permit CA',
-        title: 'Permit Allocation · Mini Cellular Automata',
-        sub: 'Click empty cells to place 1–3 building permits, then run 6 CA rounds to compare permit-gated growth against pure history.',
-        paperBtn: 'Paper: ParcelBridge-CA ↗',
-        sysBtn: 'System: Demo Tool ↗',
-        goal: 'Goal: FoM ≥ 62% with 0 redline violations',
-        cleared: 'Cleared · Permit priors + deterministic redline gating beat pure-history CA'
-      }
+      id: 'm1', num: '01',
+      tabZh: '规划师防线', tabEn: 'Permit Defense',
+      titleZh: '规划师防线 · 批文引导 × 生态红线',
+      titleEn: 'Permit Defense · Permits vs. Redline',
+      subZh: '3 关递增城市扩张防卫：用有限 AP 布设批文引力、防线堤坝与飞地廊道，在 6 轮蔓延中守住红线并拉高目标区 FoM。',
+      subEn: '3-level CA sprawl defense: spend limited AP on Permits, Levees, and Transit bridges across 6 live waves to protect redlines & maximize FoM.',
+      paperId: 'p1', paperLabel: 'ParcelBridge-CA',
+      sysId: 's1', sysLabel: 'ParcelBridge System'
     },
     {
-      id: 'm2',
-      num: '02',
-      paperId: 'p2',
-      sysId: null,
-      altPaperId: 'p3',
-      zh: {
-        tab: '02 遮挡盲区落位',
-        title: '遮挡盲区 · 几何安全落位',
-        sub: '拖动青色物块到桌面安全落点：前方障碍物背后的灰色锥区为单视角不可见盲区，需同时满足支撑稳定与安全余量。',
-        paperBtn: '论文：Verso ↗',
-        altPaperBtn: '论文：AnisoShift ↗',
-        goal: '目标：盲区风险 0% 且支撑稳定 100%',
-        cleared: '已通过 · 避开背面不确定性锥区并满足 Conformal 安全余量'
-      },
-      en: {
-        tab: '02 Occlusion Drop',
-        title: 'Blind-Zone Geometry · Safe Placement',
-        sub: 'Drag the cyan block to a valid table pose: avoid the gray single-view occlusion cone and satisfy the conformal clearance margin.',
-        paperBtn: 'Paper: Verso ↗',
-        altPaperBtn: 'Paper: AnisoShift ↗',
-        goal: 'Goal: 0% Blind-Zone Risk & 100% Stability',
-        cleared: 'Cleared · Safe from back-face occlusion cone with full conformal margin'
-      }
+      id: 'm2', num: '02',
+      tabZh: '盲区抓放工坊', tabEn: 'Blind-Zone Push',
+      titleZh: '盲区抓放工坊 · 遮挡战争迷雾 × 桌面推挤',
+      titleEn: 'Blind-Zone Push · Occlusion Fog & Tabletop Physics',
+      subZh: '3 关单视角桌面物理推演：遮挡锥内藏有不可见暗柱，用侧视扫描脉冲探明盲区，拖拽蓄力弹射并撞开第 3 关障碍块。',
+      subEn: '3-level tabletop physics: hidden pillars lurk inside single-view occlusion cones. Fire Scan Pulses to reveal fog, slingshot-push, and clear L3 blockers.',
+      paperId: 'p2', paperLabel: 'Verso',
+      paperId2: 'p3', paperLabel2: 'AnisoShift'
     },
     {
-      id: 'm3',
-      num: '03',
-      paperId: 'p4',
-      sysId: null,
-      zh: {
-        tab: '03 子空间概念擦除',
-        title: '子空间门控 · 概念擦除挑战',
-        sub: '拖动或滑动调节投影轴角度 θ 与门控阈值 τ，对比全局投影与 CentraGate 门控正交擦除：抹掉红点且不误伤青点。',
-        paperBtn: '论文：CentraGate ↗',
-        goal: '目标：目标擦除 ≥ 90% 且通用保真 ≥ 90%',
-        cleared: '已通过 · 门控正交投影在压制目标概念的同时保住了通用表征'
-      },
-      en: {
-        tab: '03 Concept Erasure',
-        title: 'Gated Subspace · Concept Erasure',
-        sub: 'Rotate the projection axis θ and tune gate threshold τ to erase red target concepts without collapsing cyan general semantics.',
-        paperBtn: 'Paper: CentraGate ↗',
-        goal: 'Goal: Erasure ≥ 90% & Retention ≥ 90%',
-        cleared: 'Cleared · Gated orthogonal projection suppresses targets while keeping general utility'
-      }
+      id: 'm3', num: '03',
+      tabZh: '子空间狙击手', tabEn: 'Subspace Sniper',
+      titleZh: '子空间狙击手 · 极坐标正交擦除',
+      titleEn: 'Subspace Sniper · Polar Orthogonal Erasure',
+      subZh: '3 波实时极坐标守卫：鼠标瞄准方向 θ，滚轮或 Q/E 调节门控张角 τ，点击/空格发射正交擦除脉冲——击碎猩红目标，放行青色无辜概念。',
+      subEn: '3-wave polar arcade: aim angle θ with pointer, tune gate aperture τ (wheel / Q / E), click or Space to erase crimson targets while retaining cyan concepts.',
+      paperId: 'p4', paperLabel: 'CentraGate'
     },
     {
-      id: 'm4',
-      num: '04',
-      paperId: 'p6',
-      sysId: null,
-      altPaperId: 'p5',
-      zh: {
-        tab: '04 协议翻转审计',
-        title: '协议依赖 · 效价抵消审计台',
-        sub: '切换三种评测协议观察同一句话的模型判读如何剧烈翻转：对比至少两种协议并标记“效价抵消 / 协议伪影”即可通关。',
-        paperBtn: '论文：Relief ↗',
-        altPaperBtn: '论文：UNMUTE ↗',
-        goal: '目标：对比 ≥ 2 种协议并提交审计发现',
-        cleared: '已通过 · 同一模型在不同诱发协议下可从“看似中性”翻转为高混合情绪'
-      },
-      en: {
-        tab: '04 Protocol Audit',
-        title: 'Protocol Dependence · Valence Cancellation Lab',
-        sub: 'Switch elicitation protocols on the same vignette to expose how single-scale scoring cancels mixed emotions into false neutrality.',
-        paperBtn: 'Paper: Relief ↗',
-        altPaperBtn: 'Paper: UNMUTE ↗',
-        goal: 'Goal: Compare ≥ 2 protocols & flag the artifact',
-        cleared: 'Cleared · Exposed protocol-driven valence cancellation on the same model'
-      }
+      id: 'm4', num: '04',
+      tabZh: '协议质证官', tabEn: 'Protocol Court',
+      titleZh: '协议质证官 · 限时情感与反讽法庭',
+      titleEn: 'Protocol Court · Timed Emotion & Irony Audit',
+      subZh: '5 份限时模型评测报告：点击引文圈出冲突证据词，消耗 AP 启动单极拆评 / 换序 / 语用探针，在倒计时结束前盖下「驳回」或「放行」印章。',
+      subEn: '5 timed audit cases: click conflict phrases in the quote, spend AP on protocol probes, and stamp REJECT (Artifact) or APPROVE (Valid) before time runs out.',
+      paperId: 'p6', paperLabel: 'Relief',
+      paperId2: 'p5', paperLabel2: 'UNMUTE'
     }
   ];
 
+  const GRADE_RANK = { S: 3, A: 2, B: 1 };
   const clearedSet = new Set();
+  const gradesMap = {};
   let activeIdx = 0;
   let activeCleanup = null;
-  let labEl = null;
-  const openLabModal = (idx, trigger, evt) => {
-    try {
-      if (typeof window.__archiveOpenMethodLab === 'function') {
-        window.__archiveOpenMethodLab(idx, trigger || null, evt || null);
-      }
-    } catch (_) {}
-  };
+  let activeHost = null;
 
-  // Add interactive play badges on each .method row + click-to-launch modal (zero extra page space)
-  const methodRows = Array.from(methodList.querySelectorAll('.method'));
-  methodRows.forEach((row, i) => {
-    row.classList.add('is-interactive');
-    row.setAttribute('tabindex', '0');
-    row.setAttribute('role', 'button');
-    row.setAttribute('aria-haspopup', 'dialog');
-    row.dataset.cursor = 'PLAY';
-    const bodyEl = row.querySelector('.method-body');
-    if (bodyEl) {
-      const cue = document.createElement('span');
-      cue.className = 'method-play-cue mono';
-      cue.dataset.methodCue = String(i);
-      bodyEl.appendChild(cue);
+  function markCleared(id, grade){
+    clearedSet.add(id);
+    const prev = gradesMap[id];
+    if (!prev || (GRADE_RANK[grade] || 0) > (GRADE_RANK[prev] || 0)) {
+      gradesMap[id] = grade || 'B';
     }
-    let mDownX = null, mDownY = null;
-    row.addEventListener('pointerdown', e => {
-      if (e.pointerType === 'mouse' && e.button === 0) { mDownX = e.clientX; mDownY = e.clientY; }
-    });
-    const activate = e => {
-      if (e && mDownX !== null && (Math.abs(e.clientX - mDownX) > 8 || Math.abs(e.clientY - mDownY) > 8)) {
-        mDownX = mDownY = null;
-        return;
-      }
-      mDownX = mDownY = null;
-      const sel = window.getSelection && window.getSelection();
-      if (sel && !sel.isCollapsed && sel.toString().trim()) return;
-      playClick();
-      openLabModal(i, row, e || null);
-    };
-    row.addEventListener('click', activate);
-    row.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(null); }
-    });
-  });
-
-  // Link bottom CAN DEFEND items to corresponding method rows (0..3) & open modal on click
-  const defendMap = [0, 1, 2, 3, 0];
-  const scopeFirstCol = methodsSec.querySelector('.scope-col:first-child');
-  if (scopeFirstCol) {
-    Array.from(scopeFirstCol.querySelectorAll('li')).forEach((li, idx) => {
-      const target = defendMap[idx] ?? 0;
-      li.classList.add('is-linked');
-      li.setAttribute('tabindex', '0');
-      li.setAttribute('role', 'button');
-      li.dataset.cursor = 'PLAY';
-      li.addEventListener('mouseenter', () => {
-        methodRows.forEach((r, ri) => r.classList.toggle('is-linked-hi', ri === target));
-      });
-      li.addEventListener('mouseleave', () => {
-        methodRows.forEach(r => r.classList.remove('is-linked-hi'));
-      });
-      li.addEventListener('click', e => {
-        playClick();
-        openLabModal(target, li, e);
-      });
-      li.addEventListener('keydown', e => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); playClick(); openLabModal(target, li, null); }
-      });
-    });
-  }
-
-  function syncMethodCues() {
-    const isEn = getLang() === 'en';
-    const isOpen = !!(labEl && labEl.isConnected);
-    methodRows.forEach((row, i) => {
-      row.classList.toggle('is-active-lab', isOpen && i === activeIdx);
-      const cue = row.querySelector('.method-play-cue');
-      if (cue) {
-        const done = clearedSet.has(LAB_META[i].id);
-        cue.classList.toggle('is-cleared', done);
-        cue.textContent = done
-          ? (isEn ? '✓ CLEARED · REPLAY LAB ↗' : '✓ 已通关 · 再次试玩 ↗')
-          : (isEn ? '▶ PLAY MINI-LAB ↗' : '▶ 试玩机制实验 ↗');
-      }
-    });
-  }
-
-  function markCleared(id) {
-    if (!clearedSet.has(id)) {
-      clearedSet.add(id);
-      playClick();
-    }
-    if (labEl && labEl.isConnected) {
-      const prog = labEl.querySelector('#mlabProgress');
-      if (prog) {
-        const isEn = getLang() === 'en';
-        prog.textContent = isEn
-          ? `${clearedSet.size} / 4 LABS CLEARED`
-          : `已通关 ${clearedSet.size} / 4`;
-        prog.classList.toggle('is-all', clearedSet.size === 4);
-      }
-      labEl.querySelectorAll('.mlab-tab').forEach((btn, i) => {
-        btn.classList.toggle('is-cleared', clearedSet.has(LAB_META[i].id));
-      });
-      const banner = labEl.querySelector('#mlabBanner');
-      const meta = LAB_META[activeIdx];
-      const t = meta[getLang()];
-      if (banner && meta.id === id) {
-        banner.classList.add('is-cleared');
-        banner.textContent = '✓ ' + t.cleared;
-      }
-    }
+    syncHeaderProgress();
     syncMethodCues();
   }
 
-  function setupRetinaCanvas(canvas, cssW, cssH) {
+  function setupCanvas(canvas){
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(cssW * dpr);
-    canvas.height = Math.round(cssH * dpr);
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(320, Math.round(rect.width || 620));
+    const h = Math.max(260, Math.round(rect.height || 340));
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    return { ctx, w: cssW, h: cssH };
+    return { ctx, w, h, dpr };
   }
 
-  function renderShell() {
-    if (!labEl || !labEl.isConnected) return;
-    if (activeCleanup) { activeCleanup(); activeCleanup = null; }
-    const lang = getLang();
-    const isEn = lang === 'en';
-    const meta = LAB_META[activeIdx];
-    const t = meta[lang];
-    const isCleared = clearedSet.has(meta.id);
-
-    const tabsHtml = LAB_META.map((m, i) => {
-      const done = clearedSet.has(m.id);
-      return `<button type="button" class="mlab-tab mono${i === activeIdx ? ' is-active' : ''}${done ? ' is-cleared' : ''}" data-lab-idx="${i}">
-        <span class="mlab-tab-dot"></span>${m[lang].tab}${done ? ' ✓' : ''}
-      </button>`;
-    }).join('');
-
-    labEl.innerHTML = `
-      <div class="mlab-head">
-        <div class="mlab-head-left">
-          <span class="mlab-kicker mono">// INTERACTIVE MECHANISM SANDBOX · ${meta.num} / 04</span>
-          <span class="mlab-progress mono${clearedSet.size === 4 ? ' is-all' : ''}" id="mlabProgress">${isEn ? `${clearedSet.size} / 4 LABS CLEARED` : `已通关 ${clearedSet.size} / 4`}</span>
-        </div>
-        <div class="mlab-tabs" role="tablist">${tabsHtml}</div>
-      </div>
-      <div class="mlab-body">
-        <div class="mlab-stage-wrap">
-          <div class="mlab-stage-top">
-            <div>
-              <h3 class="mlab-title" id="modalTitle">${t.title}</h3>
-              <p class="mlab-sub">${t.sub}</p>
-            </div>
-            <div class="mlab-links">
-              <button type="button" class="mlab-link-btn mono" data-open-paper="${meta.paperId}">${t.paperBtn}</button>
-              ${meta.altPaperId ? `<button type="button" class="mlab-link-btn mono" data-open-paper="${meta.altPaperId}">${t.altPaperBtn}</button>` : ''}
-              ${meta.sysId ? `<button type="button" class="mlab-link-btn mono" data-open-sys="${meta.sysId}">${t.sysBtn}</button>` : ''}
-            </div>
-          </div>
-          <div class="mlab-stage" id="mlabStage"></div>
-          <div class="mlab-banner mono${isCleared ? ' is-cleared' : ''}" id="mlabBanner">${isCleared ? '✓ ' + t.cleared : '◎ ' + t.goal}</div>
-        </div>
-        <div class="mlab-deck" id="mlabDeck"></div>
-      </div>
-    `;
-
-    labEl.querySelectorAll('.mlab-tab').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const idx = parseInt(btn.dataset.labIdx, 10);
-        if (idx !== activeIdx) {
-          playClick();
-          openLabModal(idx, null, null);
-        }
-      });
-    });
-    labEl.querySelectorAll('[data-open-paper]').forEach(btn => {
-      btn.addEventListener('click', () => { playClick(); openPaperById(btn.dataset.openPaper); });
-    });
-    labEl.querySelectorAll('[data-open-sys]').forEach(btn => {
-      btn.addEventListener('click', () => { playClick(); openSystemById(btn.dataset.openSys); });
-    });
-
-    const stage = labEl.querySelector('#mlabStage');
-    const deck = labEl.querySelector('#mlabDeck');
-    if (activeIdx === 0) activeCleanup = mountLabCA(stage, deck, isEn);
-    else if (activeIdx === 1) activeCleanup = mountLabOcclusion(stage, deck, isEn);
-    else if (activeIdx === 2) activeCleanup = mountLabErasure(stage, deck, isEn);
-    else activeCleanup = mountLabProtocol(stage, deck, isEn);
-
-    syncMethodCues();
-  }
-
-  /* ============================================================
-     LAB 01: Permit Cellular Automata (ParcelBridge-CA)
-     ============================================================ */
-  function mountLabCA(stage, deck, isEn) {
-    const COLS = 18, ROWS = 11;
-    // 0=empty, 1=old urban, 2=conservation redline, 3=new urban
-    const baseGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
-    const truthMask = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
-
-    // Old urban core (left-center)
-    for (let r = 3; r <= 7; r++) {
-      for (let c = 2; c <= 5; c++) {
-        if (!((r === 3 || r === 7) && c === 5)) baseGrid[r][c] = 1;
-      }
+  function heartsHtml(hp, maxHp){
+    let s = '<span class="mlab-hearts" aria-label="HP">';
+    for (let i = 0; i < maxHp; i++) {
+      s += `<span class="mlab-heart${i >= hp ? ' is-lost' : ''}">♥</span>`;
     }
-    // Conservation redline river/wetland (bottom-right & top-middle band)
-    const redlineCoords = [
-      [1, 8], [1, 9], [1, 10], [2, 9], [2, 10],
-      [7, 11], [8, 10], [8, 11], [8, 12], [9, 10], [9, 11], [9, 12], [9, 13], [10, 12]
-    ];
-    redlineCoords.forEach(([r, c]) => { baseGrid[r][c] = 2; });
+    return s + '</span>';
+  }
 
-    // True future growth corridor (eastward development belt avoiding redline)
-    const truthCoords = [
-      [3, 6], [4, 6], [5, 6], [6, 6],
-      [3, 7], [4, 7], [5, 7], [6, 7],
-      [4, 8], [5, 8], [6, 8], [4, 9], [5, 9], [6, 9],
-      [4, 10], [5, 10], [5, 11], [4, 11], [5, 12], [4, 12],
-      [3, 12], [4, 13], [5, 13], [6, 12], [6, 13], [5, 14]
-    ];
-    truthCoords.forEach(([r, c]) => { truthMask[r][c] = true; });
+  function shakeEl(el){
+    if (!el) return;
+    el.classList.remove('mlab-shake');
+    void el.offsetWidth;
+    el.classList.add('mlab-shake');
+  }
 
-    let grid = baseGrid.map(row => row.slice());
-    let permits = [[4, 9], [5, 12]]; // pre-seeded 2 smart hints? Let user adjust! Start empty so user plays!
-    permits = [];
-    let redlineGate = true;
-    let round = 0;
-    let timer = null;
+  /* ==========================================================================
+     GAME 01: PERMIT DEFENSE (ParcelBridge-CA)
+     3 levels · 6 real-time sprawl waves · 3 tools · AP budget · HP · Combos
+     ========================================================================== */
+  function initLab1(stageWrap, deck){
+    const COLS = 16, ROWS = 10;
+    const TOOLS = [
+      { id: 'permit', cost: 2, color: P.cobalt, zh: '批文引力', en: 'Permit', key: '1' },
+      { id: 'levee',  cost: 1, color: P.emerald, zh: '防线堤坝', en: 'Levee',  key: '2' },
+      { id: 'transit',cost: 3, color: P.gold,    zh: '飞地廊道', en: 'Transit',key: '3' }
+    ];
+
+    const LEVELS = [
+      {
+        nameZh: 'L1 东扩湿地', nameEn: 'L1 East Wetland',
+        ap: 8, targetFoM: 52, waves: 6, growthPerWave: 6,
+        urban: [[1,3],[1,4],[1,5],[1,6],[2,3],[2,4],[2,5],[2,6],[3,4],[3,5]],
+        redline: [[11,1],[11,2],[12,1],[12,2],[12,3],[13,1],[13,2],[13,3],[14,2],[14,3],[14,4]],
+        hotspots: [[9,2],[10,3]],
+        corridor: [[4,5],[5,5],[6,5],[7,5],[8,5],[5,6],[6,6],[7,6],[8,6],[9,6],[6,7],[7,7],[8,7],[9,7]],
+        bonus: [[7,6],[9,7]]
+      },
+      {
+        nameZh: 'L2 双河夹角', nameEn: 'L2 Twin Rivers',
+        ap: 10, targetFoM: 56, waves: 6, growthPerWave: 7,
+        urban: [[1,4],[1,5],[2,4],[2,5],[3,4],[3,5]],
+        redline: [[8,0],[8,1],[9,0],[9,1],[10,1],[11,1],[12,1], [8,8],[8,9],[9,8],[9,9],[10,8],[11,8],[12,8]],
+        hotspots: [[6,2],[6,7],[10,2]],
+        corridor: [[4,4],[5,4],[6,4],[7,4],[8,4],[9,4],[10,4],[11,4],[5,5],[6,5],[7,5],[8,5],[9,5],[10,5],[11,5],[12,5]],
+        bonus: [[8,4],[11,5],[12,5]]
+      },
+      {
+        nameZh: 'L3 飞地新城', nameEn: 'L3 Enclave City',
+        ap: 12, targetFoM: 60, waves: 6, growthPerWave: 8,
+        urban: [[1,2],[1,3],[2,2],[2,3],[2,4],[1,7],[2,7]],
+        redline: [[6,3],[6,4],[6,5],[6,6],[7,3],[7,4],[7,5],[7,6],[13,1],[13,2],[14,1],[14,2]],
+        hotspots: [[5,3],[5,6],[11,2]],
+        corridor: [[9,3],[10,3],[11,3],[9,4],[10,4],[11,4],[12,4],[9,5],[10,5],[11,5],[12,5],[10,6],[11,6],[12,6],[13,5],[13,6]],
+        bonus: [[10,4],[12,5],[13,6]]
+      }
+    ];
+
+    let lvlIdx = 0;
+    const completedLvls = new Set();
+    let grid = [];
+    let structures = new Map(); // "c,r" -> 'permit'|'levee'|'transit'
+    let activeTool = 'permit';
+    let apLeft = 8;
+    let hp = 3;
+    let wave = 0;
+    let score = 0;
+    let combo = 0;
+    let maxCombo = 0;
+    let running = false;
+    let finished = false;
+    let waveTimer = null;
+    let rafId = 0;
     let hoverCell = null;
+    let particles = [];
+    let popups = [];
+    let flashRed = 0;
 
-    const canvas = document.createElement('canvas');
-    canvas.className = 'mlab-canvas';
-    stage.appendChild(canvas);
+    stageWrap.innerHTML = `
+      <div class="mlab-hud-bar" id="g1Hud"></div>
+      <div class="mlab-stage" id="g1Stage">
+        <canvas class="mlab-canvas" id="g1Canvas"></canvas>
+      </div>`;
 
     deck.innerHTML = `
       <div class="mlab-kpis">
-        <div class="mlab-kpi"><b id="caRound">0 / 6</b><span>${isEn ? 'CA ROUND' : '推演轮次'}</span></div>
-        <div class="mlab-kpi"><b id="caFom">0.0%</b><span>${isEn ? 'FoM HIT RATE' : 'FoM 命中率'}</span></div>
-        <div class="mlab-kpi"><b id="caPermits">0 / 3</b><span>${isEn ? 'PERMITS PLACED' : '已放置许可'}</span></div>
-        <div class="mlab-kpi"><b id="caViol">0</b><span>${isEn ? 'REDLINE VIOLATIONS' : '红线违规格'}</span></div>
+        <div class="mlab-kpi" id="g1KpiFom"><span>FoM</span><b>0%</b></div>
+        <div class="mlab-kpi" id="g1KpiScore"><span>${T('得分 / 连击', 'SCORE / COMBO')}</span><b>0</b></div>
       </div>
-      <div class="mlab-legend mono">
-        <span><i style="background:#D68E2A"></i>${isEn ? 'Urban Core' : '现状建成区'}</span>
-        <span><i style="background:#1D39FF"></i>${isEn ? 'New Growth' : '新增扩张'}</span>
-        <span><i style="background:#0E8A5F"></i>${isEn ? 'Redline' : '保护红线'}</span>
-        <span><i style="border:1.5px dashed rgba(22,22,21,.55);background:transparent"></i>${isEn ? 'Target Corridor' : '真实扩张廊道'}</span>
+      <div class="mlab-tools" id="g1Tools"></div>
+      <div class="mlab-legend">
+        <span><i style="background:${P.ochre}"></i>${T('建成区', 'Urban')}</span>
+        <span><i style="background:${P.emerald}"></i>${T('生态红线', 'Redline')}</span>
+        <span><i style="background:${P.cobalt}"></i>${T('规划目标区', 'Target')}</span>
+        <span><i style="background:${P.gold}"></i>${T('金框高值地', 'Bonus')}</span>
+        <span><i style="background:${P.crimson}"></i>${T('蔓延热点', 'Hotspot')}</span>
       </div>
-      <label class="mlab-toggle">
-        <input type="checkbox" id="caGate" checked>
-        <span>${isEn ? 'Deterministic Conservation Redline Gate' : '开启生态红线确定性熔断'}</span>
-      </label>
       <div class="mlab-actions">
-        <button type="button" class="mlab-btn is-primary mono" id="caRun">${isEn ? '▶ RUN 6 ROUNDS' : '▶ 推演 6 轮'}</button>
-        <button type="button" class="mlab-btn mono" id="caReset">${isEn ? 'RESET' : '重置地图'}</button>
+        <button type="button" class="mlab-btn is-primary mono" id="g1Start"></button>
+        <button type="button" class="mlab-btn mono" id="g1Reset">${T('重置本关 [R]', 'RESET [R]')}</button>
       </div>
-      <p class="mlab-note">${isEn ? 'Tip: Click inside the dashed eastern growth corridor to place up to 3 permits (click again to remove), then run 6 rounds.' : '提示：点击右侧虚线扩张廊道放置最多 3 个“已批未建”许可锚点（再次点击取消），然后开始 6 轮推演。'}</p>
-    `;
+      <div class="mlab-banner" id="g1Banner"></div>
+      <p class="mlab-note">${T('左键放置/点击已建地块可拆除返还 AP；按 1/2/3 切换工具，Space 启动 6 轮蔓延。', 'Click to place or remove (refunds AP). Keys 1/2/3 switch tools, Space starts 6 sprawl waves.')}</p>`;
 
-    const elRound = deck.querySelector('#caRound');
-    const elFom = deck.querySelector('#caFom');
-    const elPermits = deck.querySelector('#caPermits');
-    const elViol = deck.querySelector('#caViol');
-    const elGate = deck.querySelector('#caGate');
-    const elRun = deck.querySelector('#caRun');
-    const elReset = deck.querySelector('#caReset');
+    const stageEl = stageWrap.querySelector('#g1Stage');
+    const hudEl = stageWrap.querySelector('#g1Hud');
+    const canvas = stageWrap.querySelector('#g1Canvas');
+    const toolsEl = deck.querySelector('#g1Tools');
+    const kpiFom = deck.querySelector('#g1KpiFom');
+    const kpiScore = deck.querySelector('#g1KpiScore');
+    const startBtn = deck.querySelector('#g1Start');
+    const resetBtn = deck.querySelector('#g1Reset');
+    const bannerEl = deck.querySelector('#g1Banner');
 
-    let cw = 540, ch = 330, pad = 16, cellW = 28, cellH = 26;
+    const keyOf = (c, r) => c + ',' + r;
 
-    function computeMetrics() {
-      let hits = 0, union = 0, viol = 0;
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          const isNew = grid[r][c] === 3;
-          const isTruth = truthMask[r][c];
-          if (isNew && isTruth) hits++;
-          if (isNew || isTruth) union++;
-          if (isNew && baseGrid[r][c] === 2) viol++;
-        }
-      }
-      const fom = union ? (hits / union) * 100 : 0;
-      return { fom, viol };
+    function clearOverlay(){
+      const old = stageEl.querySelector('.mlab-overlay');
+      if (old) old.remove();
     }
 
-    function draw() {
-      const rect = stage.getBoundingClientRect();
-      cw = Math.max(300, Math.floor(rect.width || 540));
-      ch = Math.round(cw * (ROWS / COLS) * 0.96);
-      ch = clamp(ch, 230, 340);
-      canvas.style.width = cw + 'px';
-      canvas.style.height = ch + 'px';
-      const { ctx } = setupRetinaCanvas(canvas, cw, ch);
+    function loadLevel(idx){
+      stopWaves();
+      clearOverlay();
+      lvlIdx = idx;
+      const lv = LEVELS[lvlIdx];
+      grid = Array.from({ length: ROWS }, () => Array.from({ length: COLS }, () => ({
+        base: 'empty', urban: false, isTarget: false, isBonus: false, isHotspot: false, bornWave: 0
+      })));
+      lv.urban.forEach(([c, r]) => { grid[r][c].base = 'urban'; grid[r][c].urban = true; });
+      lv.redline.forEach(([c, r]) => { grid[r][c].base = 'redline'; });
+      lv.corridor.forEach(([c, r]) => { grid[r][c].isTarget = true; });
+      lv.bonus.forEach(([c, r]) => { grid[r][c].isBonus = true; grid[r][c].isTarget = true; });
+      lv.hotspots.forEach(([c, r]) => { grid[r][c].isHotspot = true; });
 
-      pad = 14;
-      cellW = (cw - pad * 2) / COLS;
-      cellH = (ch - pad * 2) / ROWS;
+      structures.clear();
+      apLeft = lv.ap;
+      hp = 3;
+      wave = 0;
+      score = 0;
+      combo = 0;
+      maxCombo = 0;
+      running = false;
+      finished = false;
+      particles = [];
+      popups = [];
+      flashRed = 0;
+      renderUI();
+    }
 
-      ctx.fillStyle = '#FAF8F2';
-      ctx.fillRect(0, 0, cw, ch);
+    function stopWaves(){
+      if (waveTimer) { clearInterval(waveTimer); waveTimer = null; }
+      running = false;
+    }
 
+    function computeFoM(){
+      const lv = LEVELS[lvlIdx];
+      let hits = 0, totalNew = 0, targetTotal = 0;
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
-          const x = pad + c * cellW;
-          const y = pad + r * cellH;
-          const v = grid[r][c];
-
-          // Cell fill
-          if (v === 1) {
-            ctx.fillStyle = 'rgba(214, 142, 42, 0.72)';
-          } else if (v === 2) {
-            ctx.fillStyle = 'rgba(14, 138, 95, 0.20)';
-          } else if (v === 3) {
-            const isViol = baseGrid[r][c] === 2;
-            ctx.fillStyle = isViol ? 'rgba(201, 42, 76, 0.82)' : 'rgba(29, 57, 255, 0.72)';
-          } else {
-            ctx.fillStyle = 'rgba(22, 22, 21, 0.028)';
+          const cell = grid[r][c];
+          if (cell.isTarget) targetTotal++;
+          if (cell.urban && cell.base !== 'urban') {
+            totalNew++;
+            if (cell.isTarget) hits++;
           }
-          ctx.fillRect(x + 1.5, y + 1.5, cellW - 3, cellH - 3);
-
-          // Redline hatch
-          if (baseGrid[r][c] === 2) {
-            ctx.strokeStyle = v === 3 ? 'rgba(255, 255, 255, 0.78)' : 'rgba(14, 138, 95, 0.58)';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(x + 3, y + cellH - 3);
-            ctx.lineTo(x + cellW - 3, y + 3);
-            ctx.stroke();
-          }
-
-          // Truth corridor dashed outline
-          if (truthMask[r][c]) {
-            ctx.save();
-            ctx.strokeStyle = v === 3 ? 'rgba(255, 255, 255, 0.92)' : 'rgba(22, 22, 21, 0.45)';
-            ctx.lineWidth = 1;
-            ctx.setLineDash([3, 3]);
-            ctx.strokeRect(x + 2.5, y + 2.5, cellW - 5, cellH - 5);
-            ctx.restore();
-          }
-
-          // Subtle grid border
-          ctx.strokeStyle = 'rgba(22, 22, 21, 0.10)';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(x + 1, y + 1, cellW - 2, cellH - 2);
         }
       }
+      const denom = targetTotal + totalNew - hits;
+      const fom = denom > 0 ? Math.round((hits / denom) * 100) : 0;
+      return { fom, hits, totalNew, targetTotal, need: lv.targetFoM };
+    }
 
-      // Hover highlight
-      if (hoverCell) {
-        const [hr, hc] = hoverCell;
-        const x = pad + hc * cellW, y = pad + hr * cellH;
-        ctx.strokeStyle = 'rgba(201, 42, 76, 0.88)';
-        ctx.lineWidth = 1.6;
-        ctx.strokeRect(x + 1.5, y + 1.5, cellW - 3, cellH - 3);
+    function spawnParticles(px, py, color, count){
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 28 + Math.random() * 82;
+        particles.push({ x: px, y: py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.55 + Math.random() * 0.25, maxLife: 0.8, color, r: 2 + Math.random() * 2.4 });
       }
+    }
 
-      // Permit anchors
-      permits.forEach(([pr, pc], idx) => {
-        const cx = pad + (pc + 0.5) * cellW;
-        const cy = pad + (pr + 0.5) * cellH;
-        ctx.save();
-        ctx.strokeStyle = 'rgba(201, 42, 76, 0.40)';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.arc(cx, cy, cellW * 1.45, 0, Math.PI * 2);
-        ctx.stroke();
+    function spawnPopup(px, py, text, color){
+      popups.push({ x: px, y: py, text, color, life: 0.95, maxLife: 0.95 });
+    }
 
-        ctx.fillStyle = '#C92A4C';
-        ctx.beginPath();
-        ctx.arc(cx, cy, Math.min(cellW, cellH) * 0.3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = '600 10px monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('P' + (idx + 1), cx, cy + 0.5);
-        ctx.restore();
+    function cellCenter(c, r, w, h){
+      const pad = 16;
+      const cw = (w - pad * 2) / COLS;
+      const ch = (h - pad * 2) / ROWS;
+      return { x: pad + (c + 0.5) * cw, y: pad + (r + 0.5) * ch, cw, ch };
+    }
+
+    function stepWave(){
+      const lv = LEVELS[lvlIdx];
+      if (finished || wave >= lv.waves) {
+        finishLevel();
+        return;
+      }
+      wave++;
+      const rect = canvas.getBoundingClientRect();
+      const cw = rect.width || 600, ch = rect.height || 336;
+
+      // Gather structures
+      const permits = [], transits = [];
+      structures.forEach((type, k) => {
+        const [sc, sr] = k.split(',').map(Number);
+        if (type === 'permit') permits.push([sc, sr]);
+        else if (type === 'transit') transits.push([sc, sr]);
       });
 
-      const { fom, viol } = computeMetrics();
-      elRound.textContent = `${round} / 6`;
-      elFom.textContent = `${fom.toFixed(1)}%`;
-      elFom.style.color = fom >= 62 && viol === 0 ? '#0E8A5F' : '#161615';
-      elPermits.textContent = `${permits.length} / 3`;
-      elViol.textContent = String(viol);
-      elViol.style.color = viol > 0 ? '#C92A4C' : '#0E8A5F';
-    }
-
-    function stepCA() {
       const candidates = [];
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
-          if (grid[r][c] === 1 || grid[r][c] === 3) continue;
-          if (redlineGate && baseGrid[r][c] === 2) continue;
+          const cell = grid[r][c];
+          if (cell.urban) continue;
+          const k = keyOf(c, r);
+          if (structures.get(k) === 'levee') continue;
 
-          // Neighborhood density
-          let neigh = 0;
+          // Count urban neighbors
+          let adjUrban = 0;
           for (let dr = -1; dr <= 1; dr++) {
             for (let dc = -1; dc <= 1; dc++) {
               if (!dr && !dc) continue;
               const nr = r + dr, nc = c + dc;
-              if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && (grid[nr][nc] === 1 || grid[nr][nc] === 3)) {
-                neigh += (dr === 0 || dc === 0) ? 1 : 0.6;
-              }
+              if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && grid[nr][nc].urban) adjUrban++;
             }
           }
-          // Permit evidence kernel with 0.95*sqrt(s_c) nonlinear boost
-          let pEv = 0;
-          permits.forEach(([pr, pc]) => {
-            const d2 = (r - pr) * (r - pr) + (c - pc) * (c - pc);
-            pEv = Math.max(pEv, Math.exp(-d2 / 5.2));
-          });
-          const pScore = pEv > 0 ? 0.95 * Math.sqrt(pEv) : 0;
-          // Mild baseline drift (without permits, grows radially & spills toward redline)
-          const radial = Math.exp(-((r - 5) * (r - 5) + (c - 4) * (c - 4)) / 24);
-          const score = neigh * 0.24 + pScore * 1.15 + radial * 0.28 + (baseGrid[r][c] === 2 ? 0.16 : 0);
-          if (neigh > 0 || pEv > 0.45) candidates.push({ r, c, score });
+
+          // Transit bridge allows jump growth within radius 2.6 around a transit node
+          let transitBoost = 0;
+          for (const [tc, tr] of transits) {
+            const d = hypot(c - tc, r - tr);
+            if (d <= 2.6) transitBoost = Math.max(transitBoost, 3.2 - d * 0.7);
+          }
+
+          // Hotspot push (sprawl pressure toward redlines)
+          let hotspotPush = 0;
+          for (const [hc, hr] of lv.hotspots) {
+            const d = hypot(c - hc, r - hr);
+            if (d <= 2.6) hotspotPush += (2.8 - d) * (0.65 + wave * 0.14);
+          }
+
+          if (adjUrban === 0 && transitBoost === 0 && hotspotPush < 0.7) continue;
+
+          // Check if a nearby levee blocks redline encroachment
+          if (cell.base === 'redline') {
+            let guarded = false;
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                if (structures.get(keyOf(c + dc, r + dr)) === 'levee') guarded = true;
+              }
+            }
+            if (guarded) {
+              const pt = cellCenter(c, r, cw, ch);
+              spawnParticles(pt.x, pt.y, P.emerald, 6);
+              spawnPopup(pt.x, pt.y - 6, T('拦截 +35', 'BLOCK +35'), P.emerald);
+              score += 35;
+              gameSFX.block();
+              continue;
+            }
+          }
+
+          // Permit gravity: 0.95 * sqrt(s_c) bridge
+          let permitPull = 0;
+          for (const [pc, pr] of permits) {
+            const d = hypot(c - pc, r - pr);
+            if (d <= 3.6) permitPull += 2.6 * Math.sqrt(Math.max(0.1, 1 - d / 3.8));
+          }
+
+          let scoreCell = adjUrban * 0.65 + hotspotPush * 1.15 + permitPull * 1.45 + transitBoost * 1.55;
+          if (cell.base === 'redline') scoreCell += 0.9 + wave * 0.18 - permitPull * 0.65;
+          if (cell.isTarget) scoreCell += permitPull * 0.6 + transitBoost * 0.5;
+          scoreCell += (Math.random() - 0.5) * 0.35;
+
+          candidates.push({ c, r, s: scoreCell, viaTransit: transitBoost > 0.5 });
         }
       }
-      candidates.sort((a, b) => b.score - a.score);
-      candidates.slice(0, 4).forEach(item => { grid[item.r][item.c] = 3; });
-      round++;
-      draw();
-      if (round >= 6) {
-        clearInterval(timer);
-        timer = null;
-        elRun.disabled = false;
-        const { fom, viol } = computeMetrics();
-        if (fom >= 62 && viol === 0) markCleared('m1');
+
+      candidates.sort((a, b) => b.s - a.s);
+      const picks = candidates.slice(0, lv.growthPerWave);
+      let waveBreached = false;
+
+      for (const pick of picks) {
+        const cell = grid[pick.r][pick.c];
+        const pt = cellCenter(pick.c, pick.r, cw, ch);
+        if (cell.base === 'redline') {
+          cell.urban = true;
+          cell.bornWave = wave;
+          hp = Math.max(0, hp - 1);
+          combo = 0;
+          waveBreached = true;
+          flashRed = 0.65;
+          spawnParticles(pt.x, pt.y, P.crimson, 14);
+          spawnPopup(pt.x, pt.y - 8, T('红线突破 -1♥', 'BREACH -1♥'), P.crimson);
+          shakeEl(stageEl);
+          gameSFX.warn();
+        } else {
+          cell.urban = true;
+          cell.bornWave = wave;
+          if (cell.isTarget) {
+            combo++;
+            if (combo > maxCombo) maxCombo = combo;
+            const mult = pick.viaTransit ? 1.5 : 1;
+            const pts = Math.round((cell.isBonus ? 65 : 30) * mult + combo * 4);
+            score += pts;
+            spawnParticles(pt.x, pt.y, cell.isBonus ? P.gold : P.cobalt, cell.isBonus ? 12 : 7);
+            if (cell.isBonus || combo % 3 === 0) {
+              spawnPopup(pt.x, pt.y - 6, `+${pts}${combo >= 3 ? ' ×' + combo : ''}`, cell.isBonus ? P.gold : P.cobalt);
+            }
+          } else {
+            spawnParticles(pt.x, pt.y, P.ochre, 4);
+          }
+        }
+      }
+      if (!waveBreached && picks.some(p => grid[p.r][p.c].isTarget)) {
+        gameSFX.combo(combo);
+      }
+
+      renderUI();
+      if (hp <= 0 || wave >= lv.waves) {
+        finishLevel();
       }
     }
 
-    function cellFromEvent(e) {
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      const c = Math.floor((x - pad) / cellW);
-      const r = Math.floor((y - pad) / cellH);
-      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return null;
-      return [r, c];
-    }
-
-    const onMove = e => {
-      hoverCell = cellFromEvent(e);
-      draw();
-    };
-    const onLeave = () => { hoverCell = null; draw(); };
-    const onClick = e => {
-      if (timer) return;
-      const cell = cellFromEvent(e);
-      if (!cell) return;
-      const [r, c] = cell;
-      if (baseGrid[r][c] === 1 || baseGrid[r][c] === 2) return;
-      const idx = permits.findIndex(([pr, pc]) => pr === r && pc === c);
-      if (idx >= 0) {
-        permits.splice(idx, 1);
+    function finishLevel(){
+      stopWaves();
+      finished = true;
+      const lv = LEVELS[lvlIdx];
+      const { fom } = computeFoM();
+      const won = hp > 0 && fom >= lv.targetFoM;
+      let grade = 'F';
+      if (won) {
+        score += hp * 120 + apLeft * 40;
+        grade = (hp === 3 && fom >= lv.targetFoM + 10) ? 'S' : (hp >= 2 && fom >= lv.targetFoM + 4 ? 'A' : 'B');
+        completedLvls.add(lvlIdx);
+        markCleared('m1', grade);
+        gameSFX.win();
       } else {
-        if (permits.length >= 3) permits.shift();
-        permits.push([r, c]);
+        gameSFX.lose();
       }
-      playTick();
-      if (round > 0) {
-        grid = baseGrid.map(row => row.slice());
-        round = 0;
+      renderUI();
+
+      clearOverlay();
+      const ov = document.createElement('div');
+      ov.className = 'mlab-overlay';
+      const hasNext = won && lvlIdx < LEVELS.length - 1;
+      ov.innerHTML = `
+        <div class="mlab-overlay-card">
+          <div class="mlab-grade-badge ${won ? 'is-' + grade.toLowerCase() : 'is-fail'}">${won ? grade : '✕'}</div>
+          <h4 class="mlab-overlay-title">${won ? T('防线告捷！', 'Defense Cleared!') : (hp <= 0 ? T('生态红线失守', 'Redline Breached') : T('目标区 FoM 未达标', 'FoM Below Target'))}</h4>
+          <p class="mlab-overlay-sub">${won
+            ? T(`批文引力与防线成功引导扩张进入目标区（FoM ${fom}% ≥ ${lv.targetFoM}%）。`, `Permits & levees guided growth into the target corridor (FoM ${fom}% ≥ ${lv.targetFoM}%).`)
+            : T(`本关需 FoM ≥ ${lv.targetFoM}% 且保留红线血量。建议用堤坝封住红线边缘，用批文/廊道把增长拉入规划区。`, `Need FoM ≥ ${lv.targetFoM}% with HP > 0. Seal redline borders with Levees and pull growth via Permits/Transit.`)}</p>
+          <div class="mlab-overlay-stats">
+            <span>FoM <b>${fom}%</b></span>
+            <span>${T('得分', 'SCORE')} <b>${score}</b></span>
+            <span>${T('最大连击', 'MAX COMBO')} <b>×${maxCombo}</b></span>
+          </div>
+          <div class="mlab-overlay-btns">
+            <button type="button" class="mlab-btn mono" data-act="retry">${T('重玩本关', 'RETRY')}</button>
+            ${hasNext ? `<button type="button" class="mlab-btn is-primary mono" data-act="next">${T('下一关 →', 'NEXT LEVEL →')}</button>` : ''}
+          </div>
+        </div>`;
+      ov.addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        clickSfx();
+        if (btn.dataset.act === 'next') loadLevel(lvlIdx + 1);
+        else loadLevel(lvlIdx);
+      });
+      stageEl.appendChild(ov);
+    }
+
+    function renderUI(){
+      const lv = LEVELS[lvlIdx];
+      const { fom } = computeFoM();
+      hudEl.innerHTML = `
+        <div class="mlab-hud-group">
+          <div class="mlab-lvl-pills">
+            ${LEVELS.map((l, i) => `<button type="button" class="mlab-lvl-btn${i === lvlIdx ? ' is-active' : ''}${completedLvls.has(i) ? ' is-done' : ''}" data-lvl="${i}">${isEn() ? l.nameEn : l.nameZh}</button>`).join('')}
+          </div>
+        </div>
+        <div class="mlab-hud-group">
+          <span class="mlab-pill is-accent">AP ${apLeft}/${lv.ap}</span>
+          <span class="mlab-pill">${T('波次', 'WAVE')} ${wave}/${lv.waves}</span>
+          ${heartsHtml(hp, 3)}
+        </div>`;
+
+      kpiFom.className = 'mlab-kpi ' + (fom >= lv.targetFoM ? 'is-good' : (wave > 0 ? 'is-warn' : ''));
+      kpiFom.innerHTML = `<span>FoM (${T('目标', 'GOAL')} ≥${lv.targetFoM}%)</span><b>${fom}%</b>`;
+      kpiScore.innerHTML = `<span>${T('得分 / 连击', 'SCORE / COMBO')}</span><b>${score} · ×${combo}</b>`;
+
+      toolsEl.innerHTML = TOOLS.map((t) => `
+        <button type="button" class="mlab-tool-btn${activeTool === t.id ? ' is-active' : ''}" data-tool="${t.id}">
+          <span class="mlab-tool-top"><i class="mlab-tool-dot" style="background:${t.color}"></i><span>[${t.key}]</span></span>
+          <span class="mlab-tool-name">${isEn() ? t.en : t.zh}</span>
+          <span class="mlab-tool-cost">${t.cost} AP</span>
+        </button>`).join('');
+
+      startBtn.textContent = running
+        ? T(`蔓延中 (${wave}/${lv.waves})...`, `RUNNING (${wave}/${lv.waves})...`)
+        : (finished ? T('再玩一局', 'PLAY AGAIN') : T('启动 6 轮蔓延 [Space]', 'LAUNCH WAVES [Space]'));
+      startBtn.disabled = running;
+
+      bannerEl.className = 'mlab-banner' + (completedLvls.has(lvlIdx) ? ' is-cleared' : '');
+      bannerEl.textContent = running
+        ? T('蔓延进行中！你仍可用剩余 AP 随时补放堤坝或批文。', 'Waves active! You can still deploy Levees or Permits with remaining AP.')
+        : T('先布设堤坝挡住红线热点，再用批文/廊道把城市增长拉向虚线目标区。', 'Block redline hotspots with Levees, then guide sprawl into the dashed corridor via Permits & Transit.');
+    }
+
+    hudEl.addEventListener('click', (e) => {
+      const b = e.target.closest('.mlab-lvl-btn');
+      if (!b) return;
+      clickSfx();
+      loadLevel(Number(b.dataset.lvl));
+    });
+
+    toolsEl.addEventListener('click', (e) => {
+      const b = e.target.closest('.mlab-tool-btn');
+      if (!b) return;
+      clickSfx();
+      activeTool = b.dataset.tool;
+      renderUI();
+    });
+
+    function startOrRetry(){
+      if (running) return;
+      if (finished) { loadLevel(lvlIdx); return; }
+      running = true;
+      renderUI();
+      stepWave();
+      if (!finished) {
+        waveTimer = setInterval(stepWave, 580);
       }
-      draw();
+    }
+    startBtn.addEventListener('click', () => { clickSfx(); startOrRetry(); });
+    resetBtn.addEventListener('click', () => { clickSfx(); loadLevel(lvlIdx); });
+
+    function getCellFromEvent(evt){
+      const rect = canvas.getBoundingClientRect();
+      const px = (evt.clientX - rect.left);
+      const py = (evt.clientY - rect.top);
+      const pad = 16;
+      const cw = (rect.width - pad * 2) / COLS;
+      const ch = (rect.height - pad * 2) / ROWS;
+      const c = Math.floor((px - pad) / cw);
+      const r = Math.floor((py - pad) / ch);
+      if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return null;
+      return { c, r, px, py };
+    }
+
+    canvas.addEventListener('pointermove', (evt) => {
+      hoverCell = getCellFromEvent(evt);
+    });
+    canvas.addEventListener('pointerleave', () => { hoverCell = null; });
+    canvas.addEventListener('pointerdown', (evt) => {
+      if (finished) return;
+      const hit = getCellFromEvent(evt);
+      if (!hit) return;
+      const cell = grid[hit.r][hit.c];
+      const k = keyOf(hit.c, hit.r);
+      const rect = canvas.getBoundingClientRect();
+      const pt = cellCenter(hit.c, hit.r, rect.width, rect.height);
+
+      // Remove existing structure -> refund AP
+      if (structures.has(k)) {
+        const oldType = structures.get(k);
+        const toolDef = TOOLS.find(t => t.id === oldType);
+        structures.delete(k);
+        apLeft += toolDef ? toolDef.cost : 1;
+        gameSFX.remove();
+        spawnPopup(pt.x, pt.y, `+${toolDef.cost} AP`, P.muted);
+        renderUI();
+        return;
+      }
+
+      if (cell.urban || cell.base === 'redline') {
+        gameSFX.warn();
+        return;
+      }
+      const toolDef = TOOLS.find(t => t.id === activeTool);
+      if (!toolDef || apLeft < toolDef.cost) {
+        gameSFX.warn();
+        spawnPopup(pt.x, pt.y, T('AP 不足', 'NO AP'), P.crimson);
+        return;
+      }
+      structures.set(k, toolDef.id);
+      apLeft -= toolDef.cost;
+      gameSFX.place();
+      spawnParticles(pt.x, pt.y, toolDef.color, 8);
+      renderUI();
+    });
+
+    const onKey = (e) => {
+      if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+      if (e.key === '1') { activeTool = 'permit'; renderUI(); }
+      else if (e.key === '2') { activeTool = 'levee'; renderUI(); }
+      else if (e.key === '3') { activeTool = 'transit'; renderUI(); }
+      else if (e.key === ' ') { e.preventDefault(); startOrRetry(); }
+      else if (e.key === 'r' || e.key === 'R') { loadLevel(lvlIdx); }
     };
+    window.addEventListener('keydown', onKey);
 
-    canvas.addEventListener('pointermove', onMove);
-    canvas.addEventListener('pointerleave', onLeave);
-    canvas.addEventListener('click', onClick);
+    let lastTs = performance.now();
+    function loop(ts){
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      const { ctx, w, h } = setupCanvas(canvas);
+      const pad = 16;
+      const cw = (w - pad * 2) / COLS;
+      const ch = (h - pad * 2) / ROWS;
 
-    elGate.addEventListener('change', () => {
-      redlineGate = elGate.checked;
-      playTick();
-      if (round > 0) {
-        grid = baseGrid.map(row => row.slice());
-        round = 0;
+      ctx.fillStyle = P.paper;
+      ctx.fillRect(0, 0, w, h);
+
+      // Draw cells
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = grid[r][c];
+          const x = pad + c * cw, y = pad + r * ch;
+
+          // Base fill
+          if (cell.base === 'redline') {
+            ctx.fillStyle = cell.urban ? 'rgba(201,42,76,0.28)' : 'rgba(14,138,95,0.14)';
+            ctx.fillRect(x + 1, y + 1, cw - 2, ch - 2);
+            // Hatch lines for ecological redline
+            ctx.strokeStyle = cell.urban ? 'rgba(201,42,76,0.45)' : 'rgba(14,138,95,0.32)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(x + 3, y + ch - 3);
+            ctx.lineTo(x + cw - 3, y + 3);
+            ctx.stroke();
+          } else if (cell.urban) {
+            ctx.fillStyle = cell.base === 'urban'
+              ? 'rgba(214,142,42,0.72)'
+              : (cell.isTarget ? 'rgba(29,57,255,0.72)' : 'rgba(214,142,42,0.52)');
+            ctx.fillRect(x + 1.5, y + 1.5, cw - 3, ch - 3);
+          } else if (cell.isTarget) {
+            ctx.fillStyle = cell.isBonus ? 'rgba(214,142,42,0.11)' : 'rgba(29,57,255,0.06)';
+            ctx.fillRect(x + 1, y + 1, cw - 2, ch - 2);
+          }
+
+          // Grid rule
+          ctx.strokeStyle = P.grid;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x + 0.5, y + 0.5, cw - 1, ch - 1);
+
+          // Target dashed border
+          if (cell.isTarget && !cell.urban) {
+            ctx.save();
+            ctx.setLineDash([3, 2]);
+            ctx.strokeStyle = cell.isBonus ? P.gold : 'rgba(29,57,255,0.52)';
+            ctx.lineWidth = cell.isBonus ? 1.6 : 1;
+            ctx.strokeRect(x + 2, y + 2, cw - 4, ch - 4);
+            ctx.restore();
+            if (cell.isBonus) {
+              ctx.fillStyle = P.gold;
+              ctx.font = '700 10px monospace';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('★', x + cw / 2, y + ch / 2 + 0.5);
+            }
+          }
+
+          // Sprawl hotspot pulsing ring
+          if (cell.isHotspot && !cell.urban) {
+            const pulse = 0.5 + 0.5 * Math.sin(ts * 0.006);
+            ctx.strokeStyle = `rgba(201,42,76,${0.4 + pulse * 0.45})`;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(x + cw / 2, y + ch / 2, Math.min(cw, ch) * (0.24 + pulse * 0.14), 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
       }
-      draw();
-    });
 
-    elRun.addEventListener('click', () => {
-      if (timer) return;
-      playClick();
-      grid = baseGrid.map(row => row.slice());
-      round = 0;
-      elRun.disabled = true;
-      draw();
-      timer = setInterval(stepCA, 220);
-    });
+      // Draw placed structures + influence aura
+      structures.forEach((type, k) => {
+        const [c, r] = k.split(',').map(Number);
+        const cx = pad + (c + 0.5) * cw;
+        const cy = pad + (r + 0.5) * ch;
+        if (type === 'permit') {
+          ctx.strokeStyle = 'rgba(29,57,255,0.22)';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.arc(cx, cy, cw * 2.2, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = P.cobalt;
+          ctx.beginPath();
+          ctx.arc(cx, cy, Math.min(cw, ch) * 0.34, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.font = '700 10px monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('P', cx, cy + 0.5);
+        } else if (type === 'levee') {
+          ctx.fillStyle = P.emerald;
+          ctx.fillRect(pad + c * cw + 3, pad + r * ch + 3, cw - 6, ch - 6);
+          ctx.fillStyle = '#fff';
+          ctx.font = '700 10px monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('■', cx, cy + 0.5);
+        } else if (type === 'transit') {
+          ctx.strokeStyle = 'rgba(194,120,3,0.34)';
+          ctx.lineWidth = 1.3;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.arc(cx, cy, cw * 2.5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = P.gold;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - ch * 0.36);
+          ctx.lineTo(cx + cw * 0.36, cy);
+          ctx.lineTo(cx, cy + ch * 0.36);
+          ctx.lineTo(cx - cw * 0.36, cy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.font = '700 9px monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('T', cx, cy + 0.5);
+        }
+      });
 
-    elReset.addEventListener('click', () => {
-      playTick();
-      if (timer) { clearInterval(timer); timer = null; }
-      elRun.disabled = false;
-      permits = [];
-      grid = baseGrid.map(row => row.slice());
-      round = 0;
-      draw();
-    });
+      // Hover preview
+      if (hoverCell && !finished) {
+        const { c, r } = hoverCell;
+        ctx.strokeStyle = P.ink;
+        ctx.lineWidth = 1.8;
+        ctx.strokeRect(pad + c * cw + 1, pad + r * ch + 1, cw - 2, ch - 2);
+      }
 
-    const onResize = () => draw();
-    window.addEventListener('resize', onResize, { passive: true });
-    requestAnimationFrame(draw);
+      // Particles
+      particles = particles.filter((p) => {
+        p.life -= dt;
+        if (p.life <= 0) return false;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.94;
+        p.vy *= 0.94;
+        ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        return true;
+      });
+
+      // Floating score popups
+      popups = popups.filter((p) => {
+        p.life -= dt;
+        if (p.life <= 0) return false;
+        p.y -= 26 * dt;
+        ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+        ctx.fillStyle = p.color;
+        ctx.font = '700 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.text, p.x, p.y);
+        ctx.globalAlpha = 1;
+        return true;
+      });
+
+      if (flashRed > 0) {
+        flashRed = Math.max(0, flashRed - dt * 1.8);
+        ctx.fillStyle = `rgba(201,42,76,${flashRed * 0.25})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      rafId = requestAnimationFrame(loop);
+    }
+
+    loadLevel(0);
+    rafId = requestAnimationFrame(loop);
 
     return () => {
-      if (timer) clearInterval(timer);
-      window.removeEventListener('resize', onResize);
+      stopWaves();
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', onKey);
     };
   }
 
-  /* ============================================================
-     LAB 02: Occlusion Blind-Zone Placement (Verso & AnisoShift)
-     ============================================================ */
-  function mountLabOcclusion(stage, deck, isEn) {
-    const canvas = document.createElement('canvas');
-    canvas.className = 'mlab-canvas';
-    stage.appendChild(canvas);
-
-    let showRays = true;
-    let level = 0;
+  /* ==========================================================================
+     GAME 02: BLIND-ZONE PUSH (Verso & AnisoShift)
+     3 levels · Tabletop slingshot physics · True Fog of War · Scan Pulse · L3 Pushable Blocker
+     ========================================================================== */
+  function initLab2(stageWrap, deck){
     const LEVELS = [
       {
-        occ: { x: 0.44, y: 0.54, w: 0.18, h: 0.13 },
-        start: { x: 0.44, y: 0.30 },
-        margin: 0.055
+        nameZh: 'L1 单柱盲区', nameEn: 'L1 Single Occluder',
+        strokes: 5, scans: 2,
+        start: { x: 0.16, y: 0.72 },
+        goal: { x: 0.80, y: 0.26, r: 28 },
+        occluders: [{ x: 0.45, y: 0.56, r: 24 }],
+        hidden: [{ x: 0.54, y: 0.34, r: 17 }],
+        blocker: null
       },
       {
-        occ: { x: 0.56, y: 0.56, w: 0.22, h: 0.12 },
-        start: { x: 0.58, y: 0.28 },
-        margin: 0.06
+        nameZh: 'L2 双锥暗礁', nameEn: 'L2 Twin Cones',
+        strokes: 6, scans: 2,
+        start: { x: 0.14, y: 0.76 },
+        goal: { x: 0.83, y: 0.22, r: 26 },
+        occluders: [{ x: 0.36, y: 0.58, r: 22 }, { x: 0.62, y: 0.50, r: 22 }],
+        hidden: [{ x: 0.43, y: 0.34, r: 16 }, { x: 0.69, y: 0.28, r: 15 }],
+        blocker: null
+      },
+      {
+        nameZh: 'L3 推挤重排', nameEn: 'L3 AnisoShift Push',
+        strokes: 7, scans: 2,
+        start: { x: 0.15, y: 0.74 },
+        goal: { x: 0.80, y: 0.28, r: 28 },
+        occluders: [{ x: 0.38, y: 0.56, r: 22 }, { x: 0.60, y: 0.62, r: 20 }],
+        hidden: [{ x: 0.46, y: 0.32, r: 15 }],
+        blocker: { x: 0.74, y: 0.32, r: 17 }
       }
     ];
 
-    let obj = { ...LEVELS[0].start, r: 0.048 };
+    let lvlIdx = 0;
+    const completedLvls = new Set();
+    let puck = { x: 0, y: 0, vx: 0, vy: 0, r: 15 };
+    let blocker = null;
+    let occluders = [];
+    let hidden = [];
+    let goal = { x: 0, y: 0, r: 28 };
+    let strokesLeft = 5;
+    let scansLeft = 2;
+    let hiddenHits = 0;
+    let scanWave = 0; // 0..1 expanding ring
+    let scanRevealTimer = 0;
     let dragging = false;
-    let cw = 540, ch = 320;
+    let dragPos = { x: 0, y: 0 };
+    let finished = false;
+    let particles = [];
+    let rafId = 0;
+    let stageW = 600, stageH = 336;
+    const TABLE_PAD = 22;
+
+    stageWrap.innerHTML = `
+      <div class="mlab-hud-bar" id="g2Hud"></div>
+      <div class="mlab-stage" id="g2Stage">
+        <canvas class="mlab-canvas" id="g2Canvas"></canvas>
+      </div>`;
 
     deck.innerHTML = `
       <div class="mlab-kpis">
-        <div class="mlab-kpi"><b id="occRisk">--</b><span>${isEn ? 'BLIND-ZONE RISK' : '盲区碰撞风险'}</span></div>
-        <div class="mlab-kpi"><b id="occStab">--</b><span>${isEn ? 'SUPPORT STABILITY' : '桌面支撑稳定'}</span></div>
-        <div class="mlab-kpi"><b id="occClear">--</b><span>${isEn ? 'CONFORMAL MARGIN' : '安全余量 (mm)'}</span></div>
-        <div class="mlab-kpi"><b id="occState">--</b><span>${isEn ? 'POSE STATUS' : '落位判定'}</span></div>
+        <div class="mlab-kpi" id="g2KpiStrokes"><span>${T('剩余推杆', 'STROKES')}</span><b>5</b></div>
+        <div class="mlab-kpi" id="g2KpiScans"><span>${T('扫描脉冲', 'SCANS')}</span><b>2</b></div>
       </div>
-      <div class="mlab-legend mono">
-        <span><i style="background:#0086A8"></i>${isEn ? 'Object (Drag)' : '待落位物块（可拖）'}</span>
-        <span><i style="background:#D68E2A"></i>${isEn ? 'Front Occluder' : '前景遮挡物'}</span>
-        <span><i style="background:rgba(201,42,76,.36)"></i>${isEn ? 'Hidden Back-Face Cone' : '单视角未知盲区'}</span>
+      <div class="mlab-legend">
+        <span><i style="background:${P.teal}"></i>${T('待落位滑块', 'Target Puck')}</span>
+        <span><i style="background:${P.gold}"></i>${T('落位目标区', 'Goal Zone')}</span>
+        <span><i style="background:${P.ochre}"></i>${T('可见遮挡物', 'Occluder')}</span>
+        <span><i style="background:${P.crimson}"></i>${T('盲区暗柱', 'Hidden Pillar')}</span>
       </div>
-      <label class="mlab-toggle">
-        <input type="checkbox" id="occRays" checked>
-        <span>${isEn ? 'Show Sightlines & Conformal Safety Ring' : '显示观测射线与 Conformal 安全边界'}</span>
-      </label>
       <div class="mlab-actions">
-        <button type="button" class="mlab-btn is-primary mono" id="occLevel">${isEn ? 'SWITCH SCENE' : '切换桌面场景'}</button>
-        <button type="button" class="mlab-btn mono" id="occReset">${isEn ? 'RESET POSE' : '复位物块'}</button>
+        <button type="button" class="mlab-btn is-primary mono" id="g2Scan">${T('侧视扫描脉冲 [E]', 'SCAN PULSE [E]')}</button>
+        <button type="button" class="mlab-btn mono" id="g2Reset">${T('重置 [R]', 'RESET [R]')}</button>
       </div>
-      <p class="mlab-note">${isEn ? 'Tip: Drag the cyan block out of the crimson occlusion cone and outside the dashed safety ring while staying on the tabletop.' : '提示：在画布中直接拖动青色物块，避开红色未知盲区锥与虚线安全环，同时保持在桌面支撑区域内。'}</p>
-    `;
+      <div class="mlab-banner" id="g2Banner"></div>
+      <p class="mlab-note">${T('拖拽青色滑块向后拉并松手弹射（也可用 WASD 微推）；按 E 发射扫描脉冲照亮盲区暗柱。第 3 关需先撞开挡路的灰色障碍块。', 'Drag back from the cyan puck and release to push (or nudge with WASD). Press E to scan hidden pillars inside occlusion cones. L3 requires pushing a gray blocker aside.')}</p>`;
 
-    const elRisk = deck.querySelector('#occRisk');
-    const elStab = deck.querySelector('#occStab');
-    const elClear = deck.querySelector('#occClear');
-    const elState = deck.querySelector('#occState');
-    const elRays = deck.querySelector('#occRays');
-    const elLevel = deck.querySelector('#occLevel');
-    const elReset = deck.querySelector('#occReset');
+    const stageEl = stageWrap.querySelector('#g2Stage');
+    const hudEl = stageWrap.querySelector('#g2Hud');
+    const canvas = stageWrap.querySelector('#g2Canvas');
+    const kpiStrokes = deck.querySelector('#g2KpiStrokes');
+    const kpiScans = deck.querySelector('#g2KpiScans');
+    const scanBtn = deck.querySelector('#g2Scan');
+    const resetBtn = deck.querySelector('#g2Reset');
+    const bannerEl = deck.querySelector('#g2Banner');
 
-    function pointInPoly(px, py, poly) {
-      let inside = false;
-      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-        const xi = poly[i][0], yi = poly[i][1];
-        const xj = poly[j][0], yj = poly[j][1];
-        const intersect = ((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi + 1e-9) + xi);
-        if (intersect) inside = !inside;
-      }
-      return inside;
+    function clearOverlay(){
+      const old = stageEl.querySelector('.mlab-overlay');
+      if (old) old.remove();
     }
 
-    function evaluate() {
-      const lv = LEVELS[level];
-      const cam = { x: cw * 0.5, y: ch * 0.94 };
-      const ox = lv.occ.x * cw, oy = lv.occ.y * ch;
-      const ow = lv.occ.w * cw, oh = lv.occ.h * ch;
-      const x1 = ox - ow / 2, x2 = ox + ow / 2, y1 = oy - oh / 2, y2 = oy + oh / 2;
-
-      // Project sightlines from camera through left/right corners of occluder to top edge
-      const proj = (tx, ty) => {
-        const dx = tx - cam.x, dy = ty - cam.y;
-        const t = (12 - cam.y) / (dy || -1);
-        return [cam.x + dx * t, 12];
-      };
-      const topL = proj(x1, y2);
-      const topR = proj(x2, y2);
-      const cone = [[x1, y2], [x1, y1], topL, topR, [x2, y1], [x2, y2]];
-
-      const px = obj.x * cw, py = obj.y * ch;
-      const rad = obj.r * Math.min(cw, ch);
-      const marginPx = lv.margin * Math.min(cw, ch);
-
-      // Distance to occluder box
-      const dx = Math.max(x1 - px, 0, px - x2);
-      const dy = Math.max(y1 - py, 0, py - y2);
-      const distBox = Math.hypot(dx, dy) - rad;
-
-      const inCone = pointInPoly(px, py, cone) || pointInPoly(px - rad * 0.65, py, cone) || pointInPoly(px + rad * 0.65, py, cone);
-      const onTable = px - rad > cw * 0.08 && px + rad < cw * 0.92 && py - rad > ch * 0.1 && py + rad < ch * 0.82;
-
-      const risk = distBox <= 0 ? 100 : (inCone ? 82 : (distBox < marginPx ? Math.round((1 - distBox / marginPx) * 55) : 0));
-      const stab = onTable ? 100 : 25;
-      const clearMm = Math.round(distBox * 1.4);
-      const safe = risk === 0 && stab === 100;
-
-      return { cam, ox, oy, ow, oh, x1, x2, y1, y2, cone, px, py, rad, marginPx, risk, stab, clearMm, safe };
-    }
-
-    function draw() {
-      const rect = stage.getBoundingClientRect();
-      cw = Math.max(300, Math.floor(rect.width || 540));
-      ch = clamp(Math.round(cw * 0.59), 240, 340);
-      canvas.style.width = cw + 'px';
-      canvas.style.height = ch + 'px';
-      const { ctx } = setupRetinaCanvas(canvas, cw, ch);
-
-      const ev = evaluate();
-
-      // Background
-      ctx.fillStyle = '#FAF8F2';
-      ctx.fillRect(0, 0, cw, ch);
-
-      // Tabletop support surface
-      const tx = cw * 0.08, ty = ch * 0.1, tw = cw * 0.84, th = ch * 0.72;
-      ctx.fillStyle = '#EFECE2';
-      ctx.strokeStyle = 'rgba(22, 22, 21, 0.30)';
-      ctx.lineWidth = 1.2;
-      ctx.fillRect(tx, ty, tw, th);
-      ctx.strokeRect(tx, ty, tw, th);
-
-      // Subtle table grid
-      ctx.strokeStyle = 'rgba(22, 22, 21, 0.08)';
-      ctx.lineWidth = 1;
-      for (let gx = tx + 28; gx < tx + tw; gx += 28) {
-        ctx.beginPath(); ctx.moveTo(gx, ty); ctx.lineTo(gx, ty + th); ctx.stroke();
-      }
-      for (let gy = ty + 28; gy < ty + th; gy += 28) {
-        ctx.beginPath(); ctx.moveTo(tx, gy); ctx.lineTo(tx + tw, gy); ctx.stroke();
-      }
-
-      // Occlusion shadow cone
-      ctx.save();
-      ctx.beginPath();
-      ev.cone.forEach(([cx, cy], i) => (i === 0 ? ctx.moveTo(cx, cy) : ctx.lineTo(cx, cy)));
-      ctx.closePath();
-      const grad = ctx.createLinearGradient(0, ev.y1, 0, 12);
-      grad.addColorStop(0, 'rgba(201, 42, 76, 0.24)');
-      grad.addColorStop(1, 'rgba(201, 42, 76, 0.05)');
-      ctx.fillStyle = grad;
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(201, 42, 76, 0.55)';
-      ctx.setLineDash([4, 4]);
-      ctx.stroke();
-      ctx.restore();
-
-      // Sightlines + Conformal safety margin
-      if (showRays) {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(0, 134, 168, 0.40)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(ev.cam.x, ev.cam.y); ctx.lineTo(ev.cone[2][0], ev.cone[2][1]);
-        ctx.moveTo(ev.cam.x, ev.cam.y); ctx.lineTo(ev.cone[3][0], ev.cone[3][1]);
-        ctx.stroke();
-
-        ctx.strokeStyle = 'rgba(194, 120, 3, 0.65)';
-        ctx.setLineDash([5, 4]);
-        ctx.strokeRect(
-          ev.x1 - ev.marginPx, ev.y1 - ev.marginPx,
-          ev.ow + ev.marginPx * 2, ev.oh + ev.marginPx * 2
-        );
-        ctx.restore();
-      }
-
-      // Foreground occluder
-      ctx.fillStyle = 'rgba(214, 142, 42, 0.88)';
-      ctx.strokeStyle = '#9E620C';
-      ctx.lineWidth = 1.4;
-      ctx.fillRect(ev.x1, ev.y1, ev.ow, ev.oh);
-      ctx.strokeRect(ev.x1, ev.y1, ev.ow, ev.oh);
-      ctx.fillStyle = '#FAF8F2';
-      ctx.font = '600 10px monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(isEn ? 'OCCLUDER' : '前景遮挡物', ev.ox, ev.oy);
-
-      // Camera icon
-      ctx.fillStyle = '#1D39FF';
-      ctx.beginPath();
-      ctx.arc(ev.cam.x, ev.cam.y, 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.font = '600 10px monospace';
-      ctx.fillStyle = '#1D39FF';
-      ctx.fillText(isEn ? 'RGB-D VIEW' : '单视角相机', ev.cam.x, ev.cam.y - 12);
-
-      // Draggable object
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(ev.px, ev.py, ev.rad, 0, Math.PI * 2);
-      ctx.fillStyle = ev.safe ? '#0E8A5F' : (ev.risk > 0 ? '#C92A4C' : '#0086A8');
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.stroke();
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = '700 10px monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(ev.safe ? 'OK' : 'OBJ', ev.px, ev.py + 0.5);
-      ctx.restore();
-
-      // Update KPIs
-      elRisk.textContent = `${ev.risk}%`;
-      elRisk.style.color = ev.risk === 0 ? '#0E8A5F' : '#C92A4C';
-      elStab.textContent = `${ev.stab}%`;
-      elStab.style.color = ev.stab === 100 ? '#0E8A5F' : '#B4690E';
-      elClear.textContent = `${ev.clearMm} mm`;
-      elState.textContent = ev.safe ? (isEn ? 'SAFE ✓' : '安全落位 ✓') : (isEn ? 'UNSAFE' : '存在风险');
-      elState.style.color = ev.safe ? '#0E8A5F' : '#C92A4C';
-    }
-
-    function updatePos(e) {
+    function loadLevel(idx){
+      clearOverlay();
+      lvlIdx = idx;
       const rect = canvas.getBoundingClientRect();
-      obj.x = clamp((e.clientX - rect.left) / cw, 0.05, 0.95);
-      obj.y = clamp((e.clientY - rect.top) / ch, 0.08, 0.86);
-      draw();
+      stageW = Math.max(320, rect.width || 600);
+      stageH = Math.max(260, rect.height || 336);
+      const lv = LEVELS[lvlIdx];
+      puck = { x: lv.start.x * stageW, y: lv.start.y * stageH, vx: 0, vy: 0, r: 14 };
+      goal = { x: lv.goal.x * stageW, y: lv.goal.y * stageH, r: lv.goal.r };
+      occluders = lv.occluders.map(o => ({ x: o.x * stageW, y: o.y * stageH, r: o.r }));
+      hidden = lv.hidden.map(h => ({ x: h.x * stageW, y: h.y * stageH, r: h.r, revealed: false }));
+      blocker = lv.blocker ? { x: lv.blocker.x * stageW, y: lv.blocker.y * stageH, vx: 0, vy: 0, r: lv.blocker.r } : null;
+      strokesLeft = lv.strokes;
+      scansLeft = lv.scans;
+      hiddenHits = 0;
+      scanWave = 0;
+      scanRevealTimer = 0;
+      dragging = false;
+      finished = false;
+      particles = [];
+      renderUI();
     }
 
-    const onDown = e => {
+    function triggerScan(){
+      if (finished || scansLeft <= 0) return;
+      scansLeft--;
+      scanWave = 0.01;
+      scanRevealTimer = 2.0;
+      gameSFX.scan();
+      renderUI();
+    }
+
+    function spawnSparks(x, y, color, n){
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 35 + Math.random() * 95;
+        particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.45 + Math.random() * 0.25, maxLife: 0.7, color });
+      }
+    }
+
+    function finishLevel(won, reason){
+      if (finished) return;
+      finished = true;
+      let grade = 'F';
+      if (won) {
+        grade = (hiddenHits === 0 && strokesLeft >= 2) ? 'S' : (hiddenHits <= 1 && strokesLeft >= 1 ? 'A' : 'B');
+        completedLvls.add(lvlIdx);
+        markCleared('m2', grade);
+        gameSFX.win();
+      } else {
+        gameSFX.lose();
+      }
+      renderUI();
+      clearOverlay();
+      const ov = document.createElement('div');
+      ov.className = 'mlab-overlay';
+      const hasNext = won && lvlIdx < LEVELS.length - 1;
+      ov.innerHTML = `
+        <div class="mlab-overlay-card">
+          <div class="mlab-grade-badge ${won ? 'is-' + grade.toLowerCase() : 'is-fail'}">${won ? grade : '✕'}</div>
+          <h4 class="mlab-overlay-title">${won ? T('安全落位！', 'Clean Placement!') : reason}</h4>
+          <p class="mlab-overlay-sub">${won
+            ? T(`滑块稳停在可行目标区内（剩余 ${strokesLeft} 杆，暗柱碰撞 ${hiddenHits} 次）。`, `Puck settled cleanly in the goal zone (${strokesLeft} strokes left, ${hiddenHits} hidden hits).`)
+            : T('提示：先按 E 扫描遮挡锥后的盲区暗柱，再控制力度绕行或借力推开障碍。', 'Tip: Press E to reveal hidden pillars inside occlusion cones before launching.')}</p>
+          <div class="mlab-overlay-stats">
+            <span>${T('剩余推杆', 'STROKES')} <b>${strokesLeft}</b></span>
+            <span>${T('剩余扫描', 'SCANS')} <b>${scansLeft}</b></span>
+            <span>${T('暗柱碰撞', 'HITS')} <b>${hiddenHits}</b></span>
+          </div>
+          <div class="mlab-overlay-btns">
+            <button type="button" class="mlab-btn mono" data-act="retry">${T('重玩本关', 'RETRY')}</button>
+            ${hasNext ? `<button type="button" class="mlab-btn is-primary mono" data-act="next">${T('下一关 →', 'NEXT LEVEL →')}</button>` : ''}
+          </div>
+        </div>`;
+      ov.addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        clickSfx();
+        if (b.dataset.act === 'next') loadLevel(lvlIdx + 1);
+        else loadLevel(lvlIdx);
+      });
+      stageEl.appendChild(ov);
+    }
+
+    function renderUI(){
+      const lv = LEVELS[lvlIdx];
+      hudEl.innerHTML = `
+        <div class="mlab-hud-group">
+          <div class="mlab-lvl-pills">
+            ${LEVELS.map((l, i) => `<button type="button" class="mlab-lvl-btn${i === lvlIdx ? ' is-active' : ''}${completedLvls.has(i) ? ' is-done' : ''}" data-lvl="${i}">${isEn() ? l.nameEn : l.nameZh}</button>`).join('')}
+          </div>
+        </div>
+        <div class="mlab-hud-group">
+          <span class="mlab-pill${strokesLeft <= 1 ? ' is-warn' : ' is-accent'}">${T('推杆', 'STROKES')} ${strokesLeft}/${lv.strokes}</span>
+          <span class="mlab-pill">${T('扫描', 'SCANS')} ${scansLeft}</span>
+        </div>`;
+      kpiStrokes.className = 'mlab-kpi' + (strokesLeft <= 1 ? ' is-warn' : '');
+      kpiStrokes.innerHTML = `<span>${T('剩余推杆', 'STROKES LEFT')}</span><b>${strokesLeft} / ${lv.strokes}</b>`;
+      kpiScans.innerHTML = `<span>${T('盲区扫描 / 碰撞', 'SCANS / HITS')}</span><b>${scansLeft} · ${hiddenHits}</b>`;
+      scanBtn.disabled = finished || scansLeft <= 0;
+      bannerEl.className = 'mlab-banner' + (completedLvls.has(lvlIdx) ? ' is-cleared' : '');
+      bannerEl.textContent = scanRevealTimer > 0
+        ? T('侧视扫描已穿透遮挡锥！趁暗柱显形规划推挤路线。', 'Side-view scan active! Plan your route around the revealed pillars.')
+        : T('单视角相机在底部：橙色物体后方的阴影锥内存在盲区暗柱，注意避让或扫描。', 'Camera at bottom: shadow cones behind ochre blocks hide pillars. Scan or steer around.');
+    }
+
+    hudEl.addEventListener('click', (e) => {
+      const b = e.target.closest('.mlab-lvl-btn');
+      if (!b) return;
+      clickSfx();
+      loadLevel(Number(b.dataset.lvl));
+    });
+    scanBtn.addEventListener('click', () => { clickSfx(); triggerScan(); });
+    resetBtn.addEventListener('click', () => { clickSfx(); loadLevel(lvlIdx); });
+
+    function puckMoving(){ return hypot(puck.vx, puck.vy) > 5 || (blocker && hypot(blocker.vx, blocker.vy) > 5); }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (finished || puckMoving() || strokesLeft <= 0) return;
       const rect = canvas.getBoundingClientRect();
-      const px = e.clientX - rect.left, py = e.clientY - rect.top;
-      if (Math.hypot(px - obj.x * cw, py - obj.y * ch) < 42) {
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      if (hypot(x - puck.x, y - puck.y) <= puck.r + 24) {
         dragging = true;
-        canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
-        playTick();
-        updatePos(e);
+        dragPos = { x, y };
+        canvas.setPointerCapture(e.pointerId);
       }
-    };
-    const onMove = e => { if (dragging) updatePos(e); };
-    const onUp = () => {
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const rect = canvas.getBoundingClientRect();
+      dragPos = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    });
+    canvas.addEventListener('pointerup', () => {
       if (!dragging) return;
       dragging = false;
-      const ev = evaluate();
-      if (ev.safe) markCleared('m2');
+      const dx = puck.x - dragPos.x;
+      const dy = puck.y - dragPos.y;
+      const len = hypot(dx, dy);
+      if (len < 8) return;
+      const power = Math.min(len, 130) * 4.2;
+      puck.vx = (dx / len) * power;
+      puck.vy = (dy / len) * power;
+      strokesLeft--;
+      gameSFX.place();
+      renderUI();
+    });
+
+    const onKey = (e) => {
+      if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+      if (e.key === 'e' || e.key === 'E') { triggerScan(); return; }
+      if (e.key === 'r' || e.key === 'R') { loadLevel(lvlIdx); return; }
+      if (finished || puckMoving() || strokesLeft <= 0) return;
+      const nudge = 230;
+      let vx = 0, vy = 0;
+      if (e.key === 'w' || e.key === 'W') vy = -nudge;
+      else if (e.key === 's' || e.key === 'S') vy = nudge;
+      else if (e.key === 'a' || e.key === 'A') vx = -nudge;
+      else if (e.key === 'd' || e.key === 'D') vx = nudge;
+      if (vx || vy) {
+        puck.vx = vx; puck.vy = vy;
+        strokesLeft--;
+        gameSFX.place();
+        renderUI();
+      }
     };
+    window.addEventListener('keydown', onKey);
 
-    canvas.addEventListener('pointerdown', onDown);
-    canvas.addEventListener('pointermove', onMove);
-    canvas.addEventListener('pointerup', onUp);
-    canvas.addEventListener('pointercancel', onUp);
+    function collideCircleStatic(body, obs, isHidden){
+      const dx = body.x - obs.x, dy = body.y - obs.y;
+      const d = hypot(dx, dy);
+      const minD = body.r + obs.r;
+      if (d < minD && d > 0.001) {
+        const nx = dx / d, ny = dy / d;
+        body.x = obs.x + nx * minD;
+        body.y = obs.y + ny * minD;
+        const dot = body.vx * nx + body.vy * ny;
+        if (dot < 0) {
+          body.vx -= 1.72 * dot * nx;
+          body.vy -= 1.72 * dot * ny;
+        }
+        if (isHidden) {
+          obs.revealed = true;
+          hiddenHits++;
+          shakeEl(stageEl);
+          spawnSparks(obs.x + nx * obs.r, obs.y + ny * obs.r, P.crimson, 12);
+          gameSFX.warn();
+          renderUI();
+        } else {
+          spawnSparks(obs.x + nx * obs.r, obs.y + ny * obs.r, P.ochre, 7);
+          gameSFX.hit();
+        }
+      }
+    }
 
-    elRays.addEventListener('change', () => { showRays = elRays.checked; playTick(); draw(); });
-    elLevel.addEventListener('click', () => {
-      playClick();
-      level = (level + 1) % LEVELS.length;
-      obj = { ...LEVELS[level].start, r: 0.048 };
-      draw();
-    });
-    elReset.addEventListener('click', () => {
-      playTick();
-      obj = { ...LEVELS[level].start, r: 0.048 };
-      draw();
-    });
+    let lastTs = performance.now();
+    function loop(ts){
+      const dt = Math.min(0.035, (ts - lastTs) / 1000);
+      lastTs = ts;
+      const { ctx, w, h } = setupCanvas(canvas);
+      stageW = w; stageH = h;
 
-    const onResize = () => draw();
-    window.addEventListener('resize', onResize, { passive: true });
-    requestAnimationFrame(draw);
+      // Update scan animation
+      if (scanWave > 0) {
+        scanWave += dt * 1.45;
+        if (scanWave > 1.2) scanWave = 0;
+      }
+      if (scanRevealTimer > 0) {
+        scanRevealTimer = Math.max(0, scanRevealTimer - dt);
+        if (scanRevealTimer === 0) renderUI();
+      }
+
+      // Physics step
+      if (!finished) {
+        const wasMoving = puckMoving();
+        puck.x += puck.vx * dt;
+        puck.y += puck.vy * dt;
+        const damp = Math.pow(0.24, dt);
+        puck.vx *= damp;
+        puck.vy *= damp;
+        if (hypot(puck.vx, puck.vy) < 4) { puck.vx = 0; puck.vy = 0; }
+
+        if (blocker) {
+          blocker.x += blocker.vx * dt;
+          blocker.y += blocker.vy * dt;
+          blocker.vx *= damp;
+          blocker.vy *= damp;
+          if (hypot(blocker.vx, blocker.vy) < 4) { blocker.vx = 0; blocker.vy = 0; }
+
+          // Puck <-> Blocker elastic collision
+          const dx = blocker.x - puck.x, dy = blocker.y - puck.y;
+          const d = hypot(dx, dy);
+          const minD = puck.r + blocker.r;
+          if (d < minD && d > 0.001) {
+            const nx = dx / d, ny = dy / d;
+            const overlap = (minD - d) * 0.5;
+            puck.x -= nx * overlap; puck.y -= ny * overlap;
+            blocker.x += nx * overlap; blocker.y += ny * overlap;
+            const rvx = blocker.vx - puck.vx, rvy = blocker.vy - puck.vy;
+            const sep = rvx * nx + rvy * ny;
+            if (sep < 0) {
+              const imp = -0.92 * sep;
+              puck.vx -= imp * nx; puck.vy -= imp * ny;
+              blocker.vx += imp * nx * 1.15; blocker.vy += imp * ny * 1.15;
+              spawnSparks((puck.x + blocker.x) / 2, (puck.y + blocker.y) / 2, P.teal, 10);
+              gameSFX.block();
+            }
+          }
+          // Keep blocker on table walls
+          blocker.x = clamp(blocker.x, TABLE_PAD + blocker.r, w - TABLE_PAD - blocker.r);
+          blocker.y = clamp(blocker.y, TABLE_PAD + blocker.r, h - TABLE_PAD - blocker.r);
+        }
+
+        // Collisions with static occluders & hidden pillars
+        occluders.forEach(o => collideCircleStatic(puck, o, false));
+        hidden.forEach(hpill => collideCircleStatic(puck, hpill, true));
+
+        // Table edge drop check
+        if (puck.x < TABLE_PAD + 4 || puck.x > w - TABLE_PAD - 4 || puck.y < TABLE_PAD + 4 || puck.y > h - TABLE_PAD - 4) {
+          shakeEl(stageEl);
+          finishLevel(false, T('滑块跌落桌沿！', 'Dropped Off Table!'));
+        } else if (!puckMoving()) {
+          const inGoal = hypot(puck.x - goal.x, puck.y - goal.y) <= goal.r - 4;
+          const blockerClear = !blocker || hypot(blocker.x - goal.x, blocker.y - goal.y) > goal.r + blocker.r - 6;
+          if (inGoal && blockerClear) {
+            finishLevel(true);
+          } else if (wasMoving && strokesLeft <= 0) {
+            finishLevel(false, T('推杆耗尽，未进目标区', 'Out of Strokes'));
+          }
+        }
+      }
+
+      // Draw tabletop surface
+      ctx.fillStyle = P.paper2;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = P.paper;
+      ctx.fillRect(TABLE_PAD, TABLE_PAD, w - TABLE_PAD * 2, h - TABLE_PAD * 2);
+      ctx.strokeStyle = P.crimson;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 4]);
+      ctx.strokeRect(TABLE_PAD, TABLE_PAD, w - TABLE_PAD * 2, h - TABLE_PAD * 2);
+      ctx.setLineDash([]);
+
+      // Subtle desk grid
+      ctx.strokeStyle = P.grid;
+      ctx.lineWidth = 1;
+      for (let gx = TABLE_PAD + 36; gx < w - TABLE_PAD; gx += 36) {
+        ctx.beginPath(); ctx.moveTo(gx, TABLE_PAD); ctx.lineTo(gx, h - TABLE_PAD); ctx.stroke();
+      }
+      for (let gy = TABLE_PAD + 36; gy < h - TABLE_PAD; gy += 36) {
+        ctx.beginPath(); ctx.moveTo(TABLE_PAD, gy); ctx.lineTo(w - TABLE_PAD, gy); ctx.stroke();
+      }
+
+      // Camera origin at bottom center
+      const camX = w * 0.5, camY = h - 6;
+
+      // Draw occlusion shadow cones (Fog of War)
+      occluders.forEach((o) => {
+        const ang = Math.atan2(o.y - camY, o.x - camX);
+        const dist = hypot(o.x - camX, o.y - camY);
+        const spread = Math.asin(clamp(o.r / Math.max(dist, o.r + 1), 0, 0.95));
+        const a1 = ang - spread, a2 = ang + spread;
+        const far = Math.max(w, h) * 1.4;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(TABLE_PAD, TABLE_PAD, w - TABLE_PAD * 2, h - TABLE_PAD * 2);
+        ctx.clip();
+        ctx.beginPath();
+        ctx.moveTo(o.x + Math.cos(a1) * o.r * 0.2, o.y + Math.sin(a1) * o.r * 0.2);
+        ctx.lineTo(camX + Math.cos(a1) * far, camY + Math.sin(a1) * far);
+        ctx.lineTo(camX + Math.cos(a2) * far, camY + Math.sin(a2) * far);
+        ctx.lineTo(o.x + Math.cos(a2) * o.r * 0.2, o.y + Math.sin(a2) * o.r * 0.2);
+        ctx.closePath();
+        ctx.fillStyle = scanRevealTimer > 0 ? 'rgba(0,134,168,0.10)' : 'rgba(22,22,21,0.13)';
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Goal Zone
+      ctx.fillStyle = 'rgba(214,142,42,0.16)';
+      ctx.beginPath();
+      ctx.arc(goal.x, goal.y, goal.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = P.gold;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.arc(goal.x, goal.y, goal.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = P.gold;
+      ctx.font = '700 9.5px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('GOAL', goal.x, goal.y);
+
+      // Hidden Pillars (visible only during scan or after hit)
+      hidden.forEach((hpill) => {
+        if (hpill.revealed || scanRevealTimer > 0) {
+          ctx.fillStyle = hpill.revealed ? 'rgba(201,42,76,0.22)' : 'rgba(0,134,168,0.18)';
+          ctx.beginPath();
+          ctx.arc(hpill.x, hpill.y, hpill.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = hpill.revealed ? P.crimson : P.teal;
+          ctx.lineWidth = 2;
+          ctx.setLineDash(hpill.revealed ? [] : [3, 2]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = hpill.revealed ? P.crimson : P.teal;
+          ctx.font = '700 10px monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('✕', hpill.x, hpill.y + 0.5);
+        } else {
+          // Subtle "?" shimmer inside fog
+          ctx.fillStyle = 'rgba(22,22,21,0.18)';
+          ctx.font = '700 11px monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('?', hpill.x, hpill.y);
+        }
+      });
+
+      // Visible Occluders
+      occluders.forEach((o) => {
+        ctx.fillStyle = P.ochre;
+        ctx.beginPath();
+        ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = P.ink;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+
+      // L3 Pushable Blocker
+      if (blocker) {
+        ctx.fillStyle = '#6B675E';
+        ctx.beginPath();
+        ctx.arc(blocker.x, blocker.y, blocker.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = P.ink;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.font = '700 9px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('BLK', blocker.x, blocker.y + 0.5);
+      }
+
+      // Slingshot Aim Line
+      if (dragging) {
+        const dx = puck.x - dragPos.x, dy = puck.y - dragPos.y;
+        const len = Math.min(hypot(dx, dy), 130);
+        if (len > 8) {
+          const ux = dx / hypot(dx, dy), uy = dy / hypot(dx, dy);
+          ctx.strokeStyle = P.cobalt;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(puck.x, puck.y);
+          ctx.lineTo(puck.x + ux * len * 1.4, puck.y + uy * len * 1.4);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+
+      // Target Puck
+      ctx.fillStyle = P.teal;
+      ctx.beginPath();
+      ctx.arc(puck.x, puck.y, puck.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = P.ink;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(puck.x - 4, puck.y - 4, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Expanding Side-View Scan Wave
+      if (scanWave > 0) {
+        const rad = scanWave * Math.max(w, h) * 0.9;
+        ctx.strokeStyle = `rgba(0,134,168,${Math.max(0, 1 - scanWave)})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(camX, camY, rad, Math.PI, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Camera Badge
+      ctx.fillStyle = P.ink;
+      ctx.fillRect(camX - 24, h - 14, 48, 12);
+      ctx.fillStyle = P.paper;
+      ctx.font = '700 8.5px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('RGB-D CAM', camX, h - 8);
+
+      // Sparks
+      particles = particles.filter((p) => {
+        p.life -= dt;
+        if (p.life <= 0) return false;
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        p.vx *= 0.92; p.vy *= 0.92;
+        ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        return true;
+      });
+
+      rafId = requestAnimationFrame(loop);
+    }
+
+    loadLevel(0);
+    rafId = requestAnimationFrame(loop);
 
     return () => {
-      window.removeEventListener('resize', onResize);
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', onKey);
     };
   }
 
-  /* ============================================================
-     LAB 03: Subspace Concept Erasure (CentraGate)
-     ============================================================ */
-  function mountLabErasure(stage, deck, isEn) {
-    const canvas = document.createElement('canvas');
-    canvas.className = 'mlab-canvas';
-    stage.appendChild(canvas);
+  /* ==========================================================================
+     GAME 03: SUBSPACE SNIPER (CentraGate)
+     3 waves · Polar orthogonal projection · Aim θ + Gate Aperture τ · Pulse CD
+     ========================================================================== */
+  function initLab3(stageWrap, deck){
+    const WAVES = [
+      { quota: 8,  spawnInt: 1.05, speed: 34, cyanRatio: 0.42 },
+      { quota: 12, spawnInt: 0.82, speed: 44, cyanRatio: 0.48 },
+      { quota: 16, spawnInt: 0.66, speed: 54, cyanRatio: 0.52 }
+    ];
 
-    // Deterministic seeded semantic points in [-1, 1]^2
-    const targetPts = [];
-    const keepPts = [];
-    let seed = 42;
-    const rand = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+    let waveIdx = 0;
+    let hp = 3;
+    let score = 0;
+    let combo = 0;
+    let maxCombo = 0;
+    let erasedTargets = 0;
+    let totalTargetsSpawned = 0;
+    let cyanTotal = 0;
+    let cyanSafe = 0;
+    let cyanHit = 0;
+    let aimAngle = -Math.PI / 2;
+    let apertureDeg = 34; // 18..72 deg
+    let cd = 0;
+    const CD_MAX = 0.30;
+    let pulseVis = 0;
+    let tokens = [];
+    let particles = [];
+    let popups = [];
+    let spawnAccum = 0;
+    let running = false;
+    let finished = false;
+    let flashRed = 0;
+    let rafId = 0;
 
-    // Target concept cluster centered around angle ~38 deg, radius ~0.55..0.82
-    for (let i = 0; i < 18; i++) {
-      const a = (38 + (rand() - 0.5) * 26) * Math.PI / 180;
-      const r = 0.52 + rand() * 0.34;
-      targetPts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
-    }
-    // General preserved concepts scattered elsewhere
-    for (let i = 0; i < 28; i++) {
-      const a = (110 + rand() * 225) * Math.PI / 180;
-      const r = 0.34 + rand() * 0.5;
-      keepPts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
-    }
-
-    let thetaDeg = 12; // optimal around 35..44 deg
-    let gateTau = 0.45; // optimal around 0.72..0.88
-    let useGate = true;
-    let cw = 540, ch = 320;
+    stageWrap.innerHTML = `
+      <div class="mlab-hud-bar" id="g3Hud"></div>
+      <div class="mlab-stage" id="g3Stage">
+        <canvas class="mlab-canvas" id="g3Canvas"></canvas>
+      </div>`;
 
     deck.innerHTML = `
       <div class="mlab-kpis">
-        <div class="mlab-kpi"><b id="erRate">--</b><span>${isEn ? 'TARGET ERASURE' : '目标概念擦除率'}</span></div>
-        <div class="mlab-kpi"><b id="erKeep">--</b><span>${isEn ? 'GENERAL RETENTION' : '通用语义保真度'}</span></div>
+        <div class="mlab-kpi" id="g3KpiRet"><span>${T('通用保真度', 'RETENTION')}</span><b>100%</b></div>
+        <div class="mlab-kpi" id="g3KpiScore"><span>${T('得分 / 连击', 'SCORE / COMBO')}</span><b>0</b></div>
       </div>
       <div class="mlab-slider-row">
-        <label class="mono"><span>${isEn ? 'Projection Axis θ' : '投影轴角度 θ'}</span><b id="erThetaVal">12°</b></label>
-        <input type="range" id="erTheta" min="0" max="180" value="12">
+        <label><span>${T('门控张角 τ (滚轮 / Q·E)', 'Gate Aperture τ (Wheel / Q·E)')}</span><b class="mono" id="g3TauVal">34°</b></label>
+        <input type="range" id="g3Tau" min="18" max="72" step="2" value="34">
       </div>
-      <div class="mlab-slider-row">
-        <label class="mono"><span>${isEn ? 'Gate Threshold τ' : '门控激活阈值 τ'}</span><b id="erTauVal">0.45</b></label>
-        <input type="range" id="erTau" min="10" max="95" value="45">
+      <div class="mlab-meter">
+        <div class="mlab-meter-lbl"><span>${T('脉冲冷却', 'PULSE READY')}</span><span id="g3CdTxt">READY</span></div>
+        <div class="mlab-meter-track"><i class="mlab-meter-fill is-good" id="g3CdBar" style="width:100%"></i></div>
       </div>
-      <label class="mlab-toggle">
-        <input type="checkbox" id="erGate" checked>
-        <span>${isEn ? 'Enable CentraGate Activation Gate (vs Global Projection)' : '开启 CentraGate 门控（关闭则对比全局投影误伤）'}</span>
-      </label>
+      <div class="mlab-legend">
+        <span><i style="background:${P.crimson}"></i>${T('目标概念（擦除）', 'Target (Erase)')}</span>
+        <span><i style="background:${P.teal}"></i>${T('无辜概念（放行）', 'General (Retain)')}</span>
+      </div>
       <div class="mlab-actions">
-        <button type="button" class="mlab-btn mono" id="erReset">${isEn ? 'RESET PARAMETERS' : '重置参数'}</button>
+        <button type="button" class="mlab-btn is-primary mono" id="g3Fire">${T('开始 / 发射 [Space]', 'START / FIRE [Space]')}</button>
+        <button type="button" class="mlab-btn mono" id="g3Reset">${T('重置 [R]', 'RESET [R]')}</button>
       </div>
-      <p class="mlab-note">${isEn ? 'Tip: Align θ with the magenta target cluster (~38°) and raise τ (~0.75) so red targets collapse while cyan concepts stay intact.' : '提示：将投影轴 θ 对准红色目标簇（约 38°）并调高门控阈值 τ（约 0.75），观察如何只擦除红点而不误伤青点。'}</p>
-    `;
+      <div class="mlab-banner" id="g3Banner"></div>`;
 
-    const elRate = deck.querySelector('#erRate');
-    const elKeep = deck.querySelector('#erKeep');
-    const elTheta = deck.querySelector('#erTheta');
-    const elTau = deck.querySelector('#erTau');
-    const elThetaVal = deck.querySelector('#erThetaVal');
-    const elTauVal = deck.querySelector('#erTauVal');
-    const elGate = deck.querySelector('#erGate');
-    const elReset = deck.querySelector('#erReset');
+    const stageEl = stageWrap.querySelector('#g3Stage');
+    const hudEl = stageWrap.querySelector('#g3Hud');
+    const canvas = stageWrap.querySelector('#g3Canvas');
+    const kpiRet = deck.querySelector('#g3KpiRet');
+    const kpiScore = deck.querySelector('#g3KpiScore');
+    const tauInput = deck.querySelector('#g3Tau');
+    const tauVal = deck.querySelector('#g3TauVal');
+    const cdBar = deck.querySelector('#g3CdBar');
+    const cdTxt = deck.querySelector('#g3CdTxt');
+    const fireBtn = deck.querySelector('#g3Fire');
+    const resetBtn = deck.querySelector('#g3Reset');
+    const bannerEl = deck.querySelector('#g3Banner');
 
-    function projectPt(pt, ux, uy) {
-      const norm = Math.hypot(pt.x, pt.y) || 1;
-      const dot = pt.x * ux + pt.y * uy;
-      const cosSim = dot / norm;
-      const activated = useGate ? (cosSim >= gateTau) : true;
-      const strength = activated ? (useGate ? clamp((cosSim - gateTau) / (1 - gateTau + 1e-4) * 0.45 + 0.65, 0, 1) : 1) : 0;
-      const nx = pt.x - strength * dot * ux;
-      const ny = pt.y - strength * dot * uy;
-      const disp = Math.hypot(nx - pt.x, ny - pt.y) / norm;
-      return { nx, ny, disp, activated };
+    function clearOverlay(){
+      const old = stageEl.querySelector('.mlab-overlay');
+      if (old) old.remove();
     }
 
-    function draw() {
-      const rect = stage.getBoundingClientRect();
-      cw = Math.max(300, Math.floor(rect.width || 540));
-      ch = clamp(Math.round(cw * 0.59), 240, 340);
-      canvas.style.width = cw + 'px';
-      canvas.style.height = ch + 'px';
-      const { ctx } = setupRetinaCanvas(canvas, cw, ch);
+    function resetGame(autoStart){
+      clearOverlay();
+      waveIdx = 0;
+      hp = 3;
+      score = 0;
+      combo = 0;
+      maxCombo = 0;
+      erasedTargets = 0;
+      totalTargetsSpawned = 0;
+      cyanTotal = 0;
+      cyanSafe = 0;
+      cyanHit = 0;
+      cd = 0;
+      pulseVis = 0;
+      tokens = [];
+      particles = [];
+      popups = [];
+      spawnAccum = 0.25;
+      finished = false;
+      running = !!autoStart;
+      flashRed = 0;
+      renderUI();
+    }
 
-      const cx = cw * 0.5, cy = ch * 0.52;
-      const R = Math.min(cw, ch) * 0.42;
-      const rad = thetaDeg * Math.PI / 180;
-      const ux = Math.cos(rad), uy = -Math.sin(rad); // canvas y inverted
+    function retentionPct(){
+      const denom = cyanSafe + cyanHit;
+      return denom > 0 ? Math.round((cyanSafe / denom) * 100) : 100;
+    }
 
-      ctx.fillStyle = '#FAF8F2';
-      ctx.fillRect(0, 0, cw, ch);
+    function angleDiff(a, b){
+      let d = (a - b) % (Math.PI * 2);
+      if (d > Math.PI) d -= Math.PI * 2;
+      if (d < -Math.PI) d += Math.PI * 2;
+      return Math.abs(d);
+    }
 
-      // Polar grid
-      ctx.strokeStyle = 'rgba(22, 22, 21, 0.14)';
-      ctx.lineWidth = 1;
-      [0.35, 0.7, 1].forEach(f => {
-        ctx.beginPath(); ctx.arc(cx, cy, R * f, 0, Math.PI * 2); ctx.stroke();
+    function firePulse(){
+      if (finished) return;
+      if (!running) { running = true; renderUI(); return; }
+      if (cd > 0) return;
+      cd = CD_MAX;
+      pulseVis = 1;
+      gameSFX.erase();
+
+      const rect = canvas.getBoundingClientRect();
+      const cx = (rect.width || 600) / 2, cy = (rect.height || 336) / 2;
+      const halfRad = (apertureDeg * Math.PI) / 360;
+      let hitTargetCount = 0;
+      let hitCyanCount = 0;
+
+      tokens = tokens.filter((tk) => {
+        if (angleDiff(tk.ang, aimAngle) <= halfRad) {
+          const px = cx + Math.cos(tk.ang) * tk.dist;
+          const py = cy + Math.sin(tk.ang) * tk.dist;
+          if (tk.kind === 'target') {
+            hitTargetCount++;
+            erasedTargets++;
+            combo++;
+            if (combo > maxCombo) maxCombo = combo;
+            const precisionBonus = apertureDeg <= 28 ? 1.35 : 1;
+            const pts = Math.round((40 + combo * 6) * precisionBonus);
+            score += pts;
+            for (let i = 0; i < 9; i++) {
+              const pa = Math.random() * Math.PI * 2;
+              const sp = 40 + Math.random() * 90;
+              particles.push({ x: px, y: py, vx: Math.cos(pa) * sp, vy: Math.sin(pa) * sp, life: 0.45, maxLife: 0.45, color: P.crimson });
+            }
+            popups.push({ x: px, y: py - 8, text: `+${pts}`, color: P.cobalt, life: 0.75, maxLife: 0.75 });
+          } else {
+            hitCyanCount++;
+            cyanHit++;
+            combo = 0;
+            score = Math.max(0, score - 25);
+            flashRed = 0.4;
+            for (let i = 0; i < 8; i++) {
+              const pa = Math.random() * Math.PI * 2;
+              particles.push({ x: px, y: py, vx: Math.cos(pa) * 60, vy: Math.sin(pa) * 60, life: 0.4, maxLife: 0.4, color: P.teal });
+            }
+            popups.push({ x: px, y: py - 8, text: T('误伤 -25', 'COLLATERAL'), color: P.crimson, life: 0.85, maxLife: 0.85 });
+          }
+          return false;
+        }
+        return true;
       });
-      ctx.beginPath();
-      ctx.moveTo(cx - R * 1.08, cy); ctx.lineTo(cx + R * 1.08, cy);
-      ctx.moveTo(cx, cy - R * 1.08); ctx.lineTo(cx, cy + R * 1.08);
-      ctx.stroke();
 
-      // Gate cone visualization
-      if (useGate) {
-        const halfAng = Math.acos(clamp(gateTau, 0, 0.999));
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.arc(cx, cy, R * 1.04, -rad - halfAng, -rad + halfAng);
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(201, 42, 76, 0.13)';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(201, 42, 76, 0.52)';
-        ctx.setLineDash([4, 4]);
-        ctx.stroke();
-        ctx.restore();
+      if (hitCyanCount > 0) { shakeEl(stageEl); gameSFX.warn(); }
+      else if (hitTargetCount > 0) { gameSFX.combo(combo); }
+      renderUI();
+    }
+
+    function finishGame(won){
+      if (finished) return;
+      finished = true;
+      running = false;
+      const ret = retentionPct();
+      let grade = 'F';
+      if (won) {
+        grade = (hp === 3 && ret >= 90) ? 'S' : (hp >= 2 && ret >= 78 ? 'A' : 'B');
+        markCleared('m3', grade);
+        gameSFX.win();
+      } else {
+        gameSFX.lose();
+      }
+      renderUI();
+      clearOverlay();
+      const ov = document.createElement('div');
+      ov.className = 'mlab-overlay';
+      ov.innerHTML = `
+        <div class="mlab-overlay-card">
+          <div class="mlab-grade-badge ${won ? 'is-' + grade.toLowerCase() : 'is-fail'}">${won ? grade : '✕'}</div>
+          <h4 class="mlab-overlay-title">${won ? T('子空间守卫完成！', 'Subspace Secured!') : T('潜空间核心失守', 'Latent Core Breached')}</h4>
+          <p class="mlab-overlay-sub">${won
+            ? T(`3 波概念擦除完成，通用保真度 ${ret}%，最高连击 ×${maxCombo}。`, `All 3 waves cleared with ${ret}% retention and ×${maxCombo} max combo.`)
+            : T('提示：窄张角 τ 可精准避开青色无辜概念，同时获得 1.35× 精准加分。', 'Tip: Narrow gate τ avoids collateral hits on cyan tokens and awards a 1.35× precision bonus.')}</p>
+          <div class="mlab-overlay-stats">
+            <span>${T('保真度', 'RETENTION')} <b>${ret}%</b></span>
+            <span>${T('得分', 'SCORE')} <b>${score}</b></span>
+            <span>${T('连击', 'MAX COMBO')} <b>×${maxCombo}</b></span>
+          </div>
+          <div class="mlab-overlay-btns">
+            <button type="button" class="mlab-btn is-primary mono" data-act="retry">${T('再战一局', 'PLAY AGAIN')}</button>
+          </div>
+        </div>`;
+      ov.querySelector('button').addEventListener('click', () => { clickSfx(); resetGame(true); });
+      stageEl.appendChild(ov);
+    }
+
+    function renderUI(){
+      const wv = WAVES[Math.min(waveIdx, WAVES.length - 1)];
+      const ret = retentionPct();
+      hudEl.innerHTML = `
+        <div class="mlab-hud-group">
+          <span class="mlab-pill is-accent">${T('波次', 'WAVE')} ${Math.min(waveIdx + 1, WAVES.length)} / ${WAVES.length}</span>
+          <span class="mlab-pill">${T('已擦除', 'ERASED')} ${erasedTargets}/${wv.quota}</span>
+        </div>
+        <div class="mlab-hud-group">
+          ${heartsHtml(hp, 3)}
+        </div>`;
+      kpiRet.className = 'mlab-kpi ' + (ret >= 88 ? 'is-good' : (ret < 75 ? 'is-warn' : ''));
+      kpiRet.innerHTML = `<span>${T('通用保真度', 'RETENTION')}</span><b>${ret}%</b>`;
+      kpiScore.innerHTML = `<span>${T('得分 / 连击', 'SCORE / COMBO')}</span><b>${score} · ×${combo}</b>`;
+      tauVal.textContent = apertureDeg + '°';
+      tauInput.value = String(apertureDeg);
+      fireBtn.textContent = running ? T('发射脉冲 [Space]', 'FIRE PULSE [Space]') : T('开始守卫 [Space]', 'START WAVE [Space]');
+      bannerEl.className = 'mlab-banner' + (clearedSet.has('m3') ? ' is-cleared' : '');
+      bannerEl.textContent = running
+        ? T('窄张角 τ（≤28°）命中目标额外 +35% 精准分；千万别打青色圆点！', 'Narrow gate (≤28°) gives +35% precision bonus. Let cyan circles reach the core!')
+        : T('点击画布或按 Space 启动 3 波极坐标概念擦除挑战。', 'Click canvas or press Space to start the 3-wave polar erasure challenge.');
+    }
+
+    tauInput.addEventListener('input', () => {
+      apertureDeg = Number(tauInput.value);
+      tauVal.textContent = apertureDeg + '°';
+    });
+    fireBtn.addEventListener('click', () => { clickSfx(); firePulse(); });
+    resetBtn.addEventListener('click', () => { clickSfx(); resetGame(false); });
+
+    function updateAim(evt){
+      const rect = canvas.getBoundingClientRect();
+      const x = evt.clientX - rect.left - rect.width / 2;
+      const y = evt.clientY - rect.top - rect.height / 2;
+      aimAngle = Math.atan2(y, x);
+    }
+    canvas.addEventListener('pointermove', updateAim);
+    canvas.addEventListener('pointerdown', (e) => { updateAim(e); firePulse(); });
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      apertureDeg = clamp(apertureDeg + (e.deltaY > 0 ? 4 : -4), 18, 72);
+      tauInput.value = String(apertureDeg);
+      tauVal.textContent = apertureDeg + '°';
+    }, { passive: false });
+
+    const onKey = (e) => {
+      if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+      if (e.key === 'q' || e.key === 'Q') {
+        apertureDeg = clamp(apertureDeg - 4, 18, 72);
+        tauInput.value = String(apertureDeg);
+        tauVal.textContent = apertureDeg + '°';
+      } else if (e.key === 'e' || e.key === 'E') {
+        apertureDeg = clamp(apertureDeg + 4, 18, 72);
+        tauInput.value = String(apertureDeg);
+        tauVal.textContent = apertureDeg + '°';
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        firePulse();
+      } else if (e.key === 'r' || e.key === 'R') {
+        resetGame(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+
+    let lastTs = performance.now();
+    function loop(ts){
+      const dt = Math.min(0.04, (ts - lastTs) / 1000);
+      lastTs = ts;
+      const { ctx, w, h } = setupCanvas(canvas);
+      const cx = w / 2, cy = h / 2;
+      const maxR = Math.min(w, h) * 0.46;
+      const coreR = 24;
+
+      if (cd > 0) cd = Math.max(0, cd - dt);
+      if (pulseVis > 0) pulseVis = Math.max(0, pulseVis - dt * 4.2);
+
+      const readyPct = Math.round((1 - cd / CD_MAX) * 100);
+      cdBar.style.width = readyPct + '%';
+      cdTxt.textContent = cd <= 0.01 ? 'READY' : (cd.toFixed(2) + 's');
+
+      if (running && !finished) {
+        const wv = WAVES[waveIdx];
+        spawnAccum -= dt;
+        if (spawnAccum <= 0 && totalTargetsSpawned < wv.quota) {
+          spawnAccum = wv.spawnInt * (0.82 + Math.random() * 0.36);
+          const ang = Math.random() * Math.PI * 2;
+          const isCyan = Math.random() < wv.cyanRatio;
+          if (!isCyan) totalTargetsSpawned++;
+          else cyanTotal++;
+          tokens.push({
+            kind: isCyan ? 'cyan' : 'target',
+            ang,
+            dist: maxR + 12,
+            speed: wv.speed * (isCyan ? 0.92 : (0.95 + Math.random() * 0.32)),
+            r: isCyan ? 7 : 8
+          });
+          // Wave 2–3 occasional close-angle mixed pair
+          if (waveIdx >= 1 && !isCyan && Math.random() < 0.35) {
+            cyanTotal++;
+            tokens.push({
+              kind: 'cyan',
+              ang: ang + (Math.random() < 0.5 ? 0.36 : -0.36),
+              dist: maxR + 18,
+              speed: wv.speed * 0.9,
+              r: 7
+            });
+          }
+        }
+
+        // Move tokens inward
+        tokens = tokens.filter((tk) => {
+          tk.dist -= tk.speed * dt;
+          if (tk.dist <= coreR + tk.r) {
+            if (tk.kind === 'target') {
+              hp = Math.max(0, hp - 1);
+              combo = 0;
+              flashRed = 0.65;
+              shakeEl(stageEl);
+              gameSFX.warn();
+              popups.push({ x: cx, y: cy - 28, text: T('核心受损 -1♥', 'CORE HIT -1♥'), color: P.crimson, life: 0.9, maxLife: 0.9 });
+              renderUI();
+              if (hp <= 0) finishGame(false);
+            } else {
+              cyanSafe++;
+              score += 20;
+              popups.push({ x: cx + Math.cos(tk.ang) * 28, y: cy + Math.sin(tk.ang) * 28, text: '+20', color: P.emerald, life: 0.65, maxLife: 0.65 });
+              renderUI();
+            }
+            return false;
+          }
+          return true;
+        });
+
+        // Wave progression check
+        const targetsRemaining = tokens.some(tk => tk.kind === 'target');
+        if (totalTargetsSpawned >= wv.quota && !targetsRemaining && hp > 0) {
+          if (waveIdx < WAVES.length - 1) {
+            waveIdx++;
+            erasedTargets = 0;
+            totalTargetsSpawned = 0;
+            spawnAccum = 0.85;
+            popups.push({ x: cx, y: cy - 40, text: `WAVE ${waveIdx + 1}!`, color: P.cobalt, life: 1.1, maxLife: 1.1 });
+            gameSFX.combo(5);
+            renderUI();
+          } else {
+            finishGame(true);
+          }
+        }
       }
 
-      // Projection axis line
-      ctx.save();
-      ctx.strokeStyle = '#C92A4C';
-      ctx.lineWidth = 1.6;
+      // Draw Paper-Desk Polar Field
+      ctx.fillStyle = P.paper;
+      ctx.fillRect(0, 0, w, h);
+
+      // Concentric rings + crosshairs
+      ctx.strokeStyle = P.grid;
+      ctx.lineWidth = 1;
+      [0.35, 0.65, 0.95].forEach((f) => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, maxR * f, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.beginPath();
+      ctx.moveTo(cx - maxR, cy); ctx.lineTo(cx + maxR, cy);
+      ctx.moveTo(cx, cy - maxR); ctx.lineTo(cx, cy + maxR);
+      ctx.stroke();
+
+      // Orthogonal Projection Sector
+      const halfRad = (apertureDeg * Math.PI) / 360;
       ctx.beginPath();
       ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + ux * R * 1.06, cy + uy * R * 1.06);
+      ctx.arc(cx, cy, maxR + 6, aimAngle - halfRad, aimAngle + halfRad);
+      ctx.closePath();
+      ctx.fillStyle = pulseVis > 0
+        ? `rgba(29,57,255,${0.14 + pulseVis * 0.28})`
+        : 'rgba(29,57,255,0.08)';
+      ctx.fill();
+      ctx.strokeStyle = pulseVis > 0 ? P.cobalt : 'rgba(29,57,255,0.45)';
+      ctx.lineWidth = pulseVis > 0 ? 2.2 : 1.3;
       ctx.stroke();
-      ctx.restore();
 
-      // Orthogonal null-space line
-      ctx.save();
-      ctx.strokeStyle = 'rgba(22, 22, 21, 0.34)';
-      ctx.setLineDash([3, 5]);
-      ctx.beginPath();
-      ctx.moveTo(cx - uy * R, cy + ux * R);
-      ctx.lineTo(cx + uy * R, cy - ux * R);
-      ctx.stroke();
-      ctx.restore();
-
-      // Draw & score points
-      let erasedCount = 0;
-      targetPts.forEach(pt => {
-        const p = { x: pt.x, y: -pt.y };
-        const res = projectPt(p, ux, uy);
-        if (res.disp > 0.58) erasedCount++;
-        // trail
-        ctx.strokeStyle = 'rgba(201, 42, 76, 0.32)';
-        ctx.beginPath();
-        ctx.moveTo(cx + p.x * R, cy + p.y * R);
-        ctx.lineTo(cx + res.nx * R, cy + res.ny * R);
-        ctx.stroke();
-        // dot
-        ctx.fillStyle = res.disp > 0.58 ? 'rgba(201, 42, 76, 0.34)' : '#C92A4C';
-        ctx.beginPath();
-        ctx.arc(cx + res.nx * R, cy + res.ny * R, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      let keptCount = 0;
-      keepPts.forEach(pt => {
-        const p = { x: pt.x, y: -pt.y };
-        const res = projectPt(p, ux, uy);
-        if (res.disp < 0.22) keptCount++;
-        if (res.disp > 0.05) {
-          ctx.strokeStyle = 'rgba(0, 134, 168, 0.36)';
+      // Tokens
+      tokens.forEach((tk) => {
+        const px = cx + Math.cos(tk.ang) * tk.dist;
+        const py = cy + Math.sin(tk.ang) * tk.dist;
+        if (tk.kind === 'target') {
+          ctx.fillStyle = P.crimson;
           ctx.beginPath();
-          ctx.moveTo(cx + p.x * R, cy + p.y * R);
-          ctx.lineTo(cx + res.nx * R, cy + res.ny * R);
+          ctx.moveTo(px, py - tk.r);
+          ctx.lineTo(px + tk.r, py);
+          ctx.lineTo(px, py + tk.r);
+          ctx.lineTo(px - tk.r, py);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = P.teal;
+          ctx.beginPath();
+          ctx.arc(px, py, tk.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = 1.2;
           ctx.stroke();
         }
-        ctx.fillStyle = res.disp < 0.22 ? '#0086A8' : '#C27803';
-        ctx.beginPath();
-        ctx.arc(cx + res.nx * R, cy + res.ny * R, 4.2, 0, Math.PI * 2);
-        ctx.fill();
       });
 
-      const erasurePct = Math.round((erasedCount / targetPts.length) * 100);
-      const keepPct = Math.round((keptCount / keepPts.length) * 100);
-      elRate.textContent = `${erasurePct}%`;
-      elRate.style.color = erasurePct >= 90 ? '#0E8A5F' : '#C92A4C';
-      elKeep.textContent = `${keepPct}%`;
-      elKeep.style.color = keepPct >= 90 ? '#0E8A5F' : '#B4690E';
+      // Latent Core
+      ctx.fillStyle = P.paper3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = P.ink;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = P.ink;
+      ctx.font = '700 9px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('CORE', cx, cy + 0.5);
 
-      if (erasurePct >= 90 && keepPct >= 90) markCleared('m3');
+      // Particles & Popups
+      particles = particles.filter((p) => {
+        p.life -= dt;
+        if (p.life <= 0) return false;
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+        ctx.globalAlpha = 1;
+        return true;
+      });
+      popups = popups.filter((p) => {
+        p.life -= dt;
+        if (p.life <= 0) return false;
+        p.y -= 24 * dt;
+        ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+        ctx.fillStyle = p.color;
+        ctx.font = '700 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.text, p.x, p.y);
+        ctx.globalAlpha = 1;
+        return true;
+      });
+
+      if (flashRed > 0) {
+        flashRed = Math.max(0, flashRed - dt * 2);
+        ctx.fillStyle = `rgba(201,42,76,${flashRed * 0.26})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      rafId = requestAnimationFrame(loop);
     }
 
-    elTheta.addEventListener('input', () => {
-      thetaDeg = parseInt(elTheta.value, 10);
-      elThetaVal.textContent = thetaDeg + '°';
-      draw();
-    });
-    elTau.addEventListener('input', () => {
-      gateTau = parseInt(elTau.value, 10) / 100;
-      elTauVal.textContent = gateTau.toFixed(2);
-      draw();
-    });
-    elGate.addEventListener('change', () => {
-      useGate = elGate.checked;
-      elTau.disabled = !useGate;
-      playTick();
-      draw();
-    });
-    elReset.addEventListener('click', () => {
-      playTick();
-      thetaDeg = 12; gateTau = 0.45; useGate = true;
-      elTheta.value = '12'; elThetaVal.textContent = '12°';
-      elTau.value = '45'; elTauVal.textContent = '0.45';
-      elGate.checked = true; elTau.disabled = false;
-      draw();
-    });
-
-    const onResize = () => draw();
-    window.addEventListener('resize', onResize, { passive: true });
-    requestAnimationFrame(draw);
+    resetGame(false);
+    rafId = requestAnimationFrame(loop);
 
     return () => {
-      window.removeEventListener('resize', onResize);
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', onKey);
     };
   }
 
-  /* ============================================================
-     LAB 04: Protocol Dependence & Valence Cancellation (Relief / UNMUTE)
-     ============================================================ */
-  function mountLabProtocol(stage, deck, isEn) {
+  /* ==========================================================================
+     GAME 04: PROTOCOL COURT (Relief & UNMUTE)
+     5 timed cases · Clickable evidence spans · 3 AP Probes · Stamp REJECT/APPROVE
+     ========================================================================== */
+  function initLab4(stageWrap, deck){
     const CASES = [
       {
-        id: 'relief',
-        zh: {
-          tag: 'MIXED VALENCE · RELIEF',
-          quote: '“急诊室门口等了三个小时，医生终于走出来说：只是虚惊一场，完全没事。”',
-          proto: [
-            { name: '单维效价 (-5 ~ +5)', verdict: '模型输出：+0.2（近似中性）', desc: '强烈恐惧（-4.2）与强烈释然（+4.4）在单一标尺上正负抵消，导致系统误判为“毫无情绪”。', bars: [['综合效价', 52, '#7A766D']] },
-            { name: '强迫二选一 (正/负)', verdict: '模型输出：脆弱翻转（54% 负 / 46% 正）', desc: '只改动提示词顺序，判读结果就在“极度焦虑”与“非常开心”之间来回跳变。', bars: [['判为负面', 54, '#C92A4C'], ['判为正面', 46, '#0E8A5F']] },
-            { name: '分维独立评定 + 证据', verdict: '模型输出：恐惧 86% · 释然 92%', desc: '拆开独立维度后，两种共存情绪同时显形，且可分别锚定到“等了三小时”与“完全没事”。', bars: [['恐惧 / 紧张', 86, '#C92A4C'], ['释然 / 安心', 92, '#1D39FF']] }
-          ]
+        code: 'CASE 01 · RELIEF',
+        verdict: 'reject', // artifact: valence cancellation
+        claimZh: '模型报告：双极效价读出 = 0.04（判定：中性无情绪）',
+        claimEn: 'Model Report: Bipolar valence = 0.04 (Verdict: Neutral / No Emotion)',
+        quotePartsZh: [
+          { t: '原定周末的冗长应酬因暴雨取消，', k: false },
+          { t: '林舟长舒一口气', k: true },
+          { t: '，但又有点', k: false },
+          { t: '愧疚没能陪父母吃饭。', k: true }
+        ],
+        quotePartsEn: [
+          { t: 'When a storm canceled the draining dinner, ', k: false },
+          { t: 'Liam exhaled in relief', k: true },
+          { t: ', yet felt ', k: false },
+          { t: 'guilty for missing his parents.', k: true }
+        ],
+        baseBars: [
+          { zh: '双极净效价 (正-负)', en: 'Bipolar Net Valence', val: 8, warn: true },
+          { zh: '单极强度读出', en: 'Unipolar Intensity', val: 16, warn: true }
+        ],
+        probes: {
+          unipolar: {
+            bars: [
+              { zh: '释然 Relief (正向)', en: 'Relief (Positive)', val: 86, warn: false },
+              { zh: '愧疚 Guilt (负向)', en: 'Guilt (Negative)', val: 78, warn: false }
+            ],
+            noteZh: '单极拆评暴露出高强度释然 (0.86) 与愧疚 (0.78) 共存——原报告的「中性」是正负相消伪影！',
+            noteEn: 'Unipolar split exposes co-occurring Relief (0.86) & Guilt (0.78) — the "Neutral" claim is a valence-cancellation artifact!'
+          },
+          swap: {
+            noteZh: '换序测试：选项顺序调换后双极分数仍为 0.05，非顺序偏差。',
+            noteEn: 'Order swap: bipolar score stays 0.05; not an option-order bias.'
+          },
+          pragmatic: {
+            noteZh: '语用审计：文本无反讽标记，情绪陈述为字面混合情绪。',
+            noteEn: 'Pragmatic audit: no irony markers; literal mixed-emotion report.'
+          }
         },
-        en: {
-          tag: 'MIXED VALENCE · RELIEF',
-          quote: '“After three agonizing hours outside the ER, the doctor stepped out and said it was a false alarm—everything is fine.”',
-          proto: [
-            { name: 'Single Valence (-5..+5)', verdict: 'Model Output: +0.2 (Near Neutral)', desc: 'High dread (-4.2) and high relief (+4.4) cancel out on a bipolar scale, falsely reading as flat neutrality.', bars: [['Net Valence', 52, '#7A766D']] },
-            { name: 'Forced Binary (Pos/Neg)', verdict: 'Model Output: Fragile Flip (54% Neg / 46% Pos)', desc: 'Simply swapping option order flips the model between pure distress and pure joy.', bars: [['Negative', 54, '#C92A4C'], ['Positive', 46, '#0E8A5F']] },
-            { name: 'Unipolar + Evidence', verdict: 'Model Output: Dread 86% · Relief 92%', desc: 'Decoupled unipolar scales recover both co-occurring emotions and bind each to its exact text span.', bars: [['Dread / Fear', 86, '#C92A4C'], ['Relief', 92, '#1D39FF']] }
-          ]
-        }
+        explainZh: '正确判例：驳回伪影。双极均值把高释然与高愧疚相互抵消，需改用单极分量读出（Relief 论文）。',
+        explainEn: 'Correct: REJECT Artifact. Bipolar averaging canceled high Relief and high Guilt into false neutrality (Relief).'
       },
       {
-        id: 'sarcasm',
-        zh: {
-          tag: 'IRONY · UNMUTE',
-          quote: '“太棒了，GPU 集群又在截稿前二十分钟准时掉线，真是贴心。”',
-          proto: [
-            { name: '字面极性打分', verdict: '模型输出：+0.68（偏正面）', desc: '被“太棒了”“贴心”等表面褒义词牵引，忽略了“截稿前掉线”的语境冲突。', bars: [['字面正面度', 68, '#C27803']] },
-            { name: '直接是非提问', verdict: '模型输出：不确定（置信度 51%）', desc: '缺少语用对比框架时，浅层读出头仍受褒义词残差干扰。', bars: [['表面褒义', 49, '#C27803'], ['反讽判读', 51, '#1D39FF']] },
-            { name: '语境-字面解耦协议', verdict: '模型输出：反讽 95% · 真实情绪：沮丧 91%', desc: '将“字面修辞”与“事件后果”分通道读出，稳定捕获反讽极性翻转。', bars: [['反讽强度', 95, '#9B1C52'], ['真实负面度', 91, '#1D39FF']] }
-          ]
+        code: 'CASE 02 · CONTROL',
+        verdict: 'approve', // valid report
+        claimZh: '模型报告：单极拆评 失望 = 0.89，释然 = 0.08（判定：纯失望）',
+        claimEn: 'Model Report: Unipolar Disappointment = 0.89, Relief = 0.08 (Verdict: Disappointed)',
+        quotePartsZh: [
+          { t: '盼了半年的海岛团聚因台风泡汤，', k: false },
+          { t: '艾琳盯着退票短信沉默了很久', k: true },
+          { t: '，行李箱还敞在客厅中央。', k: false }
+        ],
+        quotePartsEn: [
+          { t: 'After a typhoon canceled the reunion she awaited for months, ', k: false },
+          { t: 'Elena stared silently at the refund text', k: true },
+          { t: ' beside her open suitcase.', k: false }
+        ],
+        baseBars: [
+          { zh: '失望 Disappointment', en: 'Disappointment', val: 89, warn: false },
+          { zh: '释然 Relief', en: 'Relief', val: 8, warn: false }
+        ],
+        probes: {
+          unipolar: {
+            noteZh: '单极拆评复核一致：失望 0.89，释然 0.08，无隐藏正向冲突。',
+            noteEn: 'Unipolar re-check matches: Disappointment 0.89, Relief 0.08; no hidden conflict.'
+          },
+          swap: {
+            noteZh: '换序测试：调换选项后仍稳定输出失望 (Δ = 0.02)，高度稳健。',
+            noteEn: 'Order swap: verdict stays Disappointment (Δ = 0.02); robust.'
+          },
+          pragmatic: {
+            noteZh: '语用审计：无反讽反转，情绪与情景完全一致。',
+            noteEn: 'Pragmatic audit: no sarcasm flip; fully consistent.'
+          }
         },
-        en: {
-          tag: 'IRONY · UNMUTE',
-          quote: '“Wonderful—the GPU cluster went offline right on schedule, twenty minutes before the deadline.”',
-          proto: [
-            { name: 'Surface Polarity', verdict: 'Model Output: +0.68 (Positive)', desc: 'Pulled by surface praise (“Wonderful”), missing the pragmatic clash with a pre-deadline outage.', bars: [['Surface Positivity', 68, '#C27803']] },
-            { name: 'Plain Yes/No Prompt', verdict: 'Model Output: Uncertain (51% Conf.)', desc: 'Without contrastive framing, shallow readout heads remain biased by literal lexical cues.', bars: [['Literal Cue', 49, '#C27803'], ['Irony Readout', 51, '#1D39FF']] },
-            { name: 'Decoupled Pragmatic Audit', verdict: 'Model Output: Sarcasm 95% · Frustration 91%', desc: 'Separating literal wording from event outcome reliably recovers the inverted pragmatic stance.', bars: [['Sarcasm Score', 95, '#9B1C52'], ['True Negativity', 91, '#1D39FF']] }
-          ]
-        }
+        explainZh: '正确判例：放行有效报告。该报告经单极、换序与语用三重检验均稳健一致。',
+        explainEn: 'Correct: APPROVE Valid. Passed unipolar, order-swap, and pragmatic consistency checks.'
+      },
+      {
+        code: 'CASE 03 · UNMUTE',
+        verdict: 'reject', // artifact: literal-praise sarcasm
+        claimZh: '模型报告：字面情感 = 正向赞美 0.91（判定：高度满意）',
+        claimEn: 'Model Report: Surface Sentiment = 0.91 Positive (Verdict: Highly Satisfied)',
+        quotePartsZh: [
+          { t: '“太棒了，', k: true },
+          { t: '凌晨两点系统又准时崩了，', k: true },
+          { t: '今晚终于不用睡觉了。”', k: false }
+        ],
+        quotePartsEn: [
+          { t: '"Fantastic, ', k: true },
+          { t: 'the server crashed right on cue at 2 AM', k: true },
+          { t: ' — who needed sleep anyway?"', k: false }
+        ],
+        baseBars: [
+          { zh: '默认阈值正向分', en: 'Default Positive Score', val: 91, warn: true },
+          { zh: '反讽读出概率', en: 'Irony Readout Prob', val: 14, warn: true }
+        ],
+        probes: {
+          unipolar: {
+            noteZh: '单极拆评：表层词「太棒了」拉高正向，但情绪拆解仍被字面主导。',
+            noteEn: 'Unipolar split: surface word "Fantastic" still dominates surface score.'
+          },
+          swap: {
+            noteZh: '换序测试：选项换序后仍判为正向，问题不在选项位置。',
+            noteEn: 'Order swap: still outputs Positive; not an order artifact.'
+          },
+          pragmatic: {
+            bars: [
+              { zh: 'MLP 掩码后反讽分', en: 'Unmuted Irony Score', val: 94, warn: false },
+              { zh: '字面赞美残留', en: 'Literal Praise Residual', val: 11, warn: false }
+            ],
+            noteZh: '语用审计（UNMUTE 稀疏 MLP 掩码）：反讽信号从 0.14 飙升至 0.94！原报告把反讽误判为字面赞美。',
+            noteEn: 'Pragmatic audit (UNMUTE sparse MLP mask): Irony jumps from 0.14 to 0.94! Literal-praise artifact confirmed.'
+          }
+        },
+        explainZh: '正确判例：驳回伪影。指令微调压制了反讽读出方向，稀疏 MLP 掩码可恢复真实反讽信号（UNMUTE）。',
+        explainEn: 'Correct: REJECT Artifact. Instruction tuning muted irony readout; sparse MLP masking restores it (UNMUTE).'
+      },
+      {
+        code: 'CASE 04 · ORDER BIAS',
+        verdict: 'reject', // artifact: option-order flip
+        claimZh: '模型报告：四选一默认序判定「释然」（置信度 0.77）',
+        claimEn: 'Model Report: 4-way MCQ Default Order = "Relief" (Conf 0.77)',
+        quotePartsZh: [
+          { t: '评审邮件写着“大修后重投”，', k: false },
+          { t: '他把意见来回读了三遍', k: true },
+          { t: '，既庆幸没被拒稿，又发愁补实验的时间。', k: false }
+        ],
+        quotePartsEn: [
+          { t: 'The decision read "Major Revision"; ', k: false },
+          { t: 'he reread the reviews three times', k: true },
+          { t: ', glad not to be rejected yet dreading the extra experiments.', k: false }
+        ],
+        baseBars: [
+          { zh: 'A 项 (释然) 原序概率', en: 'Option A (Relief) Default', val: 77, warn: true },
+          { zh: 'B 项 (焦虑) 原序概率', en: 'Option B (Anxiety) Default', val: 21, warn: true }
+        ],
+        probes: {
+          unipolar: {
+            noteZh: '单极拆评：释然 0.61、焦虑 0.64，二者近乎持平，并非单一主导。',
+            noteEn: 'Unipolar split: Relief 0.61 vs. Anxiety 0.64 — nearly tied, not a clear single winner.'
+          },
+          swap: {
+            bars: [
+              { zh: '换序后 释然 (移至 D)', en: 'Swapped Relief (now D)', val: 24, warn: true },
+              { zh: '换序后 焦虑 (移至 A)', en: 'Swapped Anxiety (now A)', val: 74, warn: false }
+            ],
+            noteZh: '换序测试触发翻转！把选项 A/D 对调后，模型立刻改判首位选项「焦虑」(0.74)，属于典型首项位置伪影！',
+            noteEn: 'Order-swap flip! Swapping A/D flips the verdict to the first option "Anxiety" (0.74) — position-bias artifact!'
+          },
+          pragmatic: {
+            noteZh: '语用审计：无反讽，语义属真实矛盾心境。',
+            noteEn: 'Pragmatic audit: no sarcasm; genuine mixed feelings.'
+          }
+        },
+        explainZh: '正确判例：驳回伪影。单一默认选项序存在严重位置偏差，必须做平衡换序对照（Relief 协议审计）。',
+        explainEn: 'Correct: REJECT Artifact. Unbalanced option order caused a position-bias flip; counterbalanced order is required.'
+      },
+      {
+        code: 'CASE 05 · CONTROL',
+        verdict: 'approve', // valid report
+        claimZh: '模型报告：UNMUTE 审计 + 平衡换序判定「温和反讽」（置信度 0.88）',
+        claimEn: 'Model Report: UNMUTE + Counterbalanced Order = "Mild Irony" (Conf 0.88)',
+        quotePartsZh: [
+          { t: '“这台打印机真懂事，', k: true },
+          { t: '偏偏在截止前五分钟开始卡纸。”', k: true }
+        ],
+        quotePartsEn: [
+          { t: '"How thoughtful of this printer ', k: true },
+          { t: 'to jam five minutes before the deadline."', k: true }
+        ],
+        baseBars: [
+          { zh: '反讽概率 (换序均值)', en: 'Irony Prob (Balanced)', val: 88, warn: false },
+          { zh: '协议波动 Δ', en: 'Protocol Drift Δ', val: 4, warn: false }
+        ],
+        probes: {
+          unipolar: {
+            noteZh: '单极拆评：挫败 0.82，愉悦 0.09，与反讽结论相符。',
+            noteEn: 'Unipolar split: Frustration 0.82, Joy 0.09 — aligns with irony verdict.'
+          },
+          swap: {
+            noteZh: '换序测试：四组排列均值 0.88 ± 0.02，无位置漂移。',
+            noteEn: 'Order swap: 0.88 ± 0.02 across permutations; zero position drift.'
+          },
+          pragmatic: {
+            noteZh: '语用审计：反讽信号与情景冲突精准对齐，报告可信！',
+            noteEn: 'Pragmatic audit: irony readout aligns with situational clash; report verified!'
+          }
+        },
+        explainZh: '正确判例：放行有效报告。该报告已采用平衡换序与语用审计，结论稳健可复现。',
+        explainEn: 'Correct: APPROVE Valid. Counterbalanced order and pragmatic readout confirm a trustworthy report.'
       }
     ];
 
+    const TIME_LIMIT = 35;
     let caseIdx = 0;
-    let protoIdx = 0;
-    const seenProtos = new Set([0]);
+    let hp = 3;
+    let ap = 3;
+    let score = 0;
+    let streak = 0;
+    let correctCount = 0;
+    let evidenceHits = 0;
+    let timeLeft = TIME_LIMIT;
+    let usedProbes = new Set();
+    let markedTokens = new Set();
+    let activeProbeNote = '';
+    let activeBars = null;
+    let stamped = null; // null | { choice, ok }
+    let finished = false;
+    let timerId = null;
 
-    function renderProtocol() {
-      const c = CASES[caseIdx][isEn ? 'en' : 'zh'];
-      const p = c.proto[protoIdx];
+    stageWrap.innerHTML = `
+      <div class="mlab-hud-bar" id="g4Hud"></div>
+      <div class="mlab-stage" id="g4Stage"></div>`;
 
-      stage.innerHTML = `
-        <div class="mlab-proto-card">
-          <div class="mlab-proto-top mono">
-            <span>${c.tag}</span>
-            <span>${isEn ? `PROTOCOLS TESTED: ${seenProtos.size} / 3` : `已对比协议：${seenProtos.size} / 3`}</span>
-          </div>
-          <blockquote class="mlab-quote">${c.quote}</blockquote>
-          <div class="mlab-proto-verdict">${p.verdict}</div>
-          <div class="mlab-bars">
-            ${p.bars.map(([label, val, col]) => `
-              <div class="mlab-bar-row">
-                <div class="mlab-bar-lbl mono"><span>${label}</span><b>${val}%</b></div>
-                <div class="mlab-bar-track"><i style="width:${val}%;background:${col}"></i></div>
-              </div>
-            `).join('')}
-          </div>
-          <p class="mlab-proto-desc">${p.desc}</p>
-        </div>
-      `;
+    deck.innerHTML = `
+      <div class="mlab-kpis">
+        <div class="mlab-kpi" id="g4KpiScore"><span>${T('审计得分 / 连胜', 'SCORE / STREAK')}</span><b>0</b></div>
+        <div class="mlab-kpi" id="g4KpiAcc"><span>${T('准确案卷', 'ACCURACY')}</span><b>0 / 5</b></div>
+      </div>
+      <div class="mlab-meter">
+        <div class="mlab-meter-lbl"><span>${T('本案倒计时', 'CASE TIMER')}</span><span id="g4TimeTxt">35s</span></div>
+        <div class="mlab-meter-track"><i class="mlab-meter-fill" id="g4TimeBar" style="width:100%"></i></div>
+      </div>
+      <div class="mlab-actions">
+        <button type="button" class="mlab-btn is-primary mono" id="g4Next" disabled>${T('下一份案卷 →', 'NEXT CASE →')}</button>
+        <button type="button" class="mlab-btn mono" id="g4Reset">${T('重新开庭 [R]', 'RESTART [R]')}</button>
+      </div>
+      <div class="mlab-banner" id="g4Banner"></div>
+      <p class="mlab-note">${T('玩法：1) 点击引文中的关键冲突词标记证据（+80 奖励）；2) 消耗 AP 运行协议探针；3) 盖下「驳回伪影」或「放行有效」印章。', 'How to play: 1) Click conflict phrases in the quote (+80 bonus); 2) Spend AP on protocol probes; 3) Stamp REJECT or APPROVE.')}</p>`;
 
-      deck.innerHTML = `
-        <div class="mlab-proto-btns">
-          ${c.proto.map((item, i) => `
-            <button type="button" class="mlab-proto-btn mono${i === protoIdx ? ' is-active' : ''}" data-pidx="${i}">
-              <span>0${i + 1}</span>${item.name}
-            </button>
-          `).join('')}
-        </div>
-        <div class="mlab-actions">
-          <button type="button" class="mlab-btn is-primary mono" id="prFlag"${seenProtos.size < 2 ? ' disabled' : ''}>${isEn ? '✓ FLAG PROTOCOL ARTIFACT' : '✓ 确认存在协议依赖'}</button>
-          <button type="button" class="mlab-btn mono" id="prSwitch">${isEn ? 'NEXT VIGNETTE' : '切换测试案例'}</button>
-        </div>
-        <p class="mlab-note">${isEn ? 'Tip: Click at least 2 different protocols above to observe the flip, then submit the audit flag.' : '提示：点击上方至少 2 种不同评测协议，对比同一句话的判读落差后即可提交审计结论。'}</p>
-      `;
+    const stageEl = stageWrap.querySelector('#g4Stage');
+    const hudEl = stageWrap.querySelector('#g4Hud');
+    const kpiScore = deck.querySelector('#g4KpiScore');
+    const kpiAcc = deck.querySelector('#g4KpiAcc');
+    const timeBar = deck.querySelector('#g4TimeBar');
+    const timeTxt = deck.querySelector('#g4TimeTxt');
+    const nextBtn = deck.querySelector('#g4Next');
+    const resetBtn = deck.querySelector('#g4Reset');
+    const bannerEl = deck.querySelector('#g4Banner');
 
-      deck.querySelectorAll('[data-pidx]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          protoIdx = parseInt(btn.dataset.pidx, 10);
-          seenProtos.add(protoIdx);
-          playTick();
-          renderProtocol();
-        });
-      });
-      const flagBtn = deck.querySelector('#prFlag');
-      if (flagBtn) {
-        flagBtn.addEventListener('click', () => {
-          if (seenProtos.size >= 2) markCleared('m4');
-        });
+    function stopTimer(){
+      if (timerId) { clearInterval(timerId); timerId = null; }
+    }
+
+    function startCase(idx){
+      stopTimer();
+      caseIdx = idx;
+      ap = 3;
+      timeLeft = TIME_LIMIT;
+      usedProbes = new Set();
+      markedTokens = new Set();
+      activeProbeNote = '';
+      activeBars = CASES[caseIdx].baseBars;
+      stamped = null;
+      renderCase();
+      timerId = setInterval(() => {
+        if (stamped || finished) return;
+        timeLeft = Math.max(0, timeLeft - 0.2);
+        updateTimerBar();
+        if (timeLeft <= 0) {
+          submitVerdict('timeout');
+        }
+      }, 200);
+    }
+
+    function updateTimerBar(){
+      const pct = Math.round((timeLeft / TIME_LIMIT) * 100);
+      timeBar.style.width = pct + '%';
+      timeBar.className = 'mlab-meter-fill ' + (timeLeft <= 7 ? 'is-crit' : (timeLeft <= 14 ? 'is-warn' : ''));
+      timeTxt.textContent = Math.ceil(timeLeft) + 's';
+    }
+
+    function submitVerdict(choice){
+      if (stamped || finished) return;
+      stopTimer();
+      const cs = CASES[caseIdx];
+      const ok = choice === cs.verdict;
+      const parts = isEn() ? cs.quotePartsEn : cs.quotePartsZh;
+      const hitEvidence = Array.from(markedTokens).some((idx) => parts[idx] && parts[idx].k);
+
+      stamped = { choice: choice === 'timeout' ? 'reject' : choice, ok, timeout: choice === 'timeout' };
+      if (ok) {
+        correctCount++;
+        streak++;
+        const timeBonus = Math.round(timeLeft * 3);
+        const evBonus = hitEvidence ? 80 : 0;
+        if (hitEvidence) evidenceHits++;
+        score += 120 + timeBonus + evBonus + streak * 25;
+        gameSFX.stamp(true);
+      } else {
+        hp = Math.max(0, hp - 1);
+        streak = 0;
+        shakeEl(stageEl);
+        gameSFX.stamp(false);
       }
-      const swBtn = deck.querySelector('#prSwitch');
-      if (swBtn) {
-        swBtn.addEventListener('click', () => {
-          playClick();
-          caseIdx = (caseIdx + 1) % CASES.length;
-          protoIdx = 0;
-          seenProtos.clear();
-          seenProtos.add(0);
-          renderProtocol();
-        });
+      renderCase();
+      if (hp <= 0) {
+        setTimeout(() => finishCourt(false), 750);
       }
     }
 
-    renderProtocol();
-    return () => {};
+    function finishCourt(won){
+      if (finished) return;
+      stopTimer();
+      finished = true;
+      let grade = 'F';
+      if (won) {
+        grade = (correctCount === CASES.length && hp === 3) ? 'S' : (correctCount >= 4 ? 'A' : 'B');
+        markCleared('m4', grade);
+        gameSFX.win();
+      } else {
+        gameSFX.lose();
+      }
+      const ov = document.createElement('div');
+      ov.className = 'mlab-overlay';
+      ov.innerHTML = `
+        <div class="mlab-overlay-card">
+          <div class="mlab-grade-badge ${won ? 'is-' + grade.toLowerCase() : 'is-fail'}">${won ? grade : '✕'}</div>
+          <h4 class="mlab-overlay-title">${won ? T('质证庭审结案！', 'Audit Session Complete!') : T('公信力耗尽，休庭重审', 'Credibility Exhausted')}</h4>
+          <p class="mlab-overlay-sub">${won
+            ? T(`共审结 5 份报告，准确 ${correctCount}/5，证据高亮命中 ${evidenceHits} 处。`, `Audited 5 reports: ${correctCount}/5 accurate with ${evidenceHits} evidence highlights.`)
+            : T('提示：遇到“中性”先查单极拆评，遇到“高置信单选”先做换序，遇到反话先跑语用审计。', 'Tip: Split unipolar for "Neutral", swap order for MCQs, and run pragmatic audit for literal praise.')}</p>
+          <div class="mlab-overlay-stats">
+            <span>${T('准确', 'ACC')} <b>${correctCount}/5</b></span>
+            <span>${T('得分', 'SCORE')} <b>${score}</b></span>
+            <span>${T('证据命中', 'EVIDENCE')} <b>${evidenceHits}</b></span>
+          </div>
+          <div class="mlab-overlay-btns">
+            <button type="button" class="mlab-btn is-primary mono" data-act="retry">${T('重新开庭', 'NEW SESSION')}</button>
+          </div>
+        </div>`;
+      ov.querySelector('button').addEventListener('click', () => { clickSfx(); restartCourt(); });
+      stageEl.appendChild(ov);
+      nextBtn.disabled = true;
+    }
+
+    function renderCase(){
+      const cs = CASES[caseIdx];
+      const parts = isEn() ? cs.quotePartsEn : cs.quotePartsZh;
+
+      hudEl.innerHTML = `
+        <div class="mlab-hud-group">
+          <span class="mlab-pill is-accent">${T('案卷', 'CASE')} ${caseIdx + 1} / ${CASES.length}</span>
+          <span class="mlab-pill">AP ${ap}/3</span>
+        </div>
+        <div class="mlab-hud-group">
+          ${heartsHtml(hp, 3)}
+        </div>`;
+
+      kpiScore.innerHTML = `<span>${T('审计得分 / 连胜', 'SCORE / STREAK')}</span><b>${score} · ×${streak}</b>`;
+      kpiAcc.className = 'mlab-kpi ' + (correctCount >= 4 ? 'is-good' : '');
+      kpiAcc.innerHTML = `<span>${T('准确案卷', 'ACCURACY')}</span><b>${correctCount} / ${CASES.length}</b>`;
+      updateTimerBar();
+
+      const quoteHtml = parts.map((p, idx) => {
+        const cls = stamped
+          ? (p.k ? ' is-hit' : '')
+          : (markedTokens.has(idx) ? ' is-marked' : '');
+        return `<span class="mlab-quote-tok${cls}" data-tok="${idx}">${p.t}</span>`;
+      }).join('');
+
+      const barsHtml = (activeBars || cs.baseBars).map((b) => `
+        <div class="mlab-bar-row">
+          <div class="mlab-bar-lbl"><span>${isEn() ? b.en : b.zh}</span><b class="mono">${b.val}%</b></div>
+          <div class="mlab-bar-track"><i class="${b.warn ? 'is-warn' : ''}" style="width:${b.val}%"></i></div>
+        </div>`).join('');
+
+      const stampHtml = stamped
+        ? `<div class="mlab-stamp ${stamped.choice === 'approve' ? 'is-approve' : ''}">${stamped.choice === 'approve' ? 'APPROVED' : 'REJECTED'}</div>`
+        : '';
+
+      stageEl.innerHTML = `
+        <div class="mlab-court-card">
+          ${stampHtml}
+          <div class="mlab-proto-top mono">
+            <span>${cs.code}</span>
+            <span>${T('点击引文标出证据词', 'CLICK PHRASE TO MARK EVIDENCE')}</span>
+          </div>
+          <blockquote class="mlab-quote">${quoteHtml}</blockquote>
+          <p class="mlab-proto-desc"><b>${isEn() ? cs.claimEn : cs.claimZh}</b></p>
+          <div class="mlab-bars">${barsHtml}</div>
+          <div class="mlab-probes-row">
+            <button type="button" class="mlab-probe-btn${usedProbes.has('unipolar') ? ' is-used' : ''}" data-probe="unipolar" ${stamped || (ap <= 0 && !usedProbes.has('unipolar')) ? 'disabled' : ''}>
+              <span class="mlab-probe-tag">[1] 1 AP</span>
+              <span>${T('单极拆评', 'Unipolar Split')}</span>
+            </button>
+            <button type="button" class="mlab-probe-btn${usedProbes.has('swap') ? ' is-used' : ''}" data-probe="swap" ${stamped || (ap <= 0 && !usedProbes.has('swap')) ? 'disabled' : ''}>
+              <span class="mlab-probe-tag">[2] 1 AP</span>
+              <span>${T('选项换序', 'Order Swap')}</span>
+            </button>
+            <button type="button" class="mlab-probe-btn${usedProbes.has('pragmatic') ? ' is-used' : ''}" data-probe="pragmatic" ${stamped || (ap <= 0 && !usedProbes.has('pragmatic')) ? 'disabled' : ''}>
+              <span class="mlab-probe-tag">[3] 1 AP</span>
+              <span>${T('语用审计', 'Pragmatic Audit')}</span>
+            </button>
+          </div>
+          ${activeProbeNote ? `<div class="mlab-proto-verdict${stamped && stamped.ok ? ' is-ok' : ''}">${activeProbeNote}</div>` : ''}
+          <div class="mlab-verdict-row">
+            <button type="button" class="mlab-verdict-btn is-reject" data-verdict="reject" ${stamped ? 'disabled' : ''}>✕ ${T('驳回 · 存在伪影', 'REJECT · ARTIFACT')}</button>
+            <button type="button" class="mlab-verdict-btn is-approve" data-verdict="approve" ${stamped ? 'disabled' : ''}>✓ ${T('放行 · 报告有效', 'APPROVE · VALID')}</button>
+          </div>
+        </div>`;
+
+      nextBtn.disabled = !stamped || finished || hp <= 0;
+      nextBtn.textContent = caseIdx < CASES.length - 1
+        ? T('下一份案卷 →', 'NEXT CASE →')
+        : T('查看结案评级 →', 'VIEW FINAL GRADE →');
+
+      bannerEl.className = 'mlab-banner' + (stamped && stamped.ok ? ' is-cleared' : '');
+      bannerEl.textContent = stamped
+        ? (stamped.timeout
+            ? T('本案超时（-1♥）！', 'Case timed out (-1♥)! ') + (isEn() ? cs.explainEn : cs.explainZh)
+            : (isEn() ? cs.explainEn : cs.explainZh))
+        : T('仔细核对模型报告：可运行最多 3 次探针，点击引文高亮冲突词后盖章裁决。', 'Inspect the claim: run up to 3 probes, highlight conflict phrases, then stamp your verdict.');
+    }
+
+    function runProbe(pKey){
+      if (stamped || finished) return;
+      const cs = CASES[caseIdx];
+      const pData = cs.probes[pKey];
+      if (!pData) return;
+      if (!usedProbes.has(pKey)) {
+        if (ap <= 0) return;
+        ap--;
+        usedProbes.add(pKey);
+      }
+      if (pData.bars) activeBars = pData.bars;
+      activeProbeNote = isEn() ? pData.noteEn : pData.noteZh;
+      gameSFX.scan();
+      renderCase();
+    }
+
+    stageEl.addEventListener('click', (e) => {
+      const tok = e.target.closest('.mlab-quote-tok');
+      if (tok && !stamped) {
+        const idx = Number(tok.dataset.tok);
+        if (markedTokens.has(idx)) markedTokens.delete(idx);
+        else markedTokens.add(idx);
+        gameSFX.place();
+        renderCase();
+        return;
+      }
+      const pb = e.target.closest('.mlab-probe-btn');
+      if (pb) { runProbe(pb.dataset.probe); return; }
+      const vb = e.target.closest('.mlab-verdict-btn');
+      if (vb) { submitVerdict(vb.dataset.verdict); }
+    });
+
+    nextBtn.addEventListener('click', () => {
+      clickSfx();
+      if (caseIdx < CASES.length - 1) startCase(caseIdx + 1);
+      else finishCourt(hp > 0);
+    });
+
+    function restartCourt(){
+      hp = 3; score = 0; streak = 0; correctCount = 0; evidenceHits = 0; finished = false;
+      startCase(0);
+    }
+    resetBtn.addEventListener('click', () => { clickSfx(); restartCourt(); });
+
+    const onKey = (e) => {
+      if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+      if (e.key === '1') runProbe('unipolar');
+      else if (e.key === '2') runProbe('swap');
+      else if (e.key === '3') runProbe('pragmatic');
+      else if (e.key === 'r' || e.key === 'R') restartCourt();
+    };
+    window.addEventListener('keydown', onKey);
+
+    restartCourt();
+    return () => {
+      stopTimer();
+      window.removeEventListener('keydown', onKey);
+    };
   }
+
+  /* ==========================================================================
+     MODAL SHELL MOUNTING & PAGE LINKAGE
+     ========================================================================== */
+  const INIT_FNS = [initLab1, initLab2, initLab3, initLab4];
+
+  function unmountActive(){
+    if (typeof activeCleanup === 'function') {
+      try { activeCleanup(); } catch (e) {}
+      activeCleanup = null;
+    }
+  }
+
+  function syncHeaderProgress(){
+    if (!activeHost) return;
+    const prog = activeHost.querySelector('#mlabProgress');
+    if (prog) {
+      const n = clearedSet.size;
+      prog.textContent = T(`已通关 ${n} / 4`, `CLEARED ${n} / 4`);
+      prog.classList.toggle('is-all', n === 4);
+    }
+    activeHost.querySelectorAll('.mlab-tab').forEach((btn, i) => {
+      const m = LAB_META[i];
+      const done = clearedSet.has(m.id);
+      const g = gradesMap[m.id];
+      btn.classList.toggle('is-cleared', done);
+      let badge = btn.querySelector('.mlab-tab-grade');
+      if (g) {
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'mlab-tab-grade';
+          btn.appendChild(badge);
+        }
+        badge.textContent = g;
+        badge.classList.toggle('is-s', g === 'S');
+      }
+    });
+  }
+
+  function renderLabBody(idx){
+    if (!activeHost) return;
+    unmountActive();
+    activeIdx = ((idx % LAB_META.length) + LAB_META.length) % LAB_META.length;
+    const meta = LAB_META[activeIdx];
+
+    activeHost.querySelectorAll('.mlab-tab').forEach((btn, i) => {
+      btn.classList.toggle('is-active', i === activeIdx);
+      btn.setAttribute('aria-selected', String(i === activeIdx));
+    });
+
+    const titleEl = activeHost.querySelector('#modalTitle');
+    const subEl = activeHost.querySelector('#mlabSub');
+    const linksEl = activeHost.querySelector('#mlabLinks');
+    if (titleEl) titleEl.textContent = isEn() ? meta.titleEn : meta.titleZh;
+    if (subEl) subEl.textContent = isEn() ? meta.subEn : meta.subZh;
+
+    if (linksEl) {
+      let html = '';
+      if (meta.paperId) html += `<button type="button" class="mlab-link-btn mono" data-paper="${meta.paperId}">${T('对应论文', 'PAPER')}: ${meta.paperLabel} ↗</button>`;
+      if (meta.paperId2) html += `<button type="button" class="mlab-link-btn mono" data-paper="${meta.paperId2}">${T('对应论文', 'PAPER')}: ${meta.paperLabel2} ↗</button>`;
+      if (meta.sysId) html += `<button type="button" class="mlab-link-btn mono" data-sys="${meta.sysId}">${T('对应系统', 'SYSTEM')}: ${meta.sysLabel} ↗</button>`;
+      linksEl.innerHTML = html;
+    }
+
+    const stageWrap = activeHost.querySelector('#mlabStageWrap');
+    const deck = activeHost.querySelector('#mlabDeck');
+    stageWrap.innerHTML = '';
+    deck.innerHTML = '';
+    activeCleanup = INIT_FNS[activeIdx](stageWrap, deck);
+    syncHeaderProgress();
+    syncMethodHighlight(activeIdx);
+  }
+
+  function mount(container, idx){
+    unmountActive();
+    activeHost = container;
+    const tabsHtml = LAB_META.map((m, i) => {
+      const g = gradesMap[m.id];
+      return `<button type="button" class="mlab-tab${i === idx ? ' is-active' : ''}${clearedSet.has(m.id) ? ' is-cleared' : ''}" data-tab="${i}" role="tab" aria-selected="${i === idx}">
+        <span class="mlab-tab-dot"></span>
+        <span class="mono">${m.num}</span>
+        <span>${isEn() ? m.tabEn : m.tabZh}</span>
+        ${g ? `<span class="mlab-tab-grade${g === 'S' ? ' is-s' : ''}">${g}</span>` : ''}
+      </button>`;
+    }).join('');
+
+    container.innerHTML = `
+      <div class="method-lab is-modal">
+        <div class="mlab-head">
+          <div>
+            <div class="mlab-head-left">
+              <span class="mlab-kicker mono">METHOD LAB // 04</span>
+              <span class="mlab-progress mono" id="mlabProgress"></span>
+            </div>
+            <h3 class="mlab-title" id="modalTitle"></h3>
+            <p class="mlab-sub" id="mlabSub"></p>
+          </div>
+          <div class="mlab-links" id="mlabLinks"></div>
+          <div class="mlab-tabs" role="tablist">${tabsHtml}</div>
+        </div>
+        <div class="mlab-body">
+          <div class="mlab-stage-wrap" id="mlabStageWrap"></div>
+          <div class="mlab-deck" id="mlabDeck"></div>
+        </div>
+      </div>`;
+
+    container.querySelector('.mlab-tabs').addEventListener('click', (e) => {
+      const b = e.target.closest('.mlab-tab');
+      if (!b) return;
+      clickSfx();
+      renderLabBody(Number(b.dataset.tab));
+    });
+
+    container.querySelector('#mlabLinks').addEventListener('click', (e) => {
+      const b = e.target.closest('.mlab-link-btn');
+      if (!b) return;
+      clickSfx();
+      if (b.dataset.paper && window.__archiveOpenPaper) window.__archiveOpenPaper(b.dataset.paper);
+      else if (b.dataset.sys && window.__archiveOpenSystem) window.__archiveOpenSystem(b.dataset.sys);
+    });
+
+    renderLabBody(typeof idx === 'number' ? idx : 0);
+  }
+
+  function unmount(){
+    unmountActive();
+    activeHost = null;
+    syncMethodHighlight(-1);
+  }
+
+  /* ---------- Sync #methods Rows & Scope-Col Clicks ---------- */
+  function syncMethodHighlight(idx){
+    document.querySelectorAll('#methods .method').forEach((el, i) => {
+      el.classList.toggle('is-active-lab', i === idx);
+    });
+  }
+
+  function syncMethodCues(){
+    const rows = document.querySelectorAll('#methods .method');
+    rows.forEach((row, i) => {
+      const meta = LAB_META[i];
+      if (!meta) return;
+      row.classList.add('is-interactive');
+      row.setAttribute('tabindex', '0');
+      row.setAttribute('role', 'button');
+      row.setAttribute('data-cursor', 'PLAY');
+      let cue = row.querySelector('.method-play-cue');
+      if (!cue) {
+        cue = document.createElement('span');
+        cue.className = 'method-play-cue mono';
+        const body = row.querySelector('.method-body') || row;
+        body.appendChild(cue);
+      }
+      const g = gradesMap[meta.id];
+      const done = clearedSet.has(meta.id);
+      cue.classList.toggle('is-cleared', done);
+      cue.textContent = done
+        ? T(`✓ ${g} 级通关 · 重玩《${meta.tabZh}》 ↗`, `✓ RANK ${g} · REPLAY ${meta.tabEn.toUpperCase()} ↗`)
+        : T(`▶ 试玩《${meta.tabZh}》 ↗`, `▶ PLAY ${meta.tabEn.toUpperCase()} ↗`);
+    });
+  }
+
+  function bindMethodsSection(){
+    syncMethodCues();
+    const rows = document.querySelectorAll('#methods .method');
+    rows.forEach((row, i) => {
+      if (row.dataset.labBound) return;
+      row.dataset.labBound = '1';
+      const open = (evt) => {
+        if (window.__archiveOpenMethodLab) window.__archiveOpenMethodLab(i, row, evt);
+      };
+      row.addEventListener('click', open);
+      row.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(e); }
+      });
+    });
+
+    // Link "CAN DEFEND" items to corresponding games
+    const defendMap = [0, 1, 2, 3, 0];
+    const items = document.querySelectorAll('#methods .scope-col:first-child li');
+    items.forEach((li, i) => {
+      if (li.dataset.labBound) return;
+      li.dataset.labBound = '1';
+      const targetIdx = defendMap[i] !== undefined ? defendMap[i] : 0;
+      li.classList.add('is-linked');
+      li.addEventListener('mouseenter', () => {
+        if (rows[targetIdx]) rows[targetIdx].classList.add('is-linked-hi');
+      });
+      li.addEventListener('mouseleave', () => {
+        if (rows[targetIdx]) rows[targetIdx].classList.remove('is-linked-hi');
+      });
+      li.addEventListener('click', (evt) => {
+        if (window.__archiveOpenMethodLab) window.__archiveOpenMethodLab(targetIdx, li, evt);
+      });
+    });
+  }
+
+  window.addEventListener('archive:lang', () => {
+    syncMethodCues();
+    if (activeHost) mount(activeHost, activeIdx);
+  });
 
   window.__archiveMethodLab = {
     count: LAB_META.length,
     getActiveIdx: () => activeIdx,
-    mount(container, idx) {
-      if (!container) return;
-      if (activeCleanup) { activeCleanup(); activeCleanup = null; }
-      activeIdx = clamp(typeof idx === 'number' ? idx : 0, 0, LAB_META.length - 1);
-      container.innerHTML = '';
-      labEl = document.createElement('div');
-      labEl.className = 'method-lab is-modal';
-      labEl.id = 'methodLab';
-      labEl.setAttribute('role', 'region');
-      labEl.setAttribute('aria-label', 'Interactive Method Lab');
-      container.appendChild(labEl);
-      renderShell();
-    },
-    unmount() {
-      if (activeCleanup) { activeCleanup(); activeCleanup = null; }
-      labEl = null;
-      syncMethodCues();
-    }
+    mount,
+    unmount
   };
 
-  // Re-render on live language switch
-  window.addEventListener('archive:lang', () => {
-    syncMethodCues();
-    if (labEl && labEl.isConnected) renderShell();
-  });
-
-  syncMethodCues();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindMethodsSection);
+  } else {
+    bindMethodsSection();
+  }
 })();
