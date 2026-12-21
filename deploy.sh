@@ -36,6 +36,11 @@ if [ -d "$ROOT/papers" ]; then
   ssh_remote 'mkdir -p /var/www/personal-papers'
   rsync -az --delete --exclude '._*' --exclude '.DS_Store' -e "$RSH" "$ROOT/papers/" "$HOST:/var/www/personal-papers/"
 fi
+if [ -d "$ROOT/videos" ]; then
+  echo "    syncing hosted videos -> /var/www/personal-videos/"
+  ssh_remote 'mkdir -p /var/www/personal-videos'
+  rsync -az --delete --exclude '._*' --exclude '.DS_Store' -e "$RSH" "$ROOT/videos/" "$HOST:/var/www/personal-videos/"
+fi
 
 echo "==> 3/6 upload login page, keygate and vhost"
 rsync -az -e "$RSH" "$ROOT/server/login.html" "$HOST:/var/www/personal-gate/login.html"
@@ -56,6 +61,12 @@ if [ -d /var/www/personal-papers ]; then
   chmod 755 /var/www/personal-papers
   find /var/www/personal-papers -type f -exec chmod 644 {} +
   find /var/www/personal-papers -name '._*' -delete 2>/dev/null || true
+fi
+if [ -d /var/www/personal-videos ]; then
+  chown -R www-data:www-data /var/www/personal-videos
+  chmod 755 /var/www/personal-videos
+  find /var/www/personal-videos -type f -exec chmod 644 {} +
+  find /var/www/personal-videos -name '._*' -delete 2>/dev/null || true
 fi
 find /var/www/personal /var/www/personal-gate -name '._*' -delete 2>/dev/null || true
 chown root:root /var/www/personal-gate/login.html

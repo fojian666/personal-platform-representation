@@ -27,3 +27,6 @@ tools/make_cv.js
 
 # hosted paper PDFs (deployed separately to /var/www/personal-papers, never commit)
 papers/
+
+# hosted demo videos (deployed separately to /var/www/personal-videos, never commit)
+videos/

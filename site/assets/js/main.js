@@ -487,6 +487,9 @@
       status: "工作论文 / 初稿（10 页）",
       img: "assets/img/p2-verso.webp",
       pdf: "papers/p2-verso.pdf",
+      video: "videos/p2-verso.mp4",
+      videoPreview: "videos/p2-verso-preview.mp4",
+      videoCaption: "演示视频：Verso 单图遮挡感知落位与真实桌面零重训推演（ICME 2027 Demo）。",
       alt: "Verso 单图遮挡感知落位与一步微移示意",
       caption: "Figure: occlusion-aware placement and one-step correction on real tabletop data.",
       problem: "单张已校准的桌面照片，只肯交出桌面平面与可见的轮廓；每一件遮挡物的背面厚度、每一段被挡住的桌沿，都藏在同一族与图像相符的三维场景里。二维落位网络看不见厚度，像素级深度损失对不可见的背面又给不出梯度。能不能只借“放得成或放不成”的联合反馈，一步找到那个桌面容得下、物体碰不着、正面商标仍看得见的位置？",
@@ -640,6 +643,9 @@
       status: "Working paper / draft (10 pages)",
       img: "assets/img/p2-verso.webp",
       pdf: "papers/p2-verso.pdf",
+      video: "videos/p2-verso.mp4",
+      videoPreview: "videos/p2-verso-preview.mp4",
+      videoCaption: "Demo video: Verso occlusion-aware placement and zero-retraining real tabletop rollout (ICME 2027 Demo).",
       alt: "Verso occlusion-aware placement and one-step correction",
       caption: "Figure: occlusion-aware placement and one-step correction on real tabletop data.",
       problem: "A single calibrated tabletop image gives up only the table plane and the visible contours; the back thickness of every occluder, the hidden edge of the table, live inside a family of 3D scenes consistent with that one picture. 2D placement networks cannot see thickness, and pixel-wise depth losses have zero gradient over the occluded back. Can joint success/failure feedback alone supervise a one-step placement that the table contains, collisions avoid, and the front label still shows?",
@@ -1262,6 +1268,74 @@
     return Promise.resolve();
   }
 
+  function renderModalMedia(item, dims, zoomLabel) {
+    const figHtml = `
+      <figure class="m-figure m-anim" data-media-panel="figure" data-lb-open tabindex="0" role="button" aria-label="${escHtml(zoomLabel)}">
+        <img src="${escHtml(item.img)}" alt="${escHtml(item.alt)}" width="${dims[0]}" height="${dims[1]}">
+        <figcaption>${escHtml(item.caption)}</figcaption>
+      </figure>`;
+    if (!item.video) return figHtml;
+    return `
+      <div class="m-media-bar m-anim">
+        <div class="m-media-tabs" role="tablist" aria-label="${lang === 'en' ? 'Media view' : '媒体视图切换'}">
+          <button type="button" class="m-media-tab is-active" role="tab" aria-selected="true" data-media-tab="figure">${lang === 'en' ? 'FIGURE' : '静态图解'}</button>
+          <button type="button" class="m-media-tab" role="tab" aria-selected="false" data-media-tab="video">${lang === 'en' ? '▶ DEMO VIDEO' : '▶ 演示视频'}</button>
+        </div>
+        <div class="m-speed-group" data-speed-group aria-label="${lang === 'en' ? 'Playback speed' : '播放倍速'}">
+          <button type="button" class="m-speed-btn is-active" data-speed="1">1×</button>
+          <button type="button" class="m-speed-btn" data-speed="1.25">1.25×</button>
+          <button type="button" class="m-speed-btn" data-speed="1.5">1.5×</button>
+        </div>
+      </div>
+      ${figHtml}
+      <figure class="m-video-stage m-anim" data-media-panel="video" hidden>
+        <video class="m-video" controls playsinline preload="metadata" poster="${escHtml(item.img)}" src="${escHtml(item.video)}"></video>
+        <figcaption>${escHtml(item.videoCaption || item.caption)}</figcaption>
+      </figure>`;
+  }
+
+  function wireModalMedia(root) {
+    const tabs = qsa('[data-media-tab]', root);
+    const figPanel = qs('[data-media-panel="figure"]', root);
+    const vidPanel = qs('[data-media-panel="video"]', root);
+    if (!tabs.length || !figPanel || !vidPanel) return;
+    const vid = qs('video', vidPanel);
+    const speedGroup = qs('[data-speed-group]', root);
+    const quickBtn = qs('[data-open-video-tab]', root);
+    const setMode = (mode, autoPlay = false) => {
+      const isVid = mode === 'video';
+      tabs.forEach(t => {
+        const on = t.dataset.mediaTab === mode;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', String(on));
+      });
+      if (quickBtn) quickBtn.classList.toggle('is-active', isVid);
+      figPanel.hidden = isVid;
+      vidPanel.hidden = !isVid;
+      if (speedGroup) speedGroup.classList.toggle('is-visible', isVid);
+      if (vid) {
+        if (isVid && autoPlay) { vid.play().catch(() => {}); }
+        else if (!isVid) { try { vid.pause(); } catch (_) {} }
+      }
+    };
+    tabs.forEach(t => t.addEventListener('click', () => { SFX.click(); setMode(t.dataset.mediaTab, t.dataset.mediaTab === 'video'); }));
+    if (quickBtn) {
+      quickBtn.addEventListener('click', () => {
+        SFX.click();
+        setMode('video', true);
+        vidPanel.scrollIntoView({ behavior: motionOn ? 'smooth' : 'auto', block: 'nearest' });
+      });
+    }
+    qsa('[data-speed]', root).forEach(b => {
+      b.addEventListener('click', () => {
+        SFX.tick();
+        const rate = parseFloat(b.dataset.speed) || 1;
+        if (vid) vid.playbackRate = rate;
+        qsa('[data-speed]', root).forEach(x => x.classList.toggle('is-active', x === b));
+      });
+    });
+  }
+
   function renderPaper(id) {
     const data = getPaperData();
     const p = data[id];
@@ -1281,13 +1355,11 @@
       <p class="m-sub m-anim">${p.subtitle}</p>
       <div class="m-status-row m-anim">
         <span class="m-status">${p.status}</span>
+        ${p.video ? `<button type="button" class="m-video-btn" data-open-video-tab>${lang === 'en' ? '▶ DEMO VIDEO' : '▶ 演示视频'}</button>` : ''}
         ${p.pdf ? `<a class="m-pdf-btn is-primary" href="${p.pdf}" target="_blank" rel="noopener">${lang === 'en' ? 'READ PDF ↗' : '预览全文 PDF ↗'}</a><a class="m-pdf-btn" href="${p.pdf}" download>${lang === 'en' ? 'DOWNLOAD' : '下载 PDF'}</a>` : ''}
         <button type="button" class="m-cite-btn" data-copy-bib="${id}">${lang === 'en' ? 'COPY BIBTEX' : '复制引用 / BIBTEX'}</button>
       </div>
-      <figure class="m-figure m-anim" data-lb-open tabindex="0" role="button" aria-label="${lang === 'en' ? 'Zoom figure' : '点击放大插图'}">
-        <img src="${p.img}" alt="${p.alt}" width="${dims[0]}" height="${dims[1]}">
-        <figcaption>${p.caption}</figcaption>
-      </figure>
+      ${renderModalMedia(p, dims, lang === 'en' ? 'Zoom figure' : '点击放大插图')}
       <div class="m-cols">
         <div>
           <h4 class="m-h m-anim">${lang === 'en' ? 'QUESTION' : '问题 / QUESTION'}</h4>
@@ -1338,6 +1410,7 @@
       fig.addEventListener('click', openLb);
       fig.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLb(); } });
     }
+    wireModalMedia(modalScroll);
     qsa('[data-nav-paper]', modalScroll).forEach(btn => {
       btn.addEventListener('click', () => {
         SFX.click();
@@ -1365,14 +1438,12 @@
       <p class="m-sub m-anim">${escHtml(s.subtitle)}</p>
       <div class="m-status-row m-anim">
         <span class="m-status">${escHtml(s.status)}</span>
+        ${s.video ? `<button type="button" class="m-video-btn" data-open-video-tab>${lang === 'en' ? '▶ DEMO VIDEO' : '▶ 演示视频'}</button>` : ''}
         <a class="m-pdf-btn is-primary" href="${escHtml(s.repo)}" target="_blank" rel="noopener">${escHtml(s.repoLabel)}</a>
         ${s.companionRepo ? `<a class="m-pdf-btn" href="${escHtml(s.companionRepo)}" target="_blank" rel="noopener">${escHtml(s.companionLabel)}</a>` : ''}
         <button type="button" class="m-cite-btn" data-copy-repo="${escHtml(s.repo)}">${lang === 'en' ? 'COPY REPO URL' : '复制仓库地址'}</button>
       </div>
-      <figure class="m-figure m-anim" data-lb-open tabindex="0" role="button" aria-label="${lang === 'en' ? 'Zoom preview' : '点击放大界面图'}">
-        <img src="${escHtml(s.img)}" alt="${escHtml(s.alt)}" width="${dims[0]}" height="${dims[1]}">
-        <figcaption>${escHtml(s.caption)}</figcaption>
-      </figure>
+      ${renderModalMedia(s, dims, lang === 'en' ? 'Zoom preview' : '点击放大界面图')}
       <div class="m-cols">
         <div>
           <h4 class="m-h m-anim">${lang === 'en' ? 'OVERVIEW' : '系统概述 / OVERVIEW'}</h4>
@@ -1424,6 +1495,7 @@
       fig.addEventListener('click', openLb);
       fig.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLb(); } });
     }
+    wireModalMedia(modalScroll);
     qsa('[data-nav-sys]', modalScroll).forEach(btn => {
       btn.addEventListener('click', () => {
         SFX.click();
@@ -1904,6 +1976,7 @@
 
   function closePaper() {
     if (!modalOpen) return;
+    qsa('video', modalScroll).forEach(v => { try { v.pause(); } catch (_) {} });
     unmountActiveLab();
     modal.classList.remove('open');
     modal.setAttribute('aria-hidden', 'true');
@@ -3314,6 +3387,40 @@
       if (img.complete && img.naturalWidth) mark(); else img.addEventListener('load', mark, { once: true });
       if (!img.complete) img.addEventListener('load', () => { syncResearch(); }, { once: true });
     });
+  }
+
+  function initCardVideoPreviews() {
+    const cards = qsa('[data-video-preview]');
+    if (!cards.length) return;
+    const stopAll = () => {
+      cards.forEach(card => {
+        const fig = qs('.paper-fig, .sys-media', card);
+        const vid = qs('video.paper-preview-vid', card);
+        if (fig) fig.classList.remove('is-playing');
+        if (vid) { try { vid.pause(); } catch (_) {} }
+      });
+    };
+    cards.forEach(card => {
+      const src = card.dataset.videoPreview;
+      const fig = qs('.paper-fig, .sys-media', card);
+      const vid = qs('video.paper-preview-vid', card);
+      if (!src || !fig || !vid) return;
+      fig.classList.add('has-video');
+      vid.addEventListener('playing', () => { if (card.matches(':hover')) fig.classList.add('is-playing'); });
+      card.addEventListener('pointerenter', e => {
+        if (e.pointerType === 'touch' || !finePointer || !motionOn || modalOpen || html.classList.contains('reduced')) return;
+        if (!vid.getAttribute('src')) vid.setAttribute('src', src);
+        vid.play().catch(() => {});
+      });
+      const stopOne = () => {
+        fig.classList.remove('is-playing');
+        try { vid.pause(); vid.currentTime = 0; } catch (_) {}
+      };
+      card.addEventListener('pointerleave', stopOne);
+      card.addEventListener('click', stopOne);
+    });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stopAll(); });
+    window.addEventListener('blur', stopAll);
   }
 
   /* ------------------------------------------------------------
@@ -6263,6 +6370,7 @@
     initMagnetic();
     initTilt();
     initImages();
+    initCardVideoPreviews();
     if (!motionOn) {
       applyMotionState(false);
       Field.init();
