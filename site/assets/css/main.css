@@ -3398,7 +3398,19 @@ body.ready .sec-verse.is-paper{opacity:1;transform:none}
 html[data-lang="en"] .loader-verse,
 html[data-lang="en"] .wipe-verse,
 html[data-lang="en"] .sec-verse,
-html[data-lang="en"] .footer-verse{display:none !important}
+html[data-lang="en"] .footer-verse{
+  font-family:var(--font-serif);font-style:italic;letter-spacing:.02em;line-height:1.55;
+}
+html[data-lang="en"] .loader-verse{font-size:clamp(1.02rem,1.45vw,1.22rem);max-width:44ch;margin-inline:auto}
+html[data-lang="en"] .wipe-verse{font-size:clamp(1.04rem,1.5vw,1.3rem);max-width:48ch;margin-inline:auto}
+html[data-lang="en"] .sec-verse{font-size:clamp(.98rem,1.16vw,1.1rem);max-width:58ch}
+html[data-lang="en"] .footer-verse{font-size:clamp(1.02rem,1.35vw,1.2rem);max-width:64ch;margin-inline:auto}
+html[data-lang="en"] .loader-verse cite,
+html[data-lang="en"] .wipe-verse cite,
+html[data-lang="en"] .sec-verse cite,
+html[data-lang="en"] .footer-verse cite{
+  font-style:normal;font-family:var(--font-mono);font-size:.7em;letter-spacing:.08em;
+}
 
 html.reduced .sec-verse.is-paper{opacity:1 !important;transform:none !important}
 @media (max-width:767px){
@@ -3406,4 +3418,8 @@ html.reduced .sec-verse.is-paper{opacity:1 !important;transform:none !important}
   .wipe-verse{font-size:13.5px;letter-spacing:.1em}
   .sec-verse{font-size:13px;letter-spacing:.08em}
   .footer-verse{font-size:13.5px;letter-spacing:.12em}
+  html[data-lang="en"] .loader-verse{font-size:15px;letter-spacing:.015em}
+  html[data-lang="en"] .wipe-verse{font-size:15.5px;letter-spacing:.015em}
+  html[data-lang="en"] .sec-verse{font-size:15px;letter-spacing:.015em}
+  html[data-lang="en"] .footer-verse{font-size:15px;letter-spacing:.015em}
 }

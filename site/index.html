@@ -21,7 +21,7 @@
 <link rel="preload" href="assets/fonts/lxgw-wenkai-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/lxgw-wenkai-medium.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="theme-color" content="#F1EEE5">
-<link rel="stylesheet" href="assets/css/main.css?v=20261221f">
+<link rel="stylesheet" href="assets/css/main.css?v=20261221g">
 <noscript><style>.loader,.cursor,.motion-toggle,.progress,.index{display:none!important}.reveal,.reveal-lines>span,.hero-title .line-in,.hero-statement,.hero-actions,.hero-foot,.hero-canvas,.dossier-head,.dossier-peek,.dossier-list li{opacity:1!important;transform:none!important}.research-pin{height:auto!important}.research-sticky{position:static!important;height:auto!important}.research-track{overflow-x:auto!important;transform:none!important}.marquee-track{animation:none!important}</style></noscript>
 <script>
 (function(){var d=document.documentElement;d.classList.remove('no-js');d.classList.add('js');
@@ -45,7 +45,8 @@ d.dataset.lang=l;if(l==='en')d.lang='en';})();
     <div class="loader-center">
       <div class="loader-kicker mono">NJUPT AI · 06 WORLDS / 06 PAPERS</div>
       <div class="loader-brand">Research <em>Archive</em></div>
-      <p class="loader-verse">问渠那得清如许，为有源头活水来。<cite>— 朱熹</cite></p>
+      <p class="loader-verse" id="loaderVerse"><span>问渠那得清如许，为有源头活水来。</span><cite>— 朱熹</cite></p>
+      <script>if(document.documentElement.dataset.lang==='en'){var lv=document.getElementById('loaderVerse');if(lv)lv.innerHTML='<span>“To see a World in a Grain of Sand, And a Heaven in a Wild Flower.”</span><cite>— William Blake</cite>';}</script>
       <div class="loader-worlds mono" id="loaderWorlds">
         <span style="--wc:#F1EEE5"><i></i>00 PAPER</span>
         <span style="--wc:#9EC5FF"><i></i>01 CHROME</span>
@@ -553,6 +554,6 @@ d.dataset.lang=l;if(l==='en')d.lang='en';})();
 </div>
 
 <script src="assets/js/i18n-data.js?v=20261220zh" defer></script>
-<script src="assets/js/main.js?v=20261221f" defer></script>
+<script src="assets/js/main.js?v=20261221g" defer></script>
 </body>
 </html>

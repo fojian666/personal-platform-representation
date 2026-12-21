@@ -496,7 +496,10 @@
     transition:opacity .65s .48s var(--ease),transform .75s .48s var(--ease);
   }
   body.granted .veil-verse{opacity:1;transform:none}
-  html[lang="en"] .gate-verse,html[lang="en"] .veil-verse{display:none}
+  html[lang="en"] .gate-verse,html[lang="en"] .veil-verse{font-family:var(--serif);font-style:italic;letter-spacing:.02em}
+  html[lang="en"] .gate-verse{font-size:clamp(.98rem,1.28vw,1.12rem);line-height:1.55}
+  html[lang="en"] .gate-verse cite{font-style:normal;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em}
+  html[lang="en"] .veil-verse{font-size:clamp(1.02rem,1.5vw,1.26rem);max-width:34ch;margin-inline:auto;line-height:1.5}
 
   @media (max-width:900px){
     .world-tag span{display:none}
@@ -643,6 +646,9 @@ document.documentElement.dataset.cyber='b';
       footA: '© 2026 研究档案 / 南京邮电大学人工智能学院',
       footB: '六世界档案库 / 单密钥访问',
       veilB: '欢迎回来。',
+      gateVerse: '「花径不曾缘客扫，蓬门今始为君开。」',
+      gatePoet: '— 杜甫《客至》',
+      veilVerse: '花径不曾缘客扫，蓬门今始为君开。',
       brand: '研究档案', brandSub: 'RESEARCH ARCHIVE',
       switchLabel: 'EN', switchAria: 'EN — Switch to English',
       showKey: '显示', hideKey: '隐藏', showKeyAria: '显示访问密钥', hideKeyAria: '隐藏访问密钥'
@@ -664,6 +670,9 @@ document.documentElement.dataset.cyber='b';
       footA: '© 2026 Research Archive / School of Artificial Intelligence, NJUPT',
       footB: 'Six-world archive / single-key access',
       veilB: 'Welcome back.',
+      gateVerse: '“I dwell in Possibility — A fairer House than Prose.”',
+      gatePoet: '— Emily Dickinson',
+      veilVerse: 'I dwell in Possibility — A fairer House than Prose.',
       brand: 'Research Archive', brandSub: 'NJUPT AI / 2026',
       switchLabel: '中文', switchAria: '中文 — 切换到中文',
       showKey: 'SHOW', hideKey: 'HIDE', showKeyAria: 'Show access key', hideKeyAria: 'Hide access key'
@@ -728,6 +737,14 @@ document.documentElement.dataset.cyber='b';
     document.getElementById('footA').textContent = t.footA;
     document.getElementById('footB').textContent = t.footB;
     document.getElementById('veilB').textContent = t.veilB;
+    const gv = document.getElementById('gateVerse');
+    if (gv) {
+      const gs = gv.querySelector('span'); const gc = gv.querySelector('cite');
+      if (gs) gs.textContent = t.gateVerse;
+      if (gc) gc.textContent = t.gatePoet;
+    }
+    const vv = document.getElementById('veilVerse');
+    if (vv) vv.textContent = t.veilVerse;
     document.getElementById('brandMark').textContent = t.brand;
     document.getElementById('brandSub').textContent = t.brandSub;
     input.placeholder = t.placeholder;

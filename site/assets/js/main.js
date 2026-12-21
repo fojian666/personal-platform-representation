@@ -1263,6 +1263,7 @@
     }
     syncDossierLang();
     syncDockLang();
+    syncVersesLang();
     if (langBtn) {
       langBtn.textContent = l === 'en' ? '中文' : 'EN';
       langBtn.setAttribute('aria-label', l === 'en' ? '中文 — 切换到中文' : 'EN — Switch to English');
@@ -3120,6 +3121,7 @@
      ------------------------------------------------------------ */
   let openCommandPalette = () => {};
   let syncDockLang = () => {};
+  let syncVersesLang = () => {};
   function initCommandPalette() {
     const overlay = qs('#cmdOverlay');
     const dialog = qs('#cmdDialog');
@@ -3351,7 +3353,7 @@
         {
           ico: '✦',
           title: lang === 'en' ? 'Open a Random Paper' : '随机打开一篇论文',
-          sub: lang === 'en' ? 'Jump straight into a random dossier' : '从 6 篇研究工作里随机抽取一篇打开详情',
+          sub: lang === 'en' ? 'Jump straight into a random paper' : '从 6 篇研究工作里随机抽取一篇打开详情',
           tag: 'RAND',
           kw: 'random discover lucky 随机 探索 漫游',
           run: () => {
@@ -3501,7 +3503,7 @@
           <div class="cp-metrics">${mHtml}</div>
           <div class="cp-tags">${tHtml}</div>
           <div class="cp-actions">
-            <button type="button" class="cp-btn primary" data-cp-act="open">${lang === 'en' ? 'OPEN DOSSIER ↵' : '打开详情 ↵'}</button>
+            <button type="button" class="cp-btn primary" data-cp-act="open">${lang === 'en' ? 'OPEN PAPER ↵' : '打开详情 ↵'}</button>
             ${p.pdf ? `<a class="cp-btn" href="${escHtml(p.pdf)}" target="_blank" rel="noopener">PDF ↗</a>` : ''}
             <button type="button" class="cp-btn" data-cp-act="bib">${lang === 'en' ? 'COPY BIBTEX' : '复制 BIBTEX'}</button>
             <button type="button" class="cp-btn" data-cp-act="graph">${lang === 'en' ? 'GRAPH VIEW' : '图谱视图'}</button>
@@ -4037,7 +4039,7 @@
         return {
           html: `<p>${isEn ? 'Picked a random paper for you:' : '随机为你抽取一篇论文：'} <strong>${escHtml(p.num)} · ${escHtml(p.title)}</strong></p><p>${escHtml(p.subtitle)}</p>${formatPaperMetricsList(p)}`,
           actions: [
-            { label: isEn ? 'Open Dossier' : '打开论文详情', primary: true, run: () => openPaper(pickId, null, null) },
+            { label: isEn ? 'Open Paper' : '打开论文详情', primary: true, run: () => openPaper(pickId, null, null) },
             { label: 'Copy BibTeX', run: () => copyTextSafe(buildBibTeX(pickId)).then(() => flashToast(`COPIED ${p.title} BIBTEX ✓`)) }
           ]
         };
@@ -4550,36 +4552,46 @@
         sel: '#research', cls: 'wipe-01', fx: 'mercury', code: '// 00 → 01',
         from: 'paper', fromDark: false, fromNum: '00', fromTitle: 'PAPER DESK', fromSub: 'ARCHIVAL STUDY',
         fromVerse: '俱怀逸兴壮思飞，欲上青天览明月。', fromPoet: '李白',
+        fromVerseEn: 'To strive, to seek, to find, and not to yield.', fromPoetEn: 'Alfred, Lord Tennyson',
         to: 'chrome', toDark: true, toNum: '01', toTitle: 'LIQUID CHROME', toSub: 'RESEARCH ARCHIVE',
-        toVerse: '滟滟随波千万里，何处春江无月明。', toPoet: '张若虚'
+        toVerse: '滟滟随波千万里，何处春江无月明。', toPoet: '张若虚',
+        toVerseEn: 'The tide is full, the moon lies fair upon the straits.', toPoetEn: 'Matthew Arnold'
       },
       {
         sel: '#systems', cls: 'wipe-12', fx: 'orbit', code: '// 01 → 02',
         from: 'chrome', fromDark: true, fromNum: '01', fromTitle: 'LIQUID CHROME', fromSub: 'BLUEPRINT VAULT',
         fromVerse: '滟滟随波千万里，何处春江无月明。', fromPoet: '张若虚',
+        fromVerseEn: 'The tide is full, the moon lies fair upon the straits.', fromPoetEn: 'Matthew Arnold',
         to: 'stars', toDark: true, toNum: '02', toTitle: 'CONSTELLATION', toSub: 'SYSTEMS ORBIT',
-        toVerse: '星垂平野阔，月涌大江流。', toPoet: '杜甫'
+        toVerse: '星垂平野阔，月涌大江流。', toPoet: '杜甫',
+        toVerseEn: 'Ye stars! which are the poetry of heaven!', toPoetEn: 'Lord Byron'
       },
       {
         sel: '#ideas', cls: 'wipe-23', fx: 'prism', code: '// 02 → 03',
         from: 'stars', fromDark: true, fromNum: '02', fromTitle: 'CONSTELLATION', fromSub: 'STAR FIELD',
         fromVerse: '星垂平野阔，月涌大江流。', fromPoet: '杜甫',
+        fromVerseEn: 'Ye stars! which are the poetry of heaven!', fromPoetEn: 'Lord Byron',
         to: 'holo', toDark: true, toNum: '03', toTitle: 'HOLO CARD', toSub: 'OPEN IDEAS',
-        toVerse: '云销雨霁，彩彻区明。', toPoet: '王勃'
+        toVerse: '云销雨霁，彩彻区明。', toPoet: '王勃',
+        toVerseEn: 'Life, like a dome of many-coloured glass, stains the white radiance of Eternity.', toPoetEn: 'Percy Bysshe Shelley'
       },
       {
         sel: '#methods', cls: 'wipe-34', fx: 'cyber', code: '// 03 → 04',
         from: 'holo', fromDark: true, fromNum: '03', fromTitle: 'HOLO CARD', fromSub: 'PRISM DECK',
         fromVerse: '云销雨霁，彩彻区明。', fromPoet: '王勃',
+        fromVerseEn: 'Life, like a dome of many-coloured glass, stains the white radiance of Eternity.', fromPoetEn: 'Percy Bysshe Shelley',
         to: 'cyber', toDark: true, toNum: '04', toTitle: 'CYBERPUNK', toSub: 'METHODS LOG',
-        toVerse: '东风夜放花千树，更吹落、星如雨。', toPoet: '辛弃疾'
+        toVerse: '东风夜放花千树，更吹落、星如雨。', toPoet: '辛弃疾',
+        toVerseEn: 'Do not go gentle into that good night. Rage, rage against the dying of the light.', toPoetEn: 'Dylan Thomas'
       },
       {
         sel: '#about', cls: 'wipe-45', fx: 'vhs', code: '// 04 → 05',
         from: 'cyber', fromDark: true, fromNum: '04', fromTitle: 'CYBERPUNK', fromSub: 'NIGHT SECTOR',
         fromVerse: '东风夜放花千树，更吹落、星如雨。', fromPoet: '辛弃疾',
+        fromVerseEn: 'Do not go gentle into that good night. Rage, rage against the dying of the light.', fromPoetEn: 'Dylan Thomas',
         to: 'vapor', toDark: true, toNum: '05', toTitle: 'VAPORWAVE', toSub: 'SUNSET HORIZON',
-        toVerse: '落霞与孤鹜齐飞，秋水共长天一色。', toPoet: '王勃'
+        toVerse: '落霞与孤鹜齐飞，秋水共长天一色。', toPoet: '王勃',
+        toVerseEn: 'Whose dwelling is the light of setting suns, and the round ocean and the living air.', toPoetEn: 'William Wordsworth'
       }
     ];
     const splitWipeChars = str => {
@@ -4610,7 +4622,7 @@
               '<span class="wipe-kicker mono">' + sp.fromNum + ' // DEPARTING</span>' +
               '<div class="wipe-title" data-text="' + sp.fromTitle + '">' + splitWipeChars(sp.fromTitle) + '</div>' +
               '<span class="wipe-sub mono">' + sp.fromSub + '</span>' +
-              '<p class="wipe-verse"><span>' + sp.fromVerse + '</span><cite>— ' + sp.fromPoet + '</cite></p>' +
+              '<p class="wipe-verse" data-zh="' + sp.fromVerse + '" data-zh-poet="' + sp.fromPoet + '" data-en="' + sp.fromVerseEn + '" data-en-poet="' + sp.fromPoetEn + '"><span>' + sp.fromVerse + '</span><cite>— ' + sp.fromPoet + '</cite></p>' +
             '</div>' +
           '</div>' +
           '<div class="wipe-layer is-to w-' + sp.to + '">' +
@@ -4619,7 +4631,7 @@
               '<span class="wipe-kicker mono">' + sp.toNum + ' // ENTERING</span>' +
               '<div class="wipe-title" data-text="' + sp.toTitle + '">' + splitWipeChars(sp.toTitle) + '</div>' +
               '<span class="wipe-sub mono">' + sp.toSub + '</span>' +
-              '<p class="wipe-verse"><span>' + sp.toVerse + '</span><cite>— ' + sp.toPoet + '</cite></p>' +
+              '<p class="wipe-verse" data-zh="' + sp.toVerse + '" data-zh-poet="' + sp.toPoet + '" data-en="' + sp.toVerseEn + '" data-en-poet="' + sp.toPoetEn + '"><span>' + sp.toVerse + '</span><cite>— ' + sp.toPoet + '</cite></p>' +
             '</div>' +
           '</div>' +
           '<div class="wipe-blade">' +
@@ -4800,21 +4812,25 @@
       body.appendChild(ov);
     }
 
-    // Classical Chinese poetry epigraphs (mounted after i18nTargets resolves paths; hidden in EN)
+    // Bilingual poetry epigraphs (Classical Chinese in ZH · Classic English poetry in EN)
     const secVerses = [
-      ['#hero .hero-actions', '俱怀逸兴壮思飞，欲上青天览明月。', '李白', 'is-paper'],
-      ['#research .research-intro .sec-lead', '滟滟随波千万里，何处春江无月明。', '张若虚', 'is-chrome'],
-      ['#systems .sec-head .sec-lead', '星垂平野阔，月涌大江流。', '杜甫', 'is-stars'],
-      ['#ideas .sec-head .sec-lead', '云销雨霁，彩彻区明。', '王勃', 'is-holo'],
-      ['#methods .sec-lead', '东风夜放花千树，更吹落、星如雨。', '辛弃疾', 'is-cyber'],
-      ['#about .about-bio:last-of-type', '落霞与孤鹜齐飞，秋水共长天一色。', '王勃', 'is-vapor']
+      ['#hero .hero-actions', '俱怀逸兴壮思飞，欲上青天览明月。', '李白', 'To strive, to seek, to find, and not to yield.', 'Alfred, Lord Tennyson', 'is-paper'],
+      ['#research .research-intro .sec-lead', '滟滟随波千万里，何处春江无月明。', '张若虚', 'The tide is full, the moon lies fair upon the straits.', 'Matthew Arnold', 'is-chrome'],
+      ['#systems .sec-head .sec-lead', '星垂平野阔，月涌大江流。', '杜甫', 'Ye stars! which are the poetry of heaven!', 'Lord Byron', 'is-stars'],
+      ['#ideas .sec-head .sec-lead', '云销雨霁，彩彻区明。', '王勃', 'Life, like a dome of many-coloured glass, stains the white radiance of Eternity.', 'Percy Bysshe Shelley', 'is-holo'],
+      ['#methods .sec-lead', '东风夜放花千树，更吹落、星如雨。', '辛弃疾', 'Do not go gentle into that good night. Rage, rage against the dying of the light.', 'Dylan Thomas', 'is-cyber'],
+      ['#about .about-bio:last-of-type', '落霞与孤鹜齐飞，秋水共长天一色。', '王勃', 'Whose dwelling is the light of setting suns, and the round ocean and the living air.', 'William Wordsworth', 'is-vapor']
     ];
-    secVerses.forEach(([sel, line, poet, cls]) => {
+    secVerses.forEach(([sel, zh, zhPoet, en, enPoet, cls]) => {
       const anchor = qs(sel);
       if (!anchor || (anchor.nextElementSibling && anchor.nextElementSibling.classList.contains('sec-verse'))) return;
       const p = document.createElement('p');
       p.className = 'sec-verse ' + cls;
-      p.innerHTML = '<span>「' + line + '」</span><cite>— ' + poet + '</cite>';
+      p.dataset.zh = zh;
+      p.dataset.zhPoet = zhPoet;
+      p.dataset.en = en;
+      p.dataset.enPoet = enPoet;
+      p.innerHTML = '<span></span><cite></cite>';
       anchor.insertAdjacentElement('afterend', p);
     });
 
@@ -4823,9 +4839,34 @@
       const fv = document.createElement('p');
       fv.className = 'footer-verse container';
       fv.id = 'footerVerse';
-      fv.innerHTML = '<span>「行到水穷处，坐看云起时。」</span><cite>— 王维《终南别业》</cite>';
+      fv.dataset.zh = '行到水穷处，坐看云起时。';
+      fv.dataset.zhPoet = '王维《终南别业》';
+      fv.dataset.en = 'We shall not cease from exploration, and the end of all our exploring will be to arrive where we started and know the place for the first time.';
+      fv.dataset.enPoet = 'T. S. Eliot';
+      fv.innerHTML = '<span></span><cite></cite>';
       footerEl.appendChild(fv);
     }
+
+    syncVersesLang = () => {
+      const isEn = lang === 'en';
+      qsa('.wipe-verse').forEach(el => {
+        const sp = qs('span', el), ct = qs('cite', el);
+        if (sp) sp.textContent = isEn ? ('“' + (el.dataset.en || '') + '”') : (el.dataset.zh || '');
+        if (ct) ct.textContent = '— ' + (isEn ? (el.dataset.enPoet || '') : (el.dataset.zhPoet || ''));
+      });
+      qsa('.sec-verse, #footerVerse').forEach(el => {
+        const sp = qs('span', el), ct = qs('cite', el);
+        if (sp) sp.textContent = isEn ? ('“' + (el.dataset.en || '') + '”') : ('「' + (el.dataset.zh || '') + '」');
+        if (ct) ct.textContent = '— ' + (isEn ? (el.dataset.enPoet || '') : (el.dataset.zhPoet || ''));
+      });
+      const lv = qs('#loaderVerse');
+      if (lv) {
+        const sp = qs('span', lv), ct = qs('cite', lv);
+        if (sp) sp.textContent = isEn ? '“To see a World in a Grain of Sand, And a Heaven in a Wild Flower.”' : '问渠那得清如许，为有源头活水来。';
+        if (ct) ct.textContent = isEn ? '— William Blake' : '— 朱熹';
+      }
+    };
+    syncVersesLang();
   }
 
   function boot() {
