@@ -15,6 +15,7 @@
 @font-face{font-family:"LXGW WenKai";src:url("../fonts/lxgw-wenkai-medium.woff2?v=20261221x") format("woff2");font-weight:500;font-style:normal;font-display:swap}
 
 :root{
+  color-scheme:only light;
   --paper:#F1EEE5;
   --paper-2:#E8E4D9;
   --paper-3:#FAF8F2;
