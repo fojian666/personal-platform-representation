@@ -4614,6 +4614,7 @@
       el.setAttribute('aria-hidden', 'true');
       el.style.setProperty('--p', '0');
       el.style.setProperty('--heat', '0');
+      const isEnNow = lang === 'en';
       el.innerHTML =
         '<div class="wipe-stage">' +
           '<div class="wipe-layer is-from w-' + sp.from + '">' +
@@ -4622,7 +4623,7 @@
               '<span class="wipe-kicker mono">' + sp.fromNum + ' // DEPARTING</span>' +
               '<div class="wipe-title" data-text="' + sp.fromTitle + '">' + splitWipeChars(sp.fromTitle) + '</div>' +
               '<span class="wipe-sub mono">' + sp.fromSub + '</span>' +
-              '<p class="wipe-verse" data-zh="' + sp.fromVerse + '" data-zh-poet="' + sp.fromPoet + '" data-en="' + sp.fromVerseEn + '" data-en-poet="' + sp.fromPoetEn + '"><span>' + sp.fromVerse + '</span><cite>— ' + sp.fromPoet + '</cite></p>' +
+              '<p class="wipe-verse" data-zh="' + sp.fromVerse + '" data-zh-poet="' + sp.fromPoet + '" data-en="' + sp.fromVerseEn + '" data-en-poet="' + sp.fromPoetEn + '"><span>' + (isEnNow ? ('“' + sp.fromVerseEn + '”') : sp.fromVerse) + '</span><cite>— ' + (isEnNow ? sp.fromPoetEn : sp.fromPoet) + '</cite></p>' +
             '</div>' +
           '</div>' +
           '<div class="wipe-layer is-to w-' + sp.to + '">' +
@@ -4631,7 +4632,7 @@
               '<span class="wipe-kicker mono">' + sp.toNum + ' // ENTERING</span>' +
               '<div class="wipe-title" data-text="' + sp.toTitle + '">' + splitWipeChars(sp.toTitle) + '</div>' +
               '<span class="wipe-sub mono">' + sp.toSub + '</span>' +
-              '<p class="wipe-verse" data-zh="' + sp.toVerse + '" data-zh-poet="' + sp.toPoet + '" data-en="' + sp.toVerseEn + '" data-en-poet="' + sp.toPoetEn + '"><span>' + sp.toVerse + '</span><cite>— ' + sp.toPoet + '</cite></p>' +
+              '<p class="wipe-verse" data-zh="' + sp.toVerse + '" data-zh-poet="' + sp.toPoet + '" data-en="' + sp.toVerseEn + '" data-en-poet="' + sp.toPoetEn + '"><span>' + (isEnNow ? ('“' + sp.toVerseEn + '”') : sp.toVerse) + '</span><cite>— ' + (isEnNow ? sp.toPoetEn : sp.toPoet) + '</cite></p>' +
             '</div>' +
           '</div>' +
           '<div class="wipe-blade">' +
@@ -4874,6 +4875,7 @@
     SFX.init();
     applyLanguage(lang, { initial: true });
     initCyberUI();
+    syncVersesLang();
     initSectionThemes();
     initLightbox();
     initResearchGraph();
