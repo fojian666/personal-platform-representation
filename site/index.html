@@ -21,7 +21,7 @@
 <link rel="preload" href="assets/fonts/lxgw-wenkai-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/lxgw-wenkai-medium.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="theme-color" content="#F1EEE5">
-<link rel="stylesheet" href="assets/css/main.css?v=20261221j">
+<link rel="stylesheet" href="assets/css/main.css?v=20261221l">
 <noscript><style>.loader,.cursor,.motion-toggle,.progress,.index{display:none!important}.reveal,.reveal-lines>span,.hero-title .line-in,.hero-statement,.hero-actions,.hero-foot,.hero-canvas,.dossier-head,.dossier-peek,.dossier-list li{opacity:1!important;transform:none!important}.research-pin{height:auto!important}.research-sticky{position:static!important;height:auto!important}.research-track{overflow-x:auto!important;transform:none!important}.marquee-track{animation:none!important}</style></noscript>
 <script>
 (function(){var d=document.documentElement;d.classList.remove('no-js');d.classList.add('js');
@@ -329,44 +329,55 @@ d.dataset.lang=l;if(l==='en')d.lang='en';})();
         <h2 class="sec-title reveal-lines"><span>Systems</span></h2>
         <p class="sec-lead">研究不只停在 PDF 里。这些系统把论文里的机制变成能安装、能回放、能查错的工具，也逼着我把每一个指标追到源头。</p>
       </div>
+    </div>
 
-      <div class="sys-grid">
-        <article class="sys sys-wide reveal">
+    <div class="sys-carousel" id="sysCarousel">
+      <div class="sys-top container">
+        <span class="sys-hint mono" id="sysHint">Engineering Systems / 2026 / 自动轮播</span>
+        <div class="sys-ctrl">
+          <button type="button" class="ctrl-btn magnetic" data-mag="4" id="sysPrev" aria-label="上一个系统">←</button>
+          <span class="sys-counter mono" id="sysCounter">01 / 03</span>
+          <button type="button" class="ctrl-btn magnetic" data-mag="4" id="sysNext" aria-label="下一个系统">→</button>
+        </div>
+      </div>
+
+      <div class="sys-track" id="sysTrack" tabindex="0" role="region" aria-label="工程系统列表">
+        <article class="sys" data-sys="s1">
           <div class="sys-media tilt">
             <div class="tilt-inner">
-              <img src="assets/img/s1-parcelbridge-sys.webp" alt="ParcelBridge-CA 多情景模拟结果图" loading="lazy" width="1400" height="710">
+              <img src="assets/img/s1-parcelbridge-sys.webp" alt="ParcelBridge-CA 多情景模拟结果图" loading="eager" width="1400" height="710">
             </div>
           </div>
           <div class="sys-body">
-            <span class="sys-cat mono">RESEARCH ARTIFACT / 软著 V1.0</span>
+            <div class="sys-meta mono"><span>01 / 03</span><span class="sys-cat">RESEARCH ARTIFACT / 软著 V1.0</span></div>
             <h3 class="sys-title">ParcelBridge-CA 演示系统</h3>
             <p>把论文里的框架做成可安装的工具：模型接入 CA 逐轮推演，前端回放每一轮分配，结果导出 6 波段 GeoTIFF 与 ZIP；服务重启后可以断点续跑，7/7 接口与权限回归测试通过。</p>
             <ul class="sys-tags"><li>FastAPI</li><li>React</li><li>SQLite</li><li>GeoTIFF</li></ul>
           </div>
         </article>
 
-        <article class="sys sys-half reveal">
+        <article class="sys" data-sys="s2">
           <div class="sys-media tilt">
             <div class="tilt-inner">
               <img src="assets/img/s2-iot.webp" alt="时空智能物联网系统平台界面截图" loading="lazy" width="1400" height="972">
             </div>
           </div>
           <div class="sys-body">
-            <span class="sys-cat mono">SPATIOTEMPORAL IOT DEMO</span>
+            <div class="sys-meta mono"><span>02 / 03</span><span class="sys-cat">SPATIOTEMPORAL IOT DEMO</span></div>
             <h3 class="sys-title">时空智能物联网系统 / 平安区</h3>
             <p>以青海海东平安区湟水河流域为虚拟场景的空天地感知演示平台：无人机一网统飞、时空一张图、知识图谱（56 实体 / 126 关系 / 7 知识域），以及规则引擎兜底的物联大模型。</p>
             <ul class="sys-tags"><li>MapLibre</li><li>知识图谱</li><li>无人机</li><li>SSE</li></ul>
           </div>
         </article>
 
-        <article class="sys sys-half reveal">
+        <article class="sys" data-sys="s3">
           <div class="sys-media tilt">
             <div class="tilt-inner">
               <img src="assets/img/s3-farmland.webp" alt="高分遥感耕地切片示例" loading="lazy" width="512" height="512">
             </div>
           </div>
           <div class="sys-body">
-            <span class="sys-cat mono">AI + GIS PLATFORM / PHASE 1</span>
+            <div class="sys-meta mono"><span>03 / 03</span><span class="sys-cat">AI + GIS PLATFORM / PHASE 1</span></div>
             <h3 class="sys-title">金陵阡陌 / AI 耕地智能体系统</h3>
             <p>面向耕地保护与国土空间治理的基础底座：PostGIS 空间库、FastAPI 服务与 Streamlit 一张图原型，统一承接遥感耕地变化线索的入库、查询与展示。</p>
             <ul class="sys-tags"><li>PostGIS</li><li>FastAPI</li><li>Streamlit</li><li>Docker</li></ul>
@@ -374,6 +385,10 @@ d.dataset.lang=l;if(l==='en')d.lang='en';})();
         </article>
       </div>
 
+      <div class="sys-progress container" aria-hidden="true"><span id="sysBar"></span></div>
+    </div>
+
+    <div class="container sys-foot">
       <a class="more-link mono" href="https://github.com/fojian666" target="_blank" rel="noopener">MORE CODE &amp; EXPERIMENTS ON GITHUB <span>↗</span></a>
     </div>
   </section>
@@ -552,7 +567,7 @@ d.dataset.lang=l;if(l==='en')d.lang='en';})();
   </div>
 </div>
 
-<script src="assets/js/i18n-data.js?v=20261221k" defer></script>
-<script src="assets/js/main.js?v=20261221j" defer></script>
+<script src="assets/js/i18n-data.js?v=20261221l" defer></script>
+<script src="assets/js/main.js?v=20261221l" defer></script>
 </body>
 </html>

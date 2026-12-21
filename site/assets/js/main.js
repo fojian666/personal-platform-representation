@@ -240,6 +240,179 @@
   });
 
   /* ------------------------------------------------------------
+     1.5 Systems carousel (mirrors Research carousel rhythm & controls)
+     ------------------------------------------------------------ */
+  const sysSection = qs('#systems');
+  const sysTrack = qs('#sysTrack');
+  const sysCards = qsa('#systems .sys');
+  const sysCounter = qs('#sysCounter');
+  const sysBar = qs('#sysBar');
+  const sysPrevBtn = qs('#sysPrev');
+  const sysNextBtn = qs('#sysNext');
+  const totalSys = sysCards.length;
+  let currentSys = 0;
+  let sysGlideRaf = 0, sysAutoTimer = null, sysInView = false, sysUserHoldUntil = 0;
+
+  function setSysCounter(i) {
+    if (!totalSys) return;
+    const idx = clamp(Math.round(i), 0, totalSys - 1);
+    currentSys = idx;
+    if (sysCounter) sysCounter.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(totalSys).padStart(2, '0')}`;
+  }
+  function updateSysFocus() {
+    if (!sysCards.length) return;
+    const cx = window.innerWidth / 2;
+    const span = Math.max(window.innerWidth * 0.62, 420);
+    sysCards.forEach(c => {
+      const r = c.getBoundingClientRect();
+      if (!r.width) return;
+      const d = Math.abs(r.left + r.width / 2 - cx);
+      c.style.setProperty('--off', clamp(d / span, 0, 1).toFixed(3));
+    });
+  }
+  function updateSysCounterFromScroll() {
+    if (!sysTrack || !sysCards.length) return;
+    const center = window.innerWidth / 2;
+    let best = 0, bestD = Infinity;
+    sysCards.forEach((c, i) => {
+      const r = c.getBoundingClientRect();
+      const d = Math.abs(r.left + r.width / 2 - center);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    setSysCounter(best);
+    updateSysFocus();
+    const maxScroll = Math.max(1, sysTrack.scrollWidth - sysTrack.clientWidth);
+    if (sysBar) sysBar.style.setProperty('--sprog', clamp(sysTrack.scrollLeft / maxScroll, 0, 1).toFixed(4));
+  }
+  function sysTarget(i) {
+    const card = sysCards[i];
+    if (!card || !sysTrack) return 0;
+    return Math.max(0, card.offsetLeft - (sysTrack.clientWidth - card.offsetWidth) / 2);
+  }
+  function cancelSysGlide(restoreSnap = true) {
+    if (sysGlideRaf) { cancelAnimationFrame(sysGlideRaf); sysGlideRaf = 0; }
+    if (sysTrack && restoreSnap) sysTrack.style.scrollSnapType = '';
+  }
+  function glideToSys(idx, duration, done) {
+    if (!sysTrack || !sysCards[idx]) return;
+    const target = sysTarget(idx);
+    const from = sysTrack.scrollLeft;
+    const dist = target - from;
+    if (Math.abs(dist) < 1 || !motionOn || html.classList.contains('reduced') || !sysTrack.animate) {
+      cancelSysGlide();
+      sysTrack.scrollLeft = target;
+      setSysCounter(idx);
+      updateSysFocus();
+      if (done) done();
+      return;
+    }
+    cancelSysGlide(false);
+    sysTrack.style.scrollSnapType = 'none';
+    const t0 = performance.now();
+    const step = now => {
+      const t = clamp((now - t0) / duration, 0, 1);
+      sysTrack.scrollLeft = from + dist * easeInOutCubic(t);
+      if (t < 1) { sysGlideRaf = requestAnimationFrame(step); }
+      else {
+        sysGlideRaf = 0;
+        sysTrack.scrollLeft = target;
+        sysTrack.style.scrollSnapType = '';
+        setSysCounter(idx);
+        updateSysFocus();
+        if (done) done();
+      }
+    };
+    sysGlideRaf = requestAnimationFrame(step);
+  }
+  function softWrapSys(idx, done) {
+    if (!sysTrack || !sysCards[idx]) return;
+    cancelSysGlide();
+    const jump = () => {
+      sysTrack.scrollLeft = sysTarget(idx);
+      setSysCounter(idx);
+      updateSysFocus();
+      if (sysTrack.animate) {
+        const a = sysTrack.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease' });
+        a.finished.then(() => done && done()).catch(() => done && done());
+      } else if (done) done();
+    };
+    if (sysTrack.animate && motionOn && !html.classList.contains('reduced')) {
+      const a = sysTrack.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease' });
+      a.finished.then(jump).catch(jump);
+    } else jump();
+  }
+  function clearSysAutoplay() {
+    if (sysAutoTimer) { clearTimeout(sysAutoTimer); sysAutoTimer = null; }
+  }
+  function scheduleSysAutoplay(delay = 2200) {
+    clearSysAutoplay();
+    if (!sysInView || !motionOn || modalOpen || totalSys < 2 || html.classList.contains('reduced')) return;
+    const wait = Math.max(delay, sysUserHoldUntil - Date.now());
+    if (wait <= 0) return;
+    sysAutoTimer = setTimeout(() => {
+      sysAutoTimer = null;
+      if (!sysInView || !motionOn || modalOpen || totalSys < 2 || html.classList.contains('reduced')) return;
+      if (Date.now() < sysUserHoldUntil) { scheduleSysAutoplay(sysUserHoldUntil - Date.now()); return; }
+      const next = (Math.max(0, currentSys) + 1) % totalSys;
+      if (next === 0) softWrapSys(0, () => scheduleSysAutoplay());
+      else glideToSys(next, 2800, () => scheduleSysAutoplay());
+    }, wait);
+  }
+  function goToSys(i, opts = {}) {
+    if (!totalSys) return;
+    const wrap = opts.wrap !== false;
+    const raw = Math.round(i);
+    const idx = wrap ? ((raw % totalSys) + totalSys) % totalSys : clamp(raw, 0, totalSys - 1);
+    const wrapped = raw < 0 || raw >= totalSys;
+    clearSysAutoplay();
+    sysUserHoldUntil = 0;
+    if (wrapped) softWrapSys(idx, () => scheduleSysAutoplay(3600));
+    else glideToSys(idx, opts.duration || 760, () => scheduleSysAutoplay(3600));
+  }
+  if (sysTrack && totalSys) {
+    let sysScrollRaf = 0;
+    sysTrack.addEventListener('scroll', () => {
+      if (sysScrollRaf) return;
+      sysScrollRaf = requestAnimationFrame(() => { sysScrollRaf = 0; updateSysCounterFromScroll(); });
+    }, { passive: true });
+    if (sysPrevBtn) sysPrevBtn.addEventListener('click', () => { SFX.tick(); goToSys(currentSys - 1); });
+    if (sysNextBtn) sysNextBtn.addEventListener('click', () => { SFX.tick(); goToSys(currentSys + 1); });
+    sysCards.forEach((card, i) => {
+      card.addEventListener('click', e => {
+        if (e.target.closest('a, button')) return;
+        if (i !== currentSys) { SFX.tick(); goToSys(i); }
+      });
+    });
+    sysTrack.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); goToSys(currentSys + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); goToSys(currentSys - 1); }
+      sysUserHoldUntil = Date.now() + 6000;
+    });
+    const holdSys = () => { sysUserHoldUntil = Date.now() + 6000; cancelSysGlide(); clearSysAutoplay(); };
+    sysTrack.addEventListener('pointerdown', holdSys);
+    sysTrack.addEventListener('touchstart', holdSys, { passive: true });
+    sysTrack.addEventListener('wheel', e => {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 0) holdSys();
+    }, { passive: true });
+    document.addEventListener('pointerup', () => {
+      if (sysInView && sysUserHoldUntil > Date.now()) scheduleSysAutoplay(sysUserHoldUntil - Date.now());
+    });
+    if (sysSection && 'IntersectionObserver' in window) {
+      new IntersectionObserver(entries => {
+        entries.forEach(en => {
+          sysInView = en.isIntersecting;
+          if (sysInView) scheduleSysAutoplay(1100); else clearSysAutoplay();
+        });
+      }, { threshold: 0.18 }).observe(sysSection);
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) clearSysAutoplay(); else scheduleSysAutoplay();
+    });
+    window.addEventListener('resize', () => { updateSysCounterFromScroll(); }, { passive: true });
+    requestAnimationFrame(updateSysCounterFromScroll);
+  }
+
+  /* ------------------------------------------------------------
      2. Paper dialog data
      ------------------------------------------------------------ */
   const PAPER_DATA_ZH = {
@@ -3234,7 +3407,8 @@
           sys: { title, cat, desc, img: imgEl ? imgEl.getAttribute('src') : '', tags },
           run: () => {
             closeCmd();
-            card.scrollIntoView({ behavior: motionOn ? 'smooth' : 'auto', block: 'center' });
+            smoothJumpTo('#systems');
+            setTimeout(() => goToSys(i, { duration: 640 }), 220);
           }
         });
       });
