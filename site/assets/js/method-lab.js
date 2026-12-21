@@ -1140,21 +1140,28 @@
 
     function puckMoving(){ return hypot(puck.vx, puck.vy) > 5 || (blocker && hypot(blocker.vx, blocker.vy) > 5); }
 
+    const toStagePos = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = rect.width ? (stageW / rect.width) : 1;
+      const sy = rect.height ? (stageH / rect.height) : 1;
+      return { x: (e.clientX - rect.left) * sx, y: (e.clientY - rect.top) * sy };
+    };
     canvas.addEventListener('pointerdown', (e) => {
       if (finished || puckMoving() || strokesLeft <= 0) return;
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      const { x, y } = toStagePos(e);
       if (hypot(x - puck.x, y - puck.y) <= puck.r + 38) {
         dragging = true;
         dragPos = { x, y };
-        canvas.setPointerCapture(e.pointerId);
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
       }
     });
     canvas.addEventListener('pointermove', (e) => {
       if (!dragging) return;
-      const rect = canvas.getBoundingClientRect();
-      dragPos = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      dragPos = toStagePos(e);
     });
+    const cancelDrag = () => { dragging = false; };
+    canvas.addEventListener('pointercancel', cancelDrag);
+    canvas.addEventListener('lostpointercapture', cancelDrag);
     canvas.addEventListener('pointerup', () => {
       if (!dragging) return;
       dragging = false;

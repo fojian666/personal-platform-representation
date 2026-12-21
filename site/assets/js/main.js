@@ -4308,19 +4308,23 @@
       return null;
     }
 
+    let dragStartX = 0, dragStartY = 0;
     canvas.addEventListener('pointerdown', e => {
       const r = canvas.getBoundingClientRect();
-      const hit = hitTest(e.clientX - r.left, e.clientY - r.top);
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      const hit = hitTest(x, y);
       if (hit) {
         dragging = hit; dragMoved = false;
+        dragStartX = x; dragStartY = y;
         canvas.classList.add('dragging');
-        canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+        try { canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); } catch (_) {}
       }
     });
     canvas.addEventListener('pointermove', e => {
       const r = canvas.getBoundingClientRect();
       const x = e.clientX - r.left, y = e.clientY - r.top;
       if (dragging) {
+        if (!dragMoved && Math.hypot(x - dragStartX, y - dragStartY) <= 5) return;
         dragging.x = clamp(x, 42, W - 42);
         dragging.y = clamp(y, 42, H - 56);
         dragging.vx = 0; dragging.vy = 0;
@@ -4434,10 +4438,17 @@
     let scope = 'all', allItems = [], items = [], activeIdx = 0, toastTimer = 0;
 
     function hlText(text, q) {
-      const safe = escHtml(text);
-      if (!q) return safe;
+      const raw = String(text == null ? '' : text);
+      if (!q) return escHtml(raw);
       const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      return safe.replace(new RegExp('(' + escapedQ + ')', 'ig'), '<mark>$1</mark>');
+      const re = new RegExp(escapedQ, 'ig');
+      let out = '', last = 0, m;
+      while ((m = re.exec(raw)) !== null) {
+        if (!m[0].length) { re.lastIndex++; continue; }
+        out += escHtml(raw.slice(last, m.index)) + '<mark>' + escHtml(m[0]) + '</mark>';
+        last = m.index + m[0].length;
+      }
+      return out + escHtml(raw.slice(last));
     }
     function flashToast(msg) {
       if (!footStatus) return;
@@ -5608,7 +5619,8 @@
       chatFeed.appendChild(think);
       chatFeed.scrollTop = chatFeed.scrollHeight;
       setTimeout(() => {
-        if (think.parentNode) think.remove();
+        if (!think.parentNode) return;
+        think.remove();
         appendChatMsg('bot', res.html, { actions: res.actions, chips: res.chips });
         SFX.tick();
       }, 170);
