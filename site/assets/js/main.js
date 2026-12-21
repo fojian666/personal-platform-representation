@@ -774,9 +774,9 @@
     "kicker": "RESEARCH ARTIFACT / 软著 V1.0",
     "title": "ParcelBridge-CA 演示系统",
     "subtitle": "规划许可文本与元胞自动机耦合的城镇扩张逐轮推演工具",
-    "status": "软著 V1.0 · 仓库整理中",
-    "repo": "https://github.com/fojian666",
-    "repoLabel": "访问 GITHUB 主页 ↗",
+    "status": "软著 V1.0 · GitHub 仓库",
+    "repo": "https://github.com/fojian666/ParcelBridge-CA",
+    "repoLabel": "查看 GITHUB 仓库 ↗",
     "companionRepo": "",
     "companionLabel": "",
     "img": "assets/img/s1-parcelbridge-sys.webp",
@@ -804,7 +804,7 @@
       ],
       [
         "软著 V1.0",
-        "断点续跑 · 独立仓库待公开"
+        "断点续跑 · MIT 开源参考实现"
       ]
     ],
     "tags": [
@@ -814,7 +814,7 @@
       "GeoTIFF",
       "Cellular Automata"
     ],
-    "deploy": "当前成果已获软件著作权 V1.0，因涉及部分受限规划许可与遥感数据脱敏，暂未公开独立仓库；可先通过 GitHub 主页查看关联代码与后续发布动态。"
+    "deploy": "已获软件著作权 V1.0，参考实现与基准脚本托管于 GitHub（ParcelBridge-CA，MIT 协议）。本地配置 Python 环境与 PARCELBRIDGE_ROOT 数据目录后即可运行各城市基准与演示流程。"
   },
   "s2": {
     "num": "02",
@@ -970,9 +970,9 @@
     "kicker": "RESEARCH ARTIFACT / SOFTWARE COPYRIGHT V1.0",
     "title": "ParcelBridge-CA Demo System",
     "subtitle": "Step-by-step urban expansion simulator coupling planning-permit text with cellular automata",
-    "status": "Software Copyright V1.0 · Repo Preparing",
-    "repo": "https://github.com/fojian666",
-    "repoLabel": "OPEN GITHUB PROFILE ↗",
+    "status": "Software Copyright V1.0 · GitHub Repo",
+    "repo": "https://github.com/fojian666/ParcelBridge-CA",
+    "repoLabel": "VIEW GITHUB REPO ↗",
     "companionRepo": "",
     "companionLabel": "",
     "img": "assets/img/s1-parcelbridge-sys.webp",
@@ -1000,7 +1000,7 @@
       ],
       [
         "Copyright V1.0",
-        "Checkpoint resume · standalone repo pending"
+        "Checkpoint resume · MIT reference repo"
       ]
     ],
     "tags": [
@@ -1010,7 +1010,7 @@
       "GeoTIFF",
       "Cellular Automata"
     ],
-    "deploy": "Registered under Software Copyright V1.0. Because portions of the planning-permit and imagery pipeline require data sanitization, the standalone repository is being prepared; visit the GitHub profile for related releases."
+    "deploy": "Registered under Software Copyright V1.0 with reference implementation and benchmark scripts hosted on GitHub (ParcelBridge-CA, MIT License). Configure Python and PARCELBRIDGE_ROOT locally to run the city benchmarks and demo pipeline."
   },
   "s2": {
     "num": "02",
