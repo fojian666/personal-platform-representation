@@ -366,10 +366,10 @@
         <div class="mlab-kpi"><b id="caViol">0</b><span>${isEn ? 'REDLINE VIOLATIONS' : '红线违规格'}</span></div>
       </div>
       <div class="mlab-legend mono">
-        <span><i style="background:#f5b961"></i>${isEn ? 'Urban Core' : '现状建成区'}</span>
-        <span><i style="background:#00e5ff"></i>${isEn ? 'New Growth' : '新增扩张'}</span>
-        <span><i style="background:#38d39f"></i>${isEn ? 'Redline' : '保护红线'}</span>
-        <span><i style="border:1.5px dashed rgba(255,255,255,.55);background:transparent"></i>${isEn ? 'Target Corridor' : '真实扩张廊道'}</span>
+        <span><i style="background:#D68E2A"></i>${isEn ? 'Urban Core' : '现状建成区'}</span>
+        <span><i style="background:#1D39FF"></i>${isEn ? 'New Growth' : '新增扩张'}</span>
+        <span><i style="background:#0E8A5F"></i>${isEn ? 'Redline' : '保护红线'}</span>
+        <span><i style="border:1.5px dashed rgba(22,22,21,.55);background:transparent"></i>${isEn ? 'Target Corridor' : '真实扩张廊道'}</span>
       </div>
       <label class="mlab-toggle">
         <input type="checkbox" id="caGate" checked>
@@ -420,7 +420,7 @@
       cellW = (cw - pad * 2) / COLS;
       cellH = (ch - pad * 2) / ROWS;
 
-      ctx.fillStyle = '#070b14';
+      ctx.fillStyle = '#FAF8F2';
       ctx.fillRect(0, 0, cw, ch);
 
       for (let r = 0; r < ROWS; r++) {
@@ -431,20 +431,20 @@
 
           // Cell fill
           if (v === 1) {
-            ctx.fillStyle = 'rgba(245, 185, 97, 0.78)';
+            ctx.fillStyle = 'rgba(214, 142, 42, 0.72)';
           } else if (v === 2) {
-            ctx.fillStyle = 'rgba(42, 188, 134, 0.28)';
+            ctx.fillStyle = 'rgba(14, 138, 95, 0.20)';
           } else if (v === 3) {
             const isViol = baseGrid[r][c] === 2;
-            ctx.fillStyle = isViol ? 'rgba(255, 68, 102, 0.85)' : 'rgba(0, 229, 255, 0.72)';
+            ctx.fillStyle = isViol ? 'rgba(201, 42, 76, 0.82)' : 'rgba(29, 57, 255, 0.72)';
           } else {
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
+            ctx.fillStyle = 'rgba(22, 22, 21, 0.028)';
           }
           ctx.fillRect(x + 1.5, y + 1.5, cellW - 3, cellH - 3);
 
           // Redline hatch
           if (baseGrid[r][c] === 2) {
-            ctx.strokeStyle = v === 3 ? 'rgba(255, 120, 150, 0.85)' : 'rgba(56, 211, 159, 0.55)';
+            ctx.strokeStyle = v === 3 ? 'rgba(255, 255, 255, 0.78)' : 'rgba(14, 138, 95, 0.58)';
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.moveTo(x + 3, y + cellH - 3);
@@ -455,7 +455,7 @@
           // Truth corridor dashed outline
           if (truthMask[r][c]) {
             ctx.save();
-            ctx.strokeStyle = v === 3 ? 'rgba(180, 255, 255, 0.85)' : 'rgba(220, 232, 255, 0.34)';
+            ctx.strokeStyle = v === 3 ? 'rgba(255, 255, 255, 0.92)' : 'rgba(22, 22, 21, 0.45)';
             ctx.lineWidth = 1;
             ctx.setLineDash([3, 3]);
             ctx.strokeRect(x + 2.5, y + 2.5, cellW - 5, cellH - 5);
@@ -463,7 +463,7 @@
           }
 
           // Subtle grid border
-          ctx.strokeStyle = 'rgba(140, 175, 230, 0.1)';
+          ctx.strokeStyle = 'rgba(22, 22, 21, 0.10)';
           ctx.lineWidth = 1;
           ctx.strokeRect(x + 1, y + 1, cellW - 2, cellH - 2);
         }
@@ -473,7 +473,7 @@
       if (hoverCell) {
         const [hr, hc] = hoverCell;
         const x = pad + hc * cellW, y = pad + hr * cellH;
-        ctx.strokeStyle = 'rgba(255, 46, 136, 0.85)';
+        ctx.strokeStyle = 'rgba(201, 42, 76, 0.88)';
         ctx.lineWidth = 1.6;
         ctx.strokeRect(x + 1.5, y + 1.5, cellW - 3, cellH - 3);
       }
@@ -483,17 +483,17 @@
         const cx = pad + (pc + 0.5) * cellW;
         const cy = pad + (pr + 0.5) * cellH;
         ctx.save();
-        ctx.strokeStyle = 'rgba(255, 46, 136, 0.35)';
+        ctx.strokeStyle = 'rgba(201, 42, 76, 0.40)';
         ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.arc(cx, cy, cellW * 1.45, 0, Math.PI * 2);
         ctx.stroke();
 
-        ctx.fillStyle = '#ff2e88';
+        ctx.fillStyle = '#C92A4C';
         ctx.beginPath();
         ctx.arc(cx, cy, Math.min(cellW, cellH) * 0.3, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#fff';
+        ctx.fillStyle = '#FFFFFF';
         ctx.font = '600 10px monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -504,10 +504,10 @@
       const { fom, viol } = computeMetrics();
       elRound.textContent = `${round} / 6`;
       elFom.textContent = `${fom.toFixed(1)}%`;
-      elFom.style.color = fom >= 62 && viol === 0 ? '#38d39f' : '#eaf3ff';
+      elFom.style.color = fom >= 62 && viol === 0 ? '#0E8A5F' : '#161615';
       elPermits.textContent = `${permits.length} / 3`;
       elViol.textContent = String(viol);
-      elViol.style.color = viol > 0 ? '#ff5478' : '#38d39f';
+      elViol.style.color = viol > 0 ? '#C92A4C' : '#0E8A5F';
     }
 
     function stepCA() {
@@ -669,9 +669,9 @@
         <div class="mlab-kpi"><b id="occState">--</b><span>${isEn ? 'POSE STATUS' : '落位判定'}</span></div>
       </div>
       <div class="mlab-legend mono">
-        <span><i style="background:#00e5ff"></i>${isEn ? 'Object (Drag)' : '待落位物块（可拖）'}</span>
-        <span><i style="background:#f5b961"></i>${isEn ? 'Front Occluder' : '前景遮挡物'}</span>
-        <span><i style="background:rgba(255,46,136,.42)"></i>${isEn ? 'Hidden Back-Face Cone' : '单视角未知盲区'}</span>
+        <span><i style="background:#0086A8"></i>${isEn ? 'Object (Drag)' : '待落位物块（可拖）'}</span>
+        <span><i style="background:#D68E2A"></i>${isEn ? 'Front Occluder' : '前景遮挡物'}</span>
+        <span><i style="background:rgba(201,42,76,.36)"></i>${isEn ? 'Hidden Back-Face Cone' : '单视角未知盲区'}</span>
       </div>
       <label class="mlab-toggle">
         <input type="checkbox" id="occRays" checked>
@@ -751,19 +751,19 @@
       const ev = evaluate();
 
       // Background
-      ctx.fillStyle = '#070b14';
+      ctx.fillStyle = '#FAF8F2';
       ctx.fillRect(0, 0, cw, ch);
 
       // Tabletop support surface
       const tx = cw * 0.08, ty = ch * 0.1, tw = cw * 0.84, th = ch * 0.72;
-      ctx.fillStyle = 'rgba(20, 28, 46, 0.72)';
-      ctx.strokeStyle = 'rgba(0, 229, 255, 0.24)';
+      ctx.fillStyle = '#EFECE2';
+      ctx.strokeStyle = 'rgba(22, 22, 21, 0.30)';
       ctx.lineWidth = 1.2;
       ctx.fillRect(tx, ty, tw, th);
       ctx.strokeRect(tx, ty, tw, th);
 
       // Subtle table grid
-      ctx.strokeStyle = 'rgba(130, 170, 230, 0.07)';
+      ctx.strokeStyle = 'rgba(22, 22, 21, 0.08)';
       ctx.lineWidth = 1;
       for (let gx = tx + 28; gx < tx + tw; gx += 28) {
         ctx.beginPath(); ctx.moveTo(gx, ty); ctx.lineTo(gx, ty + th); ctx.stroke();
@@ -778,11 +778,11 @@
       ev.cone.forEach(([cx, cy], i) => (i === 0 ? ctx.moveTo(cx, cy) : ctx.lineTo(cx, cy)));
       ctx.closePath();
       const grad = ctx.createLinearGradient(0, ev.y1, 0, 12);
-      grad.addColorStop(0, 'rgba(255, 46, 136, 0.34)');
-      grad.addColorStop(1, 'rgba(255, 46, 136, 0.06)');
+      grad.addColorStop(0, 'rgba(201, 42, 76, 0.24)');
+      grad.addColorStop(1, 'rgba(201, 42, 76, 0.05)');
       ctx.fillStyle = grad;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 46, 136, 0.45)';
+      ctx.strokeStyle = 'rgba(201, 42, 76, 0.55)';
       ctx.setLineDash([4, 4]);
       ctx.stroke();
       ctx.restore();
@@ -790,14 +790,14 @@
       // Sightlines + Conformal safety margin
       if (showRays) {
         ctx.save();
-        ctx.strokeStyle = 'rgba(0, 229, 255, 0.28)';
+        ctx.strokeStyle = 'rgba(0, 134, 168, 0.40)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(ev.cam.x, ev.cam.y); ctx.lineTo(ev.cone[2][0], ev.cone[2][1]);
         ctx.moveTo(ev.cam.x, ev.cam.y); ctx.lineTo(ev.cone[3][0], ev.cone[3][1]);
         ctx.stroke();
 
-        ctx.strokeStyle = 'rgba(245, 185, 97, 0.48)';
+        ctx.strokeStyle = 'rgba(194, 120, 3, 0.65)';
         ctx.setLineDash([5, 4]);
         ctx.strokeRect(
           ev.x1 - ev.marginPx, ev.y1 - ev.marginPx,
@@ -807,36 +807,36 @@
       }
 
       // Foreground occluder
-      ctx.fillStyle = 'rgba(245, 185, 97, 0.85)';
-      ctx.strokeStyle = '#ffe2a8';
+      ctx.fillStyle = 'rgba(214, 142, 42, 0.88)';
+      ctx.strokeStyle = '#9E620C';
       ctx.lineWidth = 1.4;
       ctx.fillRect(ev.x1, ev.y1, ev.ow, ev.oh);
       ctx.strokeRect(ev.x1, ev.y1, ev.ow, ev.oh);
-      ctx.fillStyle = '#09101c';
+      ctx.fillStyle = '#FAF8F2';
       ctx.font = '600 10px monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(isEn ? 'OCCLUDER' : '前景遮挡物', ev.ox, ev.oy);
 
       // Camera icon
-      ctx.fillStyle = '#9ec5ff';
+      ctx.fillStyle = '#1D39FF';
       ctx.beginPath();
       ctx.arc(ev.cam.x, ev.cam.y, 6, 0, Math.PI * 2);
       ctx.fill();
       ctx.font = '600 10px monospace';
-      ctx.fillStyle = '#9ec5ff';
+      ctx.fillStyle = '#1D39FF';
       ctx.fillText(isEn ? 'RGB-D VIEW' : '单视角相机', ev.cam.x, ev.cam.y - 12);
 
       // Draggable object
       ctx.save();
       ctx.beginPath();
       ctx.arc(ev.px, ev.py, ev.rad, 0, Math.PI * 2);
-      ctx.fillStyle = ev.safe ? 'rgba(56, 211, 159, 0.88)' : (ev.risk > 0 ? 'rgba(255, 72, 114, 0.86)' : 'rgba(0, 229, 255, 0.85)');
+      ctx.fillStyle = ev.safe ? '#0E8A5F' : (ev.risk > 0 ? '#C92A4C' : '#0086A8');
       ctx.fill();
       ctx.lineWidth = 2;
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = '#FFFFFF';
       ctx.stroke();
-      ctx.fillStyle = '#071018';
+      ctx.fillStyle = '#FFFFFF';
       ctx.font = '700 10px monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -845,12 +845,12 @@
 
       // Update KPIs
       elRisk.textContent = `${ev.risk}%`;
-      elRisk.style.color = ev.risk === 0 ? '#38d39f' : '#ff5478';
+      elRisk.style.color = ev.risk === 0 ? '#0E8A5F' : '#C92A4C';
       elStab.textContent = `${ev.stab}%`;
-      elStab.style.color = ev.stab === 100 ? '#38d39f' : '#f5b961';
+      elStab.style.color = ev.stab === 100 ? '#0E8A5F' : '#B4690E';
       elClear.textContent = `${ev.clearMm} mm`;
       elState.textContent = ev.safe ? (isEn ? 'SAFE ✓' : '安全落位 ✓') : (isEn ? 'UNSAFE' : '存在风险');
-      elState.style.color = ev.safe ? '#38d39f' : '#ff5478';
+      elState.style.color = ev.safe ? '#0E8A5F' : '#C92A4C';
     }
 
     function updatePos(e) {
@@ -994,11 +994,11 @@
       const rad = thetaDeg * Math.PI / 180;
       const ux = Math.cos(rad), uy = -Math.sin(rad); // canvas y inverted
 
-      ctx.fillStyle = '#070b14';
+      ctx.fillStyle = '#FAF8F2';
       ctx.fillRect(0, 0, cw, ch);
 
       // Polar grid
-      ctx.strokeStyle = 'rgba(140, 175, 230, 0.12)';
+      ctx.strokeStyle = 'rgba(22, 22, 21, 0.14)';
       ctx.lineWidth = 1;
       [0.35, 0.7, 1].forEach(f => {
         ctx.beginPath(); ctx.arc(cx, cy, R * f, 0, Math.PI * 2); ctx.stroke();
@@ -1016,9 +1016,9 @@
         ctx.moveTo(cx, cy);
         ctx.arc(cx, cy, R * 1.04, -rad - halfAng, -rad + halfAng);
         ctx.closePath();
-        ctx.fillStyle = 'rgba(255, 46, 136, 0.14)';
+        ctx.fillStyle = 'rgba(201, 42, 76, 0.13)';
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 46, 136, 0.45)';
+        ctx.strokeStyle = 'rgba(201, 42, 76, 0.52)';
         ctx.setLineDash([4, 4]);
         ctx.stroke();
         ctx.restore();
@@ -1026,7 +1026,7 @@
 
       // Projection axis line
       ctx.save();
-      ctx.strokeStyle = '#ff2e88';
+      ctx.strokeStyle = '#C92A4C';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(cx, cy);
@@ -1036,7 +1036,7 @@
 
       // Orthogonal null-space line
       ctx.save();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.strokeStyle = 'rgba(22, 22, 21, 0.34)';
       ctx.setLineDash([3, 5]);
       ctx.beginPath();
       ctx.moveTo(cx - uy * R, cy + ux * R);
@@ -1051,13 +1051,13 @@
         const res = projectPt(p, ux, uy);
         if (res.disp > 0.58) erasedCount++;
         // trail
-        ctx.strokeStyle = 'rgba(255, 46, 136, 0.35)';
+        ctx.strokeStyle = 'rgba(201, 42, 76, 0.32)';
         ctx.beginPath();
         ctx.moveTo(cx + p.x * R, cy + p.y * R);
         ctx.lineTo(cx + res.nx * R, cy + res.ny * R);
         ctx.stroke();
         // dot
-        ctx.fillStyle = res.disp > 0.58 ? 'rgba(255, 130, 175, 0.45)' : '#ff2e88';
+        ctx.fillStyle = res.disp > 0.58 ? 'rgba(201, 42, 76, 0.34)' : '#C92A4C';
         ctx.beginPath();
         ctx.arc(cx + res.nx * R, cy + res.ny * R, 4.5, 0, Math.PI * 2);
         ctx.fill();
@@ -1069,13 +1069,13 @@
         const res = projectPt(p, ux, uy);
         if (res.disp < 0.22) keptCount++;
         if (res.disp > 0.05) {
-          ctx.strokeStyle = 'rgba(0, 229, 255, 0.32)';
+          ctx.strokeStyle = 'rgba(0, 134, 168, 0.36)';
           ctx.beginPath();
           ctx.moveTo(cx + p.x * R, cy + p.y * R);
           ctx.lineTo(cx + res.nx * R, cy + res.ny * R);
           ctx.stroke();
         }
-        ctx.fillStyle = res.disp < 0.22 ? '#00e5ff' : '#f5b961';
+        ctx.fillStyle = res.disp < 0.22 ? '#0086A8' : '#C27803';
         ctx.beginPath();
         ctx.arc(cx + res.nx * R, cy + res.ny * R, 4.2, 0, Math.PI * 2);
         ctx.fill();
@@ -1084,9 +1084,9 @@
       const erasurePct = Math.round((erasedCount / targetPts.length) * 100);
       const keepPct = Math.round((keptCount / keepPts.length) * 100);
       elRate.textContent = `${erasurePct}%`;
-      elRate.style.color = erasurePct >= 90 ? '#38d39f' : '#ff5478';
+      elRate.style.color = erasurePct >= 90 ? '#0E8A5F' : '#C92A4C';
       elKeep.textContent = `${keepPct}%`;
-      elKeep.style.color = keepPct >= 90 ? '#38d39f' : '#f5b961';
+      elKeep.style.color = keepPct >= 90 ? '#0E8A5F' : '#B4690E';
 
       if (erasurePct >= 90 && keepPct >= 90) markCleared('m3');
     }
@@ -1136,18 +1136,18 @@
           tag: 'MIXED VALENCE · RELIEF',
           quote: '“急诊室门口等了三个小时，医生终于走出来说：只是虚惊一场，完全没事。”',
           proto: [
-            { name: '单维效价 (-5 ~ +5)', verdict: '模型输出：+0.2（近似中性）', desc: '强烈恐惧（-4.2）与强烈释然（+4.4）在单一标尺上正负抵消，导致系统误判为“毫无情绪”。', bars: [['综合效价', 52, '#9aa6c4']] },
-            { name: '强迫二选一 (正/负)', verdict: '模型输出：脆弱翻转（54% 负 / 46% 正）', desc: '只改动提示词顺序，判读结果就在“极度焦虑”与“非常开心”之间来回跳变。', bars: [['判为负面', 54, '#ff5478'], ['判为正面', 46, '#38d39f']] },
-            { name: '分维独立评定 + 证据', verdict: '模型输出：恐惧 86% · 释然 92%', desc: '拆开独立维度后，两种共存情绪同时显形，且可分别锚定到“等了三小时”与“完全没事”。', bars: [['恐惧 / 紧张', 86, '#ff5478'], ['释然 / 安心', 92, '#00e5ff']] }
+            { name: '单维效价 (-5 ~ +5)', verdict: '模型输出：+0.2（近似中性）', desc: '强烈恐惧（-4.2）与强烈释然（+4.4）在单一标尺上正负抵消，导致系统误判为“毫无情绪”。', bars: [['综合效价', 52, '#7A766D']] },
+            { name: '强迫二选一 (正/负)', verdict: '模型输出：脆弱翻转（54% 负 / 46% 正）', desc: '只改动提示词顺序，判读结果就在“极度焦虑”与“非常开心”之间来回跳变。', bars: [['判为负面', 54, '#C92A4C'], ['判为正面', 46, '#0E8A5F']] },
+            { name: '分维独立评定 + 证据', verdict: '模型输出：恐惧 86% · 释然 92%', desc: '拆开独立维度后，两种共存情绪同时显形，且可分别锚定到“等了三小时”与“完全没事”。', bars: [['恐惧 / 紧张', 86, '#C92A4C'], ['释然 / 安心', 92, '#1D39FF']] }
           ]
         },
         en: {
           tag: 'MIXED VALENCE · RELIEF',
           quote: '“After three agonizing hours outside the ER, the doctor stepped out and said it was a false alarm—everything is fine.”',
           proto: [
-            { name: 'Single Valence (-5..+5)', verdict: 'Model Output: +0.2 (Near Neutral)', desc: 'High dread (-4.2) and high relief (+4.4) cancel out on a bipolar scale, falsely reading as flat neutrality.', bars: [['Net Valence', 52, '#9aa6c4']] },
-            { name: 'Forced Binary (Pos/Neg)', verdict: 'Model Output: Fragile Flip (54% Neg / 46% Pos)', desc: 'Simply swapping option order flips the model between pure distress and pure joy.', bars: [['Negative', 54, '#ff5478'], ['Positive', 46, '#38d39f']] },
-            { name: 'Unipolar + Evidence', verdict: 'Model Output: Dread 86% · Relief 92%', desc: 'Decoupled unipolar scales recover both co-occurring emotions and bind each to its exact text span.', bars: [['Dread / Fear', 86, '#ff5478'], ['Relief', 92, '#00e5ff']] }
+            { name: 'Single Valence (-5..+5)', verdict: 'Model Output: +0.2 (Near Neutral)', desc: 'High dread (-4.2) and high relief (+4.4) cancel out on a bipolar scale, falsely reading as flat neutrality.', bars: [['Net Valence', 52, '#7A766D']] },
+            { name: 'Forced Binary (Pos/Neg)', verdict: 'Model Output: Fragile Flip (54% Neg / 46% Pos)', desc: 'Simply swapping option order flips the model between pure distress and pure joy.', bars: [['Negative', 54, '#C92A4C'], ['Positive', 46, '#0E8A5F']] },
+            { name: 'Unipolar + Evidence', verdict: 'Model Output: Dread 86% · Relief 92%', desc: 'Decoupled unipolar scales recover both co-occurring emotions and bind each to its exact text span.', bars: [['Dread / Fear', 86, '#C92A4C'], ['Relief', 92, '#1D39FF']] }
           ]
         }
       },
@@ -1157,18 +1157,18 @@
           tag: 'IRONY · UNMUTE',
           quote: '“太棒了，GPU 集群又在截稿前二十分钟准时掉线，真是贴心。”',
           proto: [
-            { name: '字面极性打分', verdict: '模型输出：+0.68（偏正面）', desc: '被“太棒了”“贴心”等表面褒义词牵引，忽略了“截稿前掉线”的语境冲突。', bars: [['字面正面度', 68, '#f5b961']] },
-            { name: '直接是非提问', verdict: '模型输出：不确定（置信度 51%）', desc: '缺少语用对比框架时，浅层读出头仍受褒义词残差干扰。', bars: [['表面褒义', 49, '#f5b961'], ['反讽判读', 51, '#00e5ff']] },
-            { name: '语境-字面解耦协议', verdict: '模型输出：反讽 95% · 真实情绪：沮丧 91%', desc: '将“字面修辞”与“事件后果”分通道读出，稳定捕获反讽极性翻转。', bars: [['反讽强度', 95, '#ff2e88'], ['真实负面度', 91, '#00e5ff']] }
+            { name: '字面极性打分', verdict: '模型输出：+0.68（偏正面）', desc: '被“太棒了”“贴心”等表面褒义词牵引，忽略了“截稿前掉线”的语境冲突。', bars: [['字面正面度', 68, '#C27803']] },
+            { name: '直接是非提问', verdict: '模型输出：不确定（置信度 51%）', desc: '缺少语用对比框架时，浅层读出头仍受褒义词残差干扰。', bars: [['表面褒义', 49, '#C27803'], ['反讽判读', 51, '#1D39FF']] },
+            { name: '语境-字面解耦协议', verdict: '模型输出：反讽 95% · 真实情绪：沮丧 91%', desc: '将“字面修辞”与“事件后果”分通道读出，稳定捕获反讽极性翻转。', bars: [['反讽强度', 95, '#9B1C52'], ['真实负面度', 91, '#1D39FF']] }
           ]
         },
         en: {
           tag: 'IRONY · UNMUTE',
           quote: '“Wonderful—the GPU cluster went offline right on schedule, twenty minutes before the deadline.”',
           proto: [
-            { name: 'Surface Polarity', verdict: 'Model Output: +0.68 (Positive)', desc: 'Pulled by surface praise (“Wonderful”), missing the pragmatic clash with a pre-deadline outage.', bars: [['Surface Positivity', 68, '#f5b961']] },
-            { name: 'Plain Yes/No Prompt', verdict: 'Model Output: Uncertain (51% Conf.)', desc: 'Without contrastive framing, shallow readout heads remain biased by literal lexical cues.', bars: [['Literal Cue', 49, '#f5b961'], ['Irony Readout', 51, '#00e5ff']] },
-            { name: 'Decoupled Pragmatic Audit', verdict: 'Model Output: Sarcasm 95% · Frustration 91%', desc: 'Separating literal wording from event outcome reliably recovers the inverted pragmatic stance.', bars: [['Sarcasm Score', 95, '#ff2e88'], ['True Negativity', 91, '#00e5ff']] }
+            { name: 'Surface Polarity', verdict: 'Model Output: +0.68 (Positive)', desc: 'Pulled by surface praise (“Wonderful”), missing the pragmatic clash with a pre-deadline outage.', bars: [['Surface Positivity', 68, '#C27803']] },
+            { name: 'Plain Yes/No Prompt', verdict: 'Model Output: Uncertain (51% Conf.)', desc: 'Without contrastive framing, shallow readout heads remain biased by literal lexical cues.', bars: [['Literal Cue', 49, '#C27803'], ['Irony Readout', 51, '#1D39FF']] },
+            { name: 'Decoupled Pragmatic Audit', verdict: 'Model Output: Sarcasm 95% · Frustration 91%', desc: 'Separating literal wording from event outcome reliably recovers the inverted pragmatic stance.', bars: [['Sarcasm Score', 95, '#9B1C52'], ['True Negativity', 91, '#1D39FF']] }
           ]
         }
       }
