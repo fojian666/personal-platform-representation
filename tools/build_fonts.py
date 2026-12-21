@@ -23,8 +23,8 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE_DIR = os.path.join(ROOT, ".fontcache")
 OUT_DIR = os.path.join(ROOT, "site", "assets", "fonts")
-INPUTS = ("site/index.html", "site/assets/js/main.js", "server/login.html", "tools/i18n/en.html")
-CJK_INPUTS = ("site/index.html", "site/assets/js/main.js", "server/login.html")
+INPUTS = ("site/index.html", "site/assets/js/main.js", "site/assets/js/method-lab.js", "server/login.html", "tools/i18n/en.html")
+CJK_INPUTS = ("site/index.html", "site/assets/js/main.js", "site/assets/js/method-lab.js", "server/login.html")
 
 WENKAI_BASE = "https://github.com/lxgw/LxgwWenKai/releases/download/v1.530"
 WENKAI_FONTS = (
