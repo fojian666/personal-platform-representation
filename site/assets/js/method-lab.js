@@ -702,6 +702,7 @@
     });
 
     const onKey = (e) => {
+      if (document.body.classList.contains('cmd-open')) return;
       if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
       if (e.key === '1') { activeTool = 'permit'; renderUI(); }
       else if (e.key === '2') { activeTool = 'levee'; renderUI(); }
@@ -1179,6 +1180,7 @@
     });
 
     const onKey = (e) => {
+      if (document.body.classList.contains('cmd-open')) return;
       if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
       if (e.key === 'e' || e.key === 'E') { triggerScan(); return; }
       if (e.key === 'r' || e.key === 'R') { loadLevel(lvlIdx); return; }
@@ -1787,6 +1789,7 @@
     }, { passive: false });
 
     const onKey = (e) => {
+      if (document.body.classList.contains('cmd-open')) return;
       if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
       if (e.key === 'q' || e.key === 'Q') {
         apertureDeg = clamp(apertureDeg - 4, 18, 72);
@@ -2483,6 +2486,7 @@
     resetBtn.addEventListener('click', () => { clickSfx(); restartCourt(); });
 
     const onKey = (e) => {
+      if (document.body.classList.contains('cmd-open')) return;
       if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
       if (e.key === '1') runProbe('unipolar');
       else if (e.key === '2') runProbe('swap');

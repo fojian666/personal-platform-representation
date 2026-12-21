@@ -109,8 +109,10 @@
   }
 
   /* Gentle rAF glide between cards, slower and softer than native smooth scrolling. */
-  let glideRaf = 0;
+  let glideRaf = 0, wrapGen = 0, wrapAnim = null;
   function cancelGlide(restoreSnap = true) {
+    wrapGen++;
+    if (wrapAnim) { try { wrapAnim.cancel(); } catch (_) {} wrapAnim = null; }
     if (glideRaf) { cancelAnimationFrame(glideRaf); glideRaf = 0; }
     if (researchTrack && restoreSnap) researchTrack.style.scrollSnapType = '';
   }
@@ -151,18 +153,24 @@
   function softWrapTo(idx, done) {
     if (!researchTrack || !papers[idx]) return;
     cancelGlide();
+    const myGen = wrapGen;
     const jump = () => {
+      if (myGen !== wrapGen) return;
+      wrapAnim = null;
       researchTrack.scrollLeft = paperTarget(idx);
       setPaperCounter(idx);
       updatePaperFocus();
       if (researchTrack.animate) {
         const a = researchTrack.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease' });
-        a.finished.then(() => done && done()).catch(() => done && done());
+        wrapAnim = a;
+        const fin = () => { if (myGen !== wrapGen) return; wrapAnim = null; if (done) done(); };
+        a.finished.then(fin).catch(fin);
       } else if (done) done();
     };
     if (researchTrack.animate && motionOn && !html.classList.contains('reduced')) {
       const a = researchTrack.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease' });
-      a.finished.then(jump).catch(jump);
+      wrapAnim = a;
+      a.finished.then(jump).catch(() => {});
     } else jump();
   }
 
@@ -290,7 +298,10 @@
     if (!card || !sysTrack) return 0;
     return Math.max(0, card.offsetLeft - (sysTrack.clientWidth - card.offsetWidth) / 2);
   }
+  let sysWrapGen = 0, sysWrapAnim = null;
   function cancelSysGlide(restoreSnap = true) {
+    sysWrapGen++;
+    if (sysWrapAnim) { try { sysWrapAnim.cancel(); } catch (_) {} sysWrapAnim = null; }
     if (sysGlideRaf) { cancelAnimationFrame(sysGlideRaf); sysGlideRaf = 0; }
     if (sysTrack && restoreSnap) sysTrack.style.scrollSnapType = '';
   }
@@ -328,18 +339,24 @@
   function softWrapSys(idx, done) {
     if (!sysTrack || !sysCards[idx]) return;
     cancelSysGlide();
+    const myGen = sysWrapGen;
     const jump = () => {
+      if (myGen !== sysWrapGen) return;
+      sysWrapAnim = null;
       sysTrack.scrollLeft = sysTarget(idx);
       setSysCounter(idx);
       updateSysFocus();
       if (sysTrack.animate) {
         const a = sysTrack.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease' });
-        a.finished.then(() => done && done()).catch(() => done && done());
+        sysWrapAnim = a;
+        const fin = () => { if (myGen !== sysWrapGen) return; sysWrapAnim = null; if (done) done(); };
+        a.finished.then(fin).catch(fin);
       } else if (done) done();
     };
     if (sysTrack.animate && motionOn && !html.classList.contains('reduced')) {
       const a = sysTrack.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease' });
-      a.finished.then(jump).catch(jump);
+      sysWrapAnim = a;
+      a.finished.then(jump).catch(() => {});
     } else jump();
   }
   function clearSysAutoplay() {
@@ -5142,6 +5159,14 @@
 
     // Resizable bottom-right handle with localStorage persistence
     const dockResize = qs('#dockResize', dialog);
+    function clampDockSize() {
+      const maxW = Math.max(300, window.innerWidth - 28);
+      const maxH = Math.max(300, window.innerHeight - 88);
+      const curW = parseFloat(dialog.style.width);
+      const curH = parseFloat(dialog.style.height);
+      if (Number.isFinite(curW) && curW > maxW) dialog.style.width = Math.round(maxW) + 'px';
+      if (Number.isFinite(curH) && curH > maxH) dialog.style.height = Math.round(maxH) + 'px';
+    }
     function loadDockSize() {
       try {
         const raw = localStorage.getItem('archive-dock-size');
@@ -5814,6 +5839,7 @@
     input.addEventListener('input', () => render(input.value, 0, { animate: false, instantPill: true }));
     window.addEventListener('resize', () => {
       tabDrag.clampPos();
+      clampDockSize();
       if (cmdOpen) {
         dockDrag.clampPos();
         syncModePill(true);
