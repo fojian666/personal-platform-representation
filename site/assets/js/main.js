@@ -391,6 +391,8 @@
           return;
         }
         sDownX = sDownY = null;
+        const sel = window.getSelection && window.getSelection();
+        if (sel && !sel.isCollapsed && sel.toString().trim()) return;
         if (i !== currentSys) { goToSys(i); }
         if (card.dataset.sys) openSystem(card.dataset.sys, card, e);
       });
@@ -2702,6 +2704,8 @@
         el.textContent = formatCount(parseFloat(el.dataset.count), d, el.dataset.prefix || '', el.dataset.suffix || '');
       });
       clearAutoplay();
+      clearSysAutoplay();
+      cancelSysGlide();
       if (methodRailFill) methodRailFill.style.setProperty('--mprog', '1');
       progressBar.style.setProperty('--progress', '0');
       html.classList.remove('has-cursor');
@@ -2712,6 +2716,7 @@
       if (nav) nav.classList.remove('on-dark');
       if (cursor) cursor.classList.remove('on-dark');
       papers.forEach(p => p.style.removeProperty('--off'));
+      sysCards.forEach(c => c.style.removeProperty('--off'));
       worldWipes.forEach(w => {
         w.lastP = 0.5;
         w.lastPct = 50;
@@ -2727,6 +2732,7 @@
       syncResearch();
       if (currentPaper >= 0) centerPaper(currentPaper, false);
       scheduleAutoplay();
+      scheduleSysAutoplay();
       ticking = false;
       requestAnimationFrame(scrollFrame);
     }
@@ -3897,7 +3903,6 @@
     const SCOPES = ['all', 'papers', 'systems', 'ideas', 'sectors', 'commands'];
     let scope = 'all', allItems = [], items = [], activeIdx = 0, toastTimer = 0;
 
-    const escHtml = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     function hlText(text, q) {
       const safe = escHtml(text);
       if (!q) return safe;
@@ -4900,8 +4905,8 @@
         };
       }
 
-      // 5. Systems (3, live DOM)
-      if (/(系统|工程|demo|system|project|星图)/.test(qLow)) {
+      // 5. Systems (live DOM + direct detail modal actions)
+      if (/(系统|工程|demo|system|project|星图|研信|skyeye|金陵|平安区|物联网)/.test(qLow)) {
         const cards = qsa('#systems .sys');
         const rows = cards.map((c, i) => {
           const t = qs('.sys-title', c)?.textContent.trim() || `System ${i + 1}`;
@@ -4909,9 +4914,15 @@
           const desc = qs('.sys-body p', c)?.textContent.trim() || '';
           return `<li><strong>S${i + 1} · ${escHtml(t)}</strong> (<code>${escHtml(cat)}</code>) — ${escHtml(desc)}</li>`;
         }).join('');
+        const sysActions = cards.slice(0, 4).map((c, i) => {
+          const sid = c.dataset.sys || ('s' + (i + 1));
+          const shortTitle = (qs('.sys-title', c)?.textContent.trim() || `S${i + 1}`).split('/')[0].trim();
+          return { label: shortTitle, primary: i === 0, run: () => { closeCmd(); openSystem(sid, null, null); } };
+        });
+        sysActions.push({ label: isEn ? 'Jump to Systems' : '跳转到 02 Systems', run: () => jumpToEl('#systems') });
         return {
           html: `<p>${isEn ? `There are <strong>${cards.length} engineering systems</strong> in Section 02:` : `02 Systems 板块收录 <strong>${cards.length} 个工程系统</strong>：`}</p><ul>${rows}</ul>`,
-          actions: [{ label: isEn ? 'Jump to Systems' : '跳转到 02 Systems', primary: true, run: () => jumpToEl('#systems') }]
+          actions: sysActions
         };
       }
 
