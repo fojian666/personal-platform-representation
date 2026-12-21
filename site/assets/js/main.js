@@ -3187,7 +3187,7 @@
         ].join(' ').toLowerCase();
         out.push({
           scope: 'papers',
-          group: lang === 'en' ? 'PAPERS · 06' : '论文卷宗 / PAPERS',
+          group: lang === 'en' ? 'PAPERS · 06' : '研究论文 / PAPERS',
           ico: p.num,
           title: p.title,
           sub: p.subtitle,
@@ -3255,7 +3255,7 @@
 
       // 4. Sectors (6)
       const sectors = [
-        ['#top', '00', 'Hero / Dossier', 'PAPER DESK', '返回顶部、粒子场与卷宗索引', 'top hero home 顶部 首页'],
+        ['#top', '00', 'Hero / Index', 'PAPER DESK', '返回顶部、粒子场与论文索引', 'top hero home 顶部 首页'],
         ['#research', '01', 'Research', 'LIQUID CHROME', '六篇论文画廊与交互式知识图谱', 'research papers 论文 研究 液态铬'],
         ['#systems', '02', 'Systems', 'CONSTELLATION', '三个工程系统与交互星图', 'systems 工程 系统 星图'],
         ['#ideas', '03', 'Ideas', 'HOLO CARD', '四条开放研究直觉与全息卡片', 'ideas 想法 全息'],
@@ -3350,7 +3350,7 @@
         },
         {
           ico: '✦',
-          title: lang === 'en' ? 'Open a Random Paper' : '随机漫游一篇论文卷宗',
+          title: lang === 'en' ? 'Open a Random Paper' : '随机打开一篇论文',
           sub: lang === 'en' ? 'Jump straight into a random dossier' : '从 6 篇研究工作里随机抽取一篇打开详情',
           tag: 'RAND',
           kw: 'random discover lucky 随机 探索 漫游',
@@ -3592,7 +3592,7 @@
         listRailEl = null;
         list.scrollTop = 0;
         const rawQ = (query || '').trim();
-        list.innerHTML = `<div class="cmd-empty"><div>${lang === 'en' ? 'No matching archive entries.' : '未找到匹配的卷宗、系统或指令。'}</div>${rawQ ? `<button type="button" class="cmd-empty-ask mono" id="cmdAskBotBtn">${lang === 'en' ? `Ask Assistant "${escHtml(rawQ)}" →` : `问对话助手「${escHtml(rawQ)}」→`}</button>` : ''}</div>`;
+        list.innerHTML = `<div class="cmd-empty"><div>${lang === 'en' ? 'No matching archive entries.' : '未找到匹配的论文、系统或指令。'}</div>${rawQ ? `<button type="button" class="cmd-empty-ask mono" id="cmdAskBotBtn">${lang === 'en' ? `Ask Assistant "${escHtml(rawQ)}" →` : `问对话助手「${escHtml(rawQ)}」→`}</button>` : ''}</div>`;
         const askBtn = qs('#cmdAskBotBtn', list);
         if (askBtn) askBtn.addEventListener('click', () => { SFX.click(); setDockMode('chat', false); submitChatQuery(rawQ); });
         renderPreview(null);
@@ -3997,7 +3997,7 @@
         jumpToEl('#research');
         setResearchView('graph');
         return {
-          html: `<p>${isEn ? 'Switched Research to the interactive <strong>Knowledge Graph</strong> view and scrolled to Section 01.' : '已切换到<strong>研究脉络知识图谱</strong>视图，并滚动至 01 Research 板块。节点支持拖拽与点击直达卷宗。'}</p>`,
+          html: `<p>${isEn ? 'Switched Research to the interactive <strong>Knowledge Graph</strong> view and scrolled to Section 01.' : '已切换到<strong>研究脉络知识图谱</strong>视图，并滚动至 01 Research 板块。节点支持拖拽与点击直达论文详情。'}</p>`,
           actions: [{ label: isEn ? 'Back to Gallery' : '切回画廊视图', run: () => { jumpToEl('#research'); setResearchView('gallery'); } }]
         };
       }
@@ -4035,7 +4035,7 @@
         const p = data[pickId];
         lastChatPaperId = pickId;
         return {
-          html: `<p>${isEn ? 'Picked a random dossier for you:' : '随机为你抽取一篇卷宗：'} <strong>${escHtml(p.num)} · ${escHtml(p.title)}</strong></p><p>${escHtml(p.subtitle)}</p>${formatPaperMetricsList(p)}`,
+          html: `<p>${isEn ? 'Picked a random paper for you:' : '随机为你抽取一篇论文：'} <strong>${escHtml(p.num)} · ${escHtml(p.title)}</strong></p><p>${escHtml(p.subtitle)}</p>${formatPaperMetricsList(p)}`,
           actions: [
             { label: isEn ? 'Open Dossier' : '打开论文详情', primary: true, run: () => openPaper(pickId, null, null) },
             { label: 'Copy BibTeX', run: () => copyTextSafe(buildBibTeX(pickId)).then(() => flashToast(`COPIED ${p.title} BIBTEX ✓`)) }
@@ -4082,7 +4082,7 @@
           flashToast(`COPIED ${p.title} BIBTEX ✓`);
           return {
             html: `<p>${isEn ? `Copied BibTeX for <strong>${escHtml(p.title)}</strong>:` : `已复制 <strong>${escHtml(p.title)}</strong> 的 BibTeX 到剪贴板：`}</p><p><code>${escHtml(bib.split('\n')[0])} ...</code></p>`,
-            actions: [{ label: isEn ? 'Open Dossier' : '打开卷宗', primary: true, run: () => openPaper(targetPaperId, null, null) }]
+            actions: [{ label: isEn ? 'Open Paper' : '打开论文详情', primary: true, run: () => openPaper(targetPaperId, null, null) }]
           };
         }
         const askMetrics = /(指标|结果|数据|提升|分数|表现|metric|result|score|benchmark)/.test(qLow);
@@ -4104,7 +4104,7 @@
         return {
           html: bodyHtml,
           actions: [
-            { label: isEn ? 'Open Full Dossier' : '打开完整卷宗', primary: true, run: () => openPaper(targetPaperId, null, null) },
+            { label: isEn ? 'Open Full Details' : '打开完整详情', primary: true, run: () => openPaper(targetPaperId, null, null) },
             ...(p.pdf ? [{ label: isEn ? 'Read PDF ↗' : '预览 PDF ↗', run: () => window.open(p.pdf, '_blank', 'noopener') }] : []),
             { label: 'Copy BibTeX', run: () => copyTextSafe(buildBibTeX(targetPaperId)).then(() => flashToast(`COPIED ${p.title} BIBTEX ✓`)) },
             { label: isEn ? 'Graph View' : '图谱视图', run: () => { jumpToEl('#research'); setResearchView('graph'); } }
@@ -4119,7 +4119,7 @@
           return `<li><strong>${escHtml(p.num)} ${escHtml(p.title)}</strong> (${escHtml(p.kicker)}) — ${escHtml(p.subtitle)} <code>${escHtml(p.status)}</code></li>`;
         }).join('');
         return {
-          html: `<p>${isEn ? 'Archive contains <strong>6 research dossiers</strong>:' : '本卷宗共收录 <strong>6 篇研究工作</strong>：'}</p><ul>${rows}</ul>`,
+          html: `<p>${isEn ? 'Archive contains <strong>6 research papers</strong>:' : '本站共收录 <strong>6 篇研究工作</strong>：'}</p><ul>${rows}</ul>`,
           actions: [
             { label: isEn ? 'Jump to Research' : '跳转到 01 Research', primary: true, run: () => jumpToEl('#research') },
             { label: isEn ? 'Knowledge Graph' : '切换知识图谱', run: () => { jumpToEl('#research'); setResearchView('graph'); } }
@@ -4175,7 +4175,7 @@
         const bio = qs('#about .about-bio')?.textContent.trim() || '';
         const mails = qsa('#about .contact-mails a').map(a => a.textContent.trim()).filter(Boolean);
         return {
-          html: `<p>${escHtml(bio || (isEn ? 'Personal Research Archive at NJUPT.' : '个人研究卷宗，涵盖空间模拟、机器人操作、扩散模型擦除与大语言模型可解释性。'))}</p>${mails.length ? `<p>${isEn ? 'Contact:' : '学术联系：'} ${mails.map(m => `<code>${escHtml(m)}</code>`).join(' · ')}</p>` : ''}`,
+          html: `<p>${escHtml(bio || (isEn ? 'Personal Research Archive at NJUPT.' : '个人研究档案，涵盖空间模拟、机器人操作、扩散模型擦除与大语言模型可解释性。'))}</p>${mails.length ? `<p>${isEn ? 'Contact:' : '学术联系：'} ${mails.map(m => `<code>${escHtml(m)}</code>`).join(' · ')}</p>` : ''}`,
           actions: [{ label: isEn ? 'Jump to About' : '跳转到 05 About', primary: true, run: () => jumpToEl('#about') }]
         };
       }
@@ -4185,7 +4185,7 @@
       if (hits.length) {
         const listHtml = hits.map(it => `<li><strong>${escHtml(it.title)}</strong> (<code>${escHtml(it.tag)}</code>) — ${escHtml(it.sub)}</li>`).join('');
         return {
-          html: `<p>${isEn ? `Found ${hits.length} related entries for "${escHtml(q)}":` : `在卷宗中找到 ${hits.length} 条与「${escHtml(q)}」相关的内容：`}</p><ul>${listHtml}</ul>`,
+          html: `<p>${isEn ? `Found ${hits.length} related entries for "${escHtml(q)}":` : `在档案中找到 ${hits.length} 条与「${escHtml(q)}」相关的内容：`}</p><ul>${listHtml}</ul>`,
           actions: hits.slice(0, 3).map((it, idx) => ({ label: it.title, primary: idx === 0, run: () => it.run() }))
         };
       }
@@ -4208,7 +4208,7 @@
       meta.className = 'chat-msg-meta mono';
       meta.textContent = role === 'user'
         ? (lang === 'en' ? 'YOU' : '你')
-        : (lang === 'en' ? 'ARCHIVE AI · LOCAL' : '卷宗助手 · LOCAL');
+        : (lang === 'en' ? 'ARCHIVE AI · LOCAL' : '档案助手 · LOCAL');
       const bodyEl = document.createElement('div');
       bodyEl.className = 'chat-msg-body';
       bodyEl.innerHTML = contentHtml;
@@ -4252,7 +4252,7 @@
       appendChatMsg('bot',
         `<p>${isEn
           ? 'Hi — I am the built-in <strong>Archive Assistant</strong>. Ask about any paper, compare methods/metrics, or trigger site actions directly.'
-          : '你好，我是内置<strong>卷宗对话助手</strong>。你可以直接追问任意论文的方法与指标、对比两篇工作，或让我直接帮你切换视图与复制 BibTeX。'}</p>`,
+          : '你好，我是内置<strong>研究档案助手</strong>。你可以直接追问任意论文的方法与指标、对比两篇工作，或让我直接帮你切换视图与复制 BibTeX。'}</p>`,
         {
           chips: isEn
             ? ['Compare Verso vs AnisoShift', 'CentraGate key metrics?', 'Overview of 6 papers', 'Open Knowledge Graph']
@@ -4276,7 +4276,7 @@
       }
       const think = document.createElement('div');
       think.className = 'chat-msg is-bot';
-      think.innerHTML = `<div class="chat-msg-meta mono">${lang === 'en' ? 'ARCHIVE AI · THINKING' : '卷宗助手 · 检索中'}</div><div class="chat-msg-body"><span class="chat-thinking"><i></i><i></i><i></i></span></div>`;
+      think.innerHTML = `<div class="chat-msg-meta mono">${lang === 'en' ? 'ARCHIVE AI · THINKING' : '档案助手 · 检索中'}</div><div class="chat-msg-body"><span class="chat-thinking"><i></i><i></i><i></i></span></div>`;
       chatFeed.appendChild(think);
       chatFeed.scrollTop = chatFeed.scrollHeight;
       setTimeout(() => {
@@ -4291,7 +4291,7 @@
       const tabLabel = qs('.float-tab-label', floatTab);
       if (tabLabel) tabLabel.textContent = isEn ? 'CONSOLE · AI' : '控制台 · 对话';
       const titleEl = qs('#dockTitle', dialog);
-      if (titleEl) titleEl.textContent = isEn ? 'ARCHIVE WORKSTATION' : '卷宗悬浮控制台';
+      if (titleEl) titleEl.textContent = isEn ? 'RESEARCH CONSOLE' : '研究控制台';
       const btnConsole = qs('.dock-mode-btn[data-dock-mode="console"]', dockModes);
       const btnChat = qs('.dock-mode-btn[data-dock-mode="chat"]', dockModes);
       if (btnConsole) btnConsole.textContent = isEn ? 'CONSOLE' : '控制台';
@@ -4755,7 +4755,7 @@
             '<div class="dock-brand">' +
               '<span class="dock-grip" aria-hidden="true">⋮⋮</span>' +
               '<span class="dock-dot" aria-hidden="true"></span>' +
-              '<span class="dock-title mono" id="dockTitle">卷宗悬浮控制台</span>' +
+              '<span class="dock-title mono" id="dockTitle">研究控制台</span>' +
             '</div>' +
             '<div class="dock-modes mono" id="dockModes" role="tablist" aria-label="模式切换">' +
               '<span class="dock-mode-pill" id="dockModePill" aria-hidden="true"></span>' +
@@ -4763,8 +4763,8 @@
               '<button type="button" class="dock-mode-btn" data-dock-mode="chat" role="tab" aria-selected="false">对话助手</button>' +
             '</div>' +
             '<div class="dock-ctrls">' +
-              '<button type="button" class="dock-ctrl-btn mono" id="dockResetPos" title="重置位置" aria-label="重置悬浮位置">⌖</button>' +
-              '<button type="button" class="dock-ctrl-btn mono" id="dockMinBtn" title="收起为悬浮标签 (ESC)" aria-label="收起控制台">—</button>' +
+              '<button type="button" class="dock-ctrl-btn" id="dockResetPos" title="重置位置" aria-label="重置悬浮位置"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3.5"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2"/></svg></button>' +
+              '<button type="button" class="dock-ctrl-btn" id="dockMinBtn" title="收起为悬浮标签 (ESC)" aria-label="收起控制台"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.5 8h9"/></svg></button>' +
             '</div>' +
           '</div>' +
           '<div class="cmd-pane cmd-pane-console" id="cmdPaneConsole">' +

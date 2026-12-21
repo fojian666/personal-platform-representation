@@ -2335,11 +2335,12 @@ body.modal-open .float-tab,body.lb-open .float-tab,body.modal-open .mini-hud,bod
 
 .dock-ctrls{display:inline-flex;align-items:center;gap:6px;flex:none}
 .dock-ctrl-btn{
-  width:28px;height:28px;display:grid;place-items:center;border-radius:999px;
+  width:28px;height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;
   border:1px solid var(--cmd-rule);background:var(--cmd-pane);color:var(--cmd-muted);
   font-size:12px;line-height:1;cursor:pointer;
   transition:border-color .18s,color .18s,background .18s,transform .18s;
 }
+.dock-ctrl-btn svg{display:block;flex:none}
 .dock-ctrl-btn:hover{border-color:var(--cmd-accent);color:var(--cmd-accent);background:var(--cmd-accent-soft);transform:scale(1.06)}
 
 /* Dual Panes */
