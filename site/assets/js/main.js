@@ -13,6 +13,7 @@
   const qs = (s, c = document) => c.querySelector(s);
   const qsa = (s, c = document) => Array.from(c.querySelectorAll(s));
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const escHtml = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const lerp = (a, b, t) => a + (b - a) * t;
   const easeOutExpo = t => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
   const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
