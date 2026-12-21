@@ -4549,14 +4549,14 @@
       {
         sel: '#research', cls: 'wipe-01', fx: 'mercury', code: '// 00 → 01',
         from: 'paper', fromDark: false, fromNum: '00', fromTitle: 'PAPER DESK', fromSub: 'ARCHIVAL STUDY',
-        fromVerse: '纸上得来终觉浅，绝知此事要躬行。', fromPoet: '陆游',
+        fromVerse: '俱怀逸兴壮思飞，欲上青天览明月。', fromPoet: '李白',
         to: 'chrome', toDark: true, toNum: '01', toTitle: 'LIQUID CHROME', toSub: 'RESEARCH ARCHIVE',
-        toVerse: '千淘万漉虽辛苦，吹尽狂沙始到金。', toPoet: '刘禹锡'
+        toVerse: '滟滟随波千万里，何处春江无月明。', toPoet: '张若虚'
       },
       {
         sel: '#systems', cls: 'wipe-12', fx: 'orbit', code: '// 01 → 02',
         from: 'chrome', fromDark: true, fromNum: '01', fromTitle: 'LIQUID CHROME', fromSub: 'BLUEPRINT VAULT',
-        fromVerse: '千淘万漉虽辛苦，吹尽狂沙始到金。', fromPoet: '刘禹锡',
+        fromVerse: '滟滟随波千万里，何处春江无月明。', fromPoet: '张若虚',
         to: 'stars', toDark: true, toNum: '02', toTitle: 'CONSTELLATION', toSub: 'SYSTEMS ORBIT',
         toVerse: '星垂平野阔，月涌大江流。', toPoet: '杜甫'
       },
@@ -4802,8 +4802,8 @@
 
     // Classical Chinese poetry epigraphs (mounted after i18nTargets resolves paths; hidden in EN)
     const secVerses = [
-      ['#hero .hero-actions', '纸上得来终觉浅，绝知此事要躬行。', '陆游', 'is-paper'],
-      ['#research .research-intro .sec-lead', '千淘万漉虽辛苦，吹尽狂沙始到金。', '刘禹锡', 'is-chrome'],
+      ['#hero .hero-actions', '俱怀逸兴壮思飞，欲上青天览明月。', '李白', 'is-paper'],
+      ['#research .research-intro .sec-lead', '滟滟随波千万里，何处春江无月明。', '张若虚', 'is-chrome'],
       ['#systems .sec-head .sec-lead', '星垂平野阔，月涌大江流。', '杜甫', 'is-stars'],
       ['#ideas .sec-head .sec-lead', '云销雨霁，彩彻区明。', '王勃', 'is-holo'],
       ['#methods .sec-lead', '东风夜放花千树，更吹落、星如雨。', '辛弃疾', 'is-cyber'],
