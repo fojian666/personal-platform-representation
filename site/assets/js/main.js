@@ -762,6 +762,7 @@
   let currentPaperId = null;
   let currentSysId = null;
   let currentIdeaId = null;
+  let currentLabIdx = null;
   let lightboxOpen = false;
   let cmdOpen = false;
   const PAPER_ORDER = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
@@ -1720,15 +1721,9 @@
         if (refType === 'paper') openPaper(refId, null, null, { keepFocus: true });
         else if (refType === 'system') openSystem(refId, null, null, { keepFocus: true });
         else if (refType === 'lab') {
-          closePaper();
-          const labEl = qs('#methodLab') || qs('#methods');
-          if (labEl) smoothJumpTo(labEl);
           const idxMap = { l1: 0, l2: 1, l3: 2, l4: 3 };
-          const tabIdx = idxMap[refId];
-          setTimeout(() => {
-            const tabs = qsa('#methodLab .mlab-tab');
-            if (typeof tabIdx === 'number' && tabs[tabIdx]) tabs[tabIdx].click();
-          }, 260);
+          const tabIdx = idxMap[refId] ?? 0;
+          openMethodLab(tabIdx, null, null, { keepFocus: true });
         }
       });
     });
@@ -1740,9 +1735,57 @@
     });
   }
 
+  function unmountActiveLab() {
+    if (currentLabIdx !== null) {
+      try { window.__archiveMethodLab && window.__archiveMethodLab.unmount(); } catch (_) {}
+      currentLabIdx = null;
+    }
+    modalPanel.classList.remove('is-lab-modal');
+  }
+
+  function openMethodLab(idx, trigger, evt, opts) {
+    if (!window.__archiveMethodLab || typeof window.__archiveMethodLab.mount !== 'function') return;
+    const count = window.__archiveMethodLab.count || 4;
+    const nextIdx = clamp(typeof idx === 'number' ? idx : 0, 0, count - 1);
+    currentPaperId = null;
+    currentSysId = null;
+    currentIdeaId = null;
+    currentLabIdx = nextIdx;
+    modalScroll.scrollTop = 0;
+    modalPanel.classList.add('is-lab-modal');
+    if (!modalOpen) {
+      const rect = modalPanel.getBoundingClientRect();
+      let ox = rect.width / 2, oy = rect.height / 2;
+      const sx = evt && evt.clientX ? evt.clientX : trigger ? trigger.getBoundingClientRect().left + trigger.getBoundingClientRect().width / 2 : window.innerWidth / 2;
+      const sy = evt && evt.clientY ? evt.clientY : trigger ? trigger.getBoundingClientRect().top + trigger.getBoundingClientRect().height / 2 : window.innerHeight / 2;
+      ox = clamp(sx - rect.left, 0, rect.width || window.innerWidth);
+      oy = clamp(sy - rect.top, 0, rect.height || window.innerHeight);
+      modalPanel.style.setProperty('--ox', ox + 'px');
+      modalPanel.style.setProperty('--oy', oy + 'px');
+      lastFocus = document.activeElement;
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+      body.classList.add('modal-open');
+      modalOpen = true;
+      clearAutoplay();
+      clearSysAutoplay();
+      SFX.open();
+      requestAnimationFrame(() => {
+        window.__archiveMethodLab.mount(modalScroll, nextIdx);
+      });
+      setTimeout(() => { const btn = qs('.modal-close'); if (btn) btn.focus({ preventScroll: true }); }, 60);
+    } else {
+      window.__archiveMethodLab.mount(modalScroll, nextIdx);
+      if (!(opts && opts.keepFocus)) {
+        const btn = qs('.modal-close'); if (btn) btn.focus({ preventScroll: true });
+      }
+    }
+  }
+
   function openIdea(id, trigger, evt, opts) {
     const htmlStr = renderIdea(id);
     if (!htmlStr) return;
+    unmountActiveLab();
     modalScroll.innerHTML = htmlStr;
     modalScroll.scrollTop = 0;
     currentPaperId = null;
@@ -1776,6 +1819,7 @@
   function openSystem(id, trigger, evt, opts) {
     const htmlStr = renderSystem(id);
     if (!htmlStr) return;
+    unmountActiveLab();
     modalScroll.innerHTML = htmlStr;
     modalScroll.scrollTop = 0;
     currentPaperId = null;
@@ -1809,6 +1853,7 @@
   function openPaper(id, trigger, evt, opts) {
     const htmlStr = renderPaper(id);
     if (!htmlStr) return;
+    unmountActiveLab();
     modalScroll.innerHTML = htmlStr;
     modalScroll.scrollTop = 0;
     currentSysId = null;
@@ -1841,6 +1886,7 @@
 
   function closePaper() {
     if (!modalOpen) return;
+    unmountActiveLab();
     modal.classList.remove('open');
     modal.setAttribute('aria-hidden', 'true');
     body.classList.remove('modal-open');
@@ -1994,6 +2040,18 @@
       const idx = IDEA_ORDER.indexOf(currentIdeaId);
       SFX.click();
       openIdea(IDEA_ORDER[(idx + 1) % IDEA_ORDER.length], null, null, { keepFocus: true });
+      return;
+    }
+    if (e.key === 'ArrowLeft' && currentLabIdx !== null) {
+      e.preventDefault();
+      SFX.click();
+      openMethodLab((currentLabIdx - 1 + 4) % 4, null, null, { keepFocus: true });
+      return;
+    }
+    if (e.key === 'ArrowRight' && currentLabIdx !== null) {
+      e.preventDefault();
+      SFX.click();
+      openMethodLab((currentLabIdx + 1) % 4, null, null, { keepFocus: true });
       return;
     }
     if (e.key === 'Tab') {
@@ -6147,6 +6205,7 @@
     window.__archiveOpenPaper = id => openPaper(id, null, null);
     window.__archiveOpenSystem = id => openSystem(id, null, null);
     window.__archiveOpenIdea = id => openIdea(id, null, null);
+    window.__archiveOpenMethodLab = (idx, trigger, evt) => openMethodLab(idx, trigger, evt);
     window.__archiveSFX = SFX;
     applyLanguage(lang, { initial: true });
     initCyberUI();

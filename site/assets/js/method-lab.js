@@ -120,21 +120,23 @@
   const clearedSet = new Set();
   let activeIdx = 0;
   let activeCleanup = null;
+  let labEl = null;
+  const openLabModal = (idx, trigger, evt) => {
+    try {
+      if (typeof window.__archiveOpenMethodLab === 'function') {
+        window.__archiveOpenMethodLab(idx, trigger || null, evt || null);
+      }
+    } catch (_) {}
+  };
 
-  // Inject sleek lab container right after .method-list (preserves static DOM indices before it)
-  const labEl = document.createElement('div');
-  labEl.className = 'method-lab reveal in';
-  labEl.id = 'methodLab';
-  labEl.setAttribute('role', 'region');
-  labEl.setAttribute('aria-label', 'Interactive Method Lab');
-  methodList.insertAdjacentElement('afterend', labEl);
-
-  // Add interactive play badges on each .method row + click-to-launch
+  // Add interactive play badges on each .method row + click-to-launch modal (zero extra page space)
   const methodRows = Array.from(methodList.querySelectorAll('.method'));
   methodRows.forEach((row, i) => {
     row.classList.add('is-interactive');
     row.setAttribute('tabindex', '0');
     row.setAttribute('role', 'button');
+    row.setAttribute('aria-haspopup', 'dialog');
+    row.dataset.cursor = 'PLAY';
     const bodyEl = row.querySelector('.method-body');
     if (bodyEl) {
       const cue = document.createElement('span');
@@ -142,17 +144,28 @@
       cue.dataset.methodCue = String(i);
       bodyEl.appendChild(cue);
     }
-    const activate = () => {
+    let mDownX = null, mDownY = null;
+    row.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' && e.button === 0) { mDownX = e.clientX; mDownY = e.clientY; }
+    });
+    const activate = e => {
+      if (e && mDownX !== null && (Math.abs(e.clientX - mDownX) > 8 || Math.abs(e.clientY - mDownY) > 8)) {
+        mDownX = mDownY = null;
+        return;
+      }
+      mDownX = mDownY = null;
+      const sel = window.getSelection && window.getSelection();
+      if (sel && !sel.isCollapsed && sel.toString().trim()) return;
       playClick();
-      setActiveLab(i, true);
+      openLabModal(i, row, e || null);
     };
     row.addEventListener('click', activate);
     row.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(); }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(null); }
     });
   });
 
-  // Link bottom CAN DEFEND items to corresponding method rows (0..3)
+  // Link bottom CAN DEFEND items to corresponding method rows (0..3) & open modal on click
   const defendMap = [0, 1, 2, 3, 0];
   const scopeFirstCol = methodsSec.querySelector('.scope-col:first-child');
   if (scopeFirstCol) {
@@ -160,34 +173,36 @@
       const target = defendMap[idx] ?? 0;
       li.classList.add('is-linked');
       li.setAttribute('tabindex', '0');
+      li.setAttribute('role', 'button');
+      li.dataset.cursor = 'PLAY';
       li.addEventListener('mouseenter', () => {
         methodRows.forEach((r, ri) => r.classList.toggle('is-linked-hi', ri === target));
       });
       li.addEventListener('mouseleave', () => {
         methodRows.forEach(r => r.classList.remove('is-linked-hi'));
       });
-      li.addEventListener('click', () => {
+      li.addEventListener('click', e => {
         playClick();
-        setActiveLab(target, true);
+        openLabModal(target, li, e);
       });
       li.addEventListener('keydown', e => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); playClick(); setActiveLab(target, true); }
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); playClick(); openLabModal(target, li, null); }
       });
     });
   }
 
   function syncMethodCues() {
     const isEn = getLang() === 'en';
+    const isOpen = !!(labEl && labEl.isConnected);
     methodRows.forEach((row, i) => {
-      row.classList.toggle('is-active-lab', i === activeIdx);
+      row.classList.toggle('is-active-lab', isOpen && i === activeIdx);
       const cue = row.querySelector('.method-play-cue');
       if (cue) {
         const done = clearedSet.has(LAB_META[i].id);
+        cue.classList.toggle('is-cleared', done);
         cue.textContent = done
-          ? (isEn ? '✓ CLEARED · REPLAY LAB' : '✓ 已通关 · 再次试玩')
-          : (i === activeIdx
-            ? (isEn ? '● ACTIVE IN LAB BELOW' : '● 当前实验台运行中')
-            : (isEn ? '▶ LAUNCH MINI-LAB' : '▶ 试玩机制实验'));
+          ? (isEn ? '✓ CLEARED · REPLAY LAB ↗' : '✓ 已通关 · 再次试玩 ↗')
+          : (isEn ? '▶ PLAY MINI-LAB ↗' : '▶ 试玩机制实验 ↗');
       }
     });
   }
@@ -197,23 +212,25 @@
       clearedSet.add(id);
       playClick();
     }
-    const prog = labEl.querySelector('#mlabProgress');
-    if (prog) {
-      const isEn = getLang() === 'en';
-      prog.textContent = isEn
-        ? `${clearedSet.size} / 4 LABS CLEARED`
-        : `已通关 ${clearedSet.size} / 4`;
-      prog.classList.toggle('is-all', clearedSet.size === 4);
-    }
-    labEl.querySelectorAll('.mlab-tab').forEach((btn, i) => {
-      btn.classList.toggle('is-cleared', clearedSet.has(LAB_META[i].id));
-    });
-    const banner = labEl.querySelector('#mlabBanner');
-    const meta = LAB_META[activeIdx];
-    const t = meta[getLang()];
-    if (banner && meta.id === id) {
-      banner.classList.add('is-cleared');
-      banner.textContent = '✓ ' + t.cleared;
+    if (labEl && labEl.isConnected) {
+      const prog = labEl.querySelector('#mlabProgress');
+      if (prog) {
+        const isEn = getLang() === 'en';
+        prog.textContent = isEn
+          ? `${clearedSet.size} / 4 LABS CLEARED`
+          : `已通关 ${clearedSet.size} / 4`;
+        prog.classList.toggle('is-all', clearedSet.size === 4);
+      }
+      labEl.querySelectorAll('.mlab-tab').forEach((btn, i) => {
+        btn.classList.toggle('is-cleared', clearedSet.has(LAB_META[i].id));
+      });
+      const banner = labEl.querySelector('#mlabBanner');
+      const meta = LAB_META[activeIdx];
+      const t = meta[getLang()];
+      if (banner && meta.id === id) {
+        banner.classList.add('is-cleared');
+        banner.textContent = '✓ ' + t.cleared;
+      }
     }
     syncMethodCues();
   }
@@ -228,6 +245,7 @@
   }
 
   function renderShell() {
+    if (!labEl || !labEl.isConnected) return;
     if (activeCleanup) { activeCleanup(); activeCleanup = null; }
     const lang = getLang();
     const isEn = lang === 'en';
@@ -245,7 +263,7 @@
     labEl.innerHTML = `
       <div class="mlab-head">
         <div class="mlab-head-left">
-          <span class="mlab-kicker mono">// INTERACTIVE MECHANISM SANDBOX</span>
+          <span class="mlab-kicker mono">// INTERACTIVE MECHANISM SANDBOX · ${meta.num} / 04</span>
           <span class="mlab-progress mono${clearedSet.size === 4 ? ' is-all' : ''}" id="mlabProgress">${isEn ? `${clearedSet.size} / 4 LABS CLEARED` : `已通关 ${clearedSet.size} / 4`}</span>
         </div>
         <div class="mlab-tabs" role="tablist">${tabsHtml}</div>
@@ -254,7 +272,7 @@
         <div class="mlab-stage-wrap">
           <div class="mlab-stage-top">
             <div>
-              <h3 class="mlab-title">${t.title}</h3>
+              <h3 class="mlab-title" id="modalTitle">${t.title}</h3>
               <p class="mlab-sub">${t.sub}</p>
             </div>
             <div class="mlab-links">
@@ -273,7 +291,10 @@
     labEl.querySelectorAll('.mlab-tab').forEach(btn => {
       btn.addEventListener('click', () => {
         const idx = parseInt(btn.dataset.labIdx, 10);
-        if (idx !== activeIdx) { playClick(); setActiveLab(idx, false); }
+        if (idx !== activeIdx) {
+          playClick();
+          openLabModal(idx, null, null);
+        }
       });
     });
     labEl.querySelectorAll('[data-open-paper]').forEach(btn => {
@@ -291,15 +312,6 @@
     else activeCleanup = mountLabProtocol(stage, deck, isEn);
 
     syncMethodCues();
-  }
-
-  function setActiveLab(idx, shouldScroll) {
-    activeIdx = clamp(idx, 0, LAB_META.length - 1);
-    renderShell();
-    if (shouldScroll) {
-      const y = labEl.getBoundingClientRect().top + window.scrollY - 96;
-      window.scrollTo({ top: Math.max(0, y), behavior: html.classList.contains('reduced') ? 'auto' : 'smooth' });
-    }
   }
 
   /* ============================================================
@@ -1236,10 +1248,34 @@
     return () => {};
   }
 
+  window.__archiveMethodLab = {
+    count: LAB_META.length,
+    getActiveIdx: () => activeIdx,
+    mount(container, idx) {
+      if (!container) return;
+      if (activeCleanup) { activeCleanup(); activeCleanup = null; }
+      activeIdx = clamp(typeof idx === 'number' ? idx : 0, 0, LAB_META.length - 1);
+      container.innerHTML = '';
+      labEl = document.createElement('div');
+      labEl.className = 'method-lab is-modal';
+      labEl.id = 'methodLab';
+      labEl.setAttribute('role', 'region');
+      labEl.setAttribute('aria-label', 'Interactive Method Lab');
+      container.appendChild(labEl);
+      renderShell();
+    },
+    unmount() {
+      if (activeCleanup) { activeCleanup(); activeCleanup = null; }
+      labEl = null;
+      syncMethodCues();
+    }
+  };
+
   // Re-render on live language switch
   window.addEventListener('archive:lang', () => {
-    renderShell();
+    syncMethodCues();
+    if (labEl && labEl.isConnected) renderShell();
   });
 
-  renderShell();
+  syncMethodCues();
 })();
