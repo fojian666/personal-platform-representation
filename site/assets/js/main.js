@@ -4549,27 +4549,37 @@
       {
         sel: '#research', cls: 'wipe-01', fx: 'mercury', code: '// 00 → 01',
         from: 'paper', fromDark: false, fromNum: '00', fromTitle: 'PAPER DESK', fromSub: 'ARCHIVAL STUDY',
-        to: 'chrome', toDark: true, toNum: '01', toTitle: 'LIQUID CHROME', toSub: 'RESEARCH ARCHIVE'
+        fromVerse: '纸上得来终觉浅，绝知此事要躬行。', fromPoet: '陆游',
+        to: 'chrome', toDark: true, toNum: '01', toTitle: 'LIQUID CHROME', toSub: 'RESEARCH ARCHIVE',
+        toVerse: '千淘万漉虽辛苦，吹尽狂沙始到金。', toPoet: '刘禹锡'
       },
       {
         sel: '#systems', cls: 'wipe-12', fx: 'orbit', code: '// 01 → 02',
         from: 'chrome', fromDark: true, fromNum: '01', fromTitle: 'LIQUID CHROME', fromSub: 'BLUEPRINT VAULT',
-        to: 'stars', toDark: true, toNum: '02', toTitle: 'CONSTELLATION', toSub: 'SYSTEMS ORBIT'
+        fromVerse: '千淘万漉虽辛苦，吹尽狂沙始到金。', fromPoet: '刘禹锡',
+        to: 'stars', toDark: true, toNum: '02', toTitle: 'CONSTELLATION', toSub: 'SYSTEMS ORBIT',
+        toVerse: '星垂平野阔，月涌大江流。', toPoet: '杜甫'
       },
       {
         sel: '#ideas', cls: 'wipe-23', fx: 'prism', code: '// 02 → 03',
         from: 'stars', fromDark: true, fromNum: '02', fromTitle: 'CONSTELLATION', fromSub: 'STAR FIELD',
-        to: 'holo', toDark: true, toNum: '03', toTitle: 'HOLO CARD', toSub: 'OPEN IDEAS'
+        fromVerse: '星垂平野阔，月涌大江流。', fromPoet: '杜甫',
+        to: 'holo', toDark: true, toNum: '03', toTitle: 'HOLO CARD', toSub: 'OPEN IDEAS',
+        toVerse: '横看成岭侧成峰，远近高低各不同。', toPoet: '苏轼'
       },
       {
         sel: '#methods', cls: 'wipe-34', fx: 'cyber', code: '// 03 → 04',
         from: 'holo', fromDark: true, fromNum: '03', fromTitle: 'HOLO CARD', fromSub: 'PRISM DECK',
-        to: 'cyber', toDark: true, toNum: '04', toTitle: 'CYBERPUNK', toSub: 'METHODS LOG'
+        fromVerse: '横看成岭侧成峰，远近高低各不同。', fromPoet: '苏轼',
+        to: 'cyber', toDark: true, toNum: '04', toTitle: 'CYBERPUNK', toSub: 'METHODS LOG',
+        toVerse: '千磨万击还坚劲，任尔东西南北风。', toPoet: '郑燮'
       },
       {
         sel: '#about', cls: 'wipe-45', fx: 'vhs', code: '// 04 → 05',
         from: 'cyber', fromDark: true, fromNum: '04', fromTitle: 'CYBERPUNK', fromSub: 'NIGHT SECTOR',
-        to: 'vapor', toDark: true, toNum: '05', toTitle: 'VAPORWAVE', toSub: 'SUNSET HORIZON'
+        fromVerse: '千磨万击还坚劲，任尔东西南北风。', fromPoet: '郑燮',
+        to: 'vapor', toDark: true, toNum: '05', toTitle: 'VAPORWAVE', toSub: 'SUNSET HORIZON',
+        toVerse: '落霞与孤鹜齐飞，秋水共长天一色。', toPoet: '王勃'
       }
     ];
     const splitWipeChars = str => {
@@ -4600,6 +4610,7 @@
               '<span class="wipe-kicker mono">' + sp.fromNum + ' // DEPARTING</span>' +
               '<div class="wipe-title" data-text="' + sp.fromTitle + '">' + splitWipeChars(sp.fromTitle) + '</div>' +
               '<span class="wipe-sub mono">' + sp.fromSub + '</span>' +
+              '<p class="wipe-verse"><span>' + sp.fromVerse + '</span><cite>— ' + sp.fromPoet + '</cite></p>' +
             '</div>' +
           '</div>' +
           '<div class="wipe-layer is-to w-' + sp.to + '">' +
@@ -4608,6 +4619,7 @@
               '<span class="wipe-kicker mono">' + sp.toNum + ' // ENTERING</span>' +
               '<div class="wipe-title" data-text="' + sp.toTitle + '">' + splitWipeChars(sp.toTitle) + '</div>' +
               '<span class="wipe-sub mono">' + sp.toSub + '</span>' +
+              '<p class="wipe-verse"><span>' + sp.toVerse + '</span><cite>— ' + sp.toPoet + '</cite></p>' +
             '</div>' +
           '</div>' +
           '<div class="wipe-blade">' +
@@ -4786,6 +4798,33 @@
           '<div class="dock-resize" id="dockResize" aria-hidden="true"></div>' +
         '</div>';
       body.appendChild(ov);
+    }
+
+    // Classical Chinese poetry epigraphs (mounted after i18nTargets resolves paths; hidden in EN)
+    const secVerses = [
+      ['#hero .hero-actions', '纸上得来终觉浅，绝知此事要躬行。', '陆游', 'is-paper'],
+      ['#research .research-intro .sec-lead', '千淘万漉虽辛苦，吹尽狂沙始到金。', '刘禹锡', 'is-chrome'],
+      ['#systems .sec-head .sec-lead', '星垂平野阔，月涌大江流。', '杜甫', 'is-stars'],
+      ['#ideas .sec-head .sec-lead', '横看成岭侧成峰，远近高低各不同。', '苏轼', 'is-holo'],
+      ['#methods .sec-lead', '千磨万击还坚劲，任尔东西南北风。', '郑燮', 'is-cyber'],
+      ['#about .about-bio:last-of-type', '落霞与孤鹜齐飞，秋水共长天一色。', '王勃', 'is-vapor']
+    ];
+    secVerses.forEach(([sel, line, poet, cls]) => {
+      const anchor = qs(sel);
+      if (!anchor || (anchor.nextElementSibling && anchor.nextElementSibling.classList.contains('sec-verse'))) return;
+      const p = document.createElement('p');
+      p.className = 'sec-verse ' + cls;
+      p.innerHTML = '<span>「' + line + '」</span><cite>— ' + poet + '</cite>';
+      anchor.insertAdjacentElement('afterend', p);
+    });
+
+    const footerEl = qs('.footer');
+    if (footerEl && !qs('#footerVerse', footerEl)) {
+      const fv = document.createElement('p');
+      fv.className = 'footer-verse container';
+      fv.id = 'footerVerse';
+      fv.innerHTML = '<span>「行到水穷处，坐看云起时。」</span><cite>— 王维《终南别业》</cite>';
+      footerEl.appendChild(fv);
     }
   }
 

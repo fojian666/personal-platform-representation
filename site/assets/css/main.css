@@ -3330,3 +3330,73 @@ html.reduced .nav-links a{overflow:visible !important;color:inherit !important}
 html.reduced .nav-links a:hover{transform:none !important;animation:none !important}
 html.reduced .nav-links a::before,
 html.reduced .nav-links a::after{display:none !important}
+
+/* ==========================================================================
+   CLASSICAL CHINESE POETRY EPIGRAPHS (Loader · World Wipes · Sections · Footer)
+   Restrained WenKai inscriptions; cleanly hidden in English mode.
+   ========================================================================== */
+.loader-verse{
+  margin:2px 0 0;font-family:var(--font-sans);font-size:clamp(.9rem,1.25vw,1.06rem);
+  line-height:1.7;letter-spacing:.14em;color:rgba(239,236,226,.68);
+}
+.loader-verse cite{
+  font-style:normal;margin-left:.65em;font-size:.82em;letter-spacing:.12em;
+  color:rgba(239,236,226,.44);
+}
+
+.wipe-verse{
+  margin:6px 0 0;display:inline-flex;align-items:baseline;justify-content:center;gap:8px;flex-wrap:wrap;
+  font-family:var(--font-sans);font-size:clamp(.92rem,1.35vw,1.14rem);
+  line-height:1.65;letter-spacing:.15em;
+  opacity:calc(.76 + var(--heat, 0) * .2);
+}
+.wipe-verse cite{font-style:normal;font-size:.82em;letter-spacing:.1em;opacity:.62}
+.wipe-layer.w-paper .wipe-verse{color:rgba(30,29,26,.74)}
+.wipe-layer.w-chrome .wipe-verse{color:rgba(218,230,252,.78)}
+.wipe-layer.w-stars .wipe-verse{color:rgba(212,226,255,.78)}
+.wipe-layer.w-holo .wipe-verse{color:rgba(240,226,255,.80)}
+.wipe-layer.w-cyber .wipe-verse{color:rgba(196,246,255,.78)}
+.wipe-layer.w-vapor .wipe-verse{color:rgba(255,232,246,.82)}
+
+.sec-verse{
+  margin:18px 0 0;padding-left:13px;border-left:1.5px solid rgba(22,22,21,.22);
+  display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;
+  font-family:var(--font-sans);font-size:clamp(.88rem,1.02vw,.98rem);
+  line-height:1.7;letter-spacing:.11em;color:var(--muted);
+}
+.sec-verse cite{font-style:normal;font-size:.84em;letter-spacing:.1em;opacity:.72}
+.sec-verse.is-paper{
+  margin-top:clamp(22px,3.2vh,32px);border-left-color:rgba(0,183,214,.55);color:rgba(51,50,47,.72);
+  opacity:0;transform:translateY(16px);
+  transition:opacity 1s var(--ease) .86s,transform 1s var(--ease) .86s;
+}
+body.ready .sec-verse.is-paper{opacity:1;transform:none}
+.sec-verse.is-chrome{border-left-color:rgba(159,182,224,.5);color:rgba(196,210,238,.74)}
+.sec-verse.is-stars{border-left-color:rgba(143,180,255,.52);color:rgba(186,204,242,.74)}
+.sec-verse.is-holo{border-left-color:rgba(224,158,255,.54);color:rgba(212,198,244,.76)}
+.sec-verse.is-cyber{border-left-color:rgba(0,229,255,.55);color:rgba(185,205,222,.76)}
+.sec-verse.is-vapor{border-left-color:rgba(255,138,208,.56);color:rgba(232,216,250,.78);margin-top:14px}
+
+.footer{display:flex;flex-direction:column}
+.footer-verse{
+  order:1;display:flex;align-items:baseline;justify-content:center;gap:10px;flex-wrap:wrap;
+  padding-top:clamp(24px,3.8vh,38px);padding-bottom:clamp(18px,2.8vh,28px);
+  font-family:var(--font-sans);font-size:clamp(.95rem,1.25vw,1.1rem);
+  line-height:1.7;letter-spacing:.18em;text-align:center;
+  color:rgba(244,235,255,.72);
+}
+.footer-verse cite{font-style:normal;font-size:.82em;letter-spacing:.12em;color:rgba(255,179,221,.64)}
+.footer-base{order:2}
+
+html[data-lang="en"] .loader-verse,
+html[data-lang="en"] .wipe-verse,
+html[data-lang="en"] .sec-verse,
+html[data-lang="en"] .footer-verse{display:none !important}
+
+html.reduced .sec-verse.is-paper{opacity:1 !important;transform:none !important}
+@media (max-width:767px){
+  .loader-verse{font-size:13px;letter-spacing:.1em;padding:0 12px}
+  .wipe-verse{font-size:13.5px;letter-spacing:.1em}
+  .sec-verse{font-size:13px;letter-spacing:.08em}
+  .footer-verse{font-size:13.5px;letter-spacing:.12em}
+}

@@ -452,6 +452,18 @@
   .shake{animation:shake .42s cubic-bezier(.36,.07,.19,.97)}
   @keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
 
+  .gate-verse{
+    margin:clamp(14px,2vh,20px) 0 0;padding-top:14px;
+    border-top:1px solid rgba(255,255,255,.11);
+    display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;
+    font-family:var(--sans);font-size:13px;line-height:1.65;letter-spacing:.09em;
+    color:rgba(244,241,232,.66);
+    opacity:0;transform:translateY(10px);
+    transition:opacity .95s var(--ease) .64s,transform .95s var(--ease) .64s;
+  }
+  body.ready .gate-verse{opacity:1;transform:none}
+  .gate-verse cite{font-style:normal;font-size:11px;letter-spacing:.12em;color:rgba(226,230,242,.44);white-space:nowrap}
+
   .foot{
     display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
     border-top:1px solid var(--rule);padding-top:12px;
@@ -468,7 +480,7 @@
     clip-path:circle(0 at 50% 56%);transition:clip-path .75s var(--ease-io);pointer-events:none;
   }
   body.granted .veil{clip-path:circle(150vmax at 50% 56%);pointer-events:auto}
-  .veil-box{text-align:center}
+  .veil-box{text-align:center;padding:0 20px}
   .veil span{font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:#9EC5FF;opacity:0;transition:opacity .4s .32s}
   body.granted .veil span{opacity:1}
   .veil b{
@@ -477,6 +489,14 @@
     transition:opacity .6s .38s var(--ease),transform .7s .38s var(--ease);
   }
   body.granted .veil b{opacity:1;transform:none}
+  .veil-verse{
+    margin:14px 0 0;font-family:var(--sans);font-size:clamp(.92rem,1.35vw,1.1rem);
+    letter-spacing:.16em;color:rgba(244,241,232,.66);
+    opacity:0;transform:translateY(12px);
+    transition:opacity .65s .48s var(--ease),transform .75s .48s var(--ease);
+  }
+  body.granted .veil-verse{opacity:1;transform:none}
+  html[lang="en"] .gate-verse,html[lang="en"] .veil-verse{display:none}
 
   @media (max-width:900px){
     .world-tag span{display:none}
@@ -573,6 +593,7 @@ document.documentElement.dataset.cyber='b';
         <div class="line" aria-hidden="true"><span></span></div>
         <p class="msg" id="msg" role="status" aria-live="polite"></p>
       </form>
+      <p class="gate-verse" id="gateVerse"><span>「花径不曾缘客扫，蓬门今始为君开。」</span><cite>— 杜甫《客至》</cite></p>
     </section>
   </main>
 
@@ -583,7 +604,7 @@ document.documentElement.dataset.cyber='b';
 </div>
 
 <div class="veil" aria-hidden="true">
-  <div class="veil-box"><span id="veilA">RESEARCH ARCHIVE / ACCESS GRANTED</span><b id="veilB">欢迎回来。</b></div>
+  <div class="veil-box"><span id="veilA">RESEARCH ARCHIVE / ACCESS GRANTED</span><b id="veilB">欢迎回来。</b><p class="veil-verse" id="veilVerse">花径不曾缘客扫，蓬门今始为君开。</p></div>
 </div>
 
 <script>
