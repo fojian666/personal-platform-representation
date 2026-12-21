@@ -2588,6 +2588,7 @@ body.modal-open .float-tab,body.lb-open .float-tab,body.modal-open .mini-hud,bod
   display:flex;flex-direction:column;gap:11px;overscroll-behavior:contain;
   scrollbar-width:thin;scrollbar-color:var(--cmd-rule) transparent;
 }
+.cmd-preview > *{flex-shrink:0}
 .cp-eyebrow{
   display:flex;justify-content:space-between;align-items:center;gap:8px;
   font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--cmd-accent);
@@ -2597,11 +2598,16 @@ body.modal-open .float-tab,body.lb-open .float-tab,body.modal-open .mini-hud,bod
   background:var(--cmd-accent-soft);color:var(--cmd-accent);font-size:9px;
 }
 .cp-fig{
+  flex:0 0 auto;width:100%;aspect-ratio:16/9;padding:8px;
   border-radius:12px;overflow:hidden;border:1px solid var(--cmd-rule);
-  background:var(--cmd-pane);aspect-ratio:16/9;display:grid;place-items:center;
+  background:var(--cmd-pane);display:flex;align-items:center;justify-content:center;
 }
-.cp-fig img{width:100%;height:100%;object-fit:contain;display:block}
-.cp-fig.is-cover img{object-fit:cover}
+.cp-fig img{
+  width:100%;height:100%;max-width:100%;max-height:100%;min-width:0;min-height:0;
+  object-fit:contain;display:block;border-radius:6px;
+}
+.cp-fig.is-cover{padding:4px}
+.cp-fig.is-cover img{object-fit:contain}
 .cp-title{font-family:var(--font-serif);font-size:21px;line-height:1.18;font-weight:600;color:var(--cmd-ink)}
 .cp-sub{font-size:12.5px;line-height:1.58;color:var(--cmd-ink-2)}
 .cp-sys-cat{font-size:10.5px;letter-spacing:.1em;color:var(--cmd-accent)}
