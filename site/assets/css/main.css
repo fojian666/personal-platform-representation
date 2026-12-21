@@ -3409,7 +3409,7 @@ html[data-lang="en"] .loader-verse cite,
 html[data-lang="en"] .wipe-verse cite,
 html[data-lang="en"] .sec-verse cite,
 html[data-lang="en"] .footer-verse cite{
-  font-style:normal;font-family:var(--font-mono);font-size:.7em;letter-spacing:.08em;
+  font-style:normal;font-family:var(--font-serif);font-size:.88em;letter-spacing:.03em;
 }
 
 html.reduced .sec-verse.is-paper{opacity:1 !important;transform:none !important}
