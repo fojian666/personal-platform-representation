@@ -378,9 +378,27 @@
     if (sysPrevBtn) sysPrevBtn.addEventListener('click', () => { SFX.tick(); goToSys(currentSys - 1); });
     if (sysNextBtn) sysNextBtn.addEventListener('click', () => { SFX.tick(); goToSys(currentSys + 1); });
     sysCards.forEach((card, i) => {
+      card.setAttribute('aria-haspopup', 'dialog');
+      let sDownX = null, sDownY = null;
+      card.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'mouse' && e.button === 0) { sDownX = e.clientX; sDownY = e.clientY; }
+      });
       card.addEventListener('click', e => {
         if (e.target.closest('a, button')) return;
-        if (i !== currentSys) { SFX.tick(); goToSys(i); }
+        if (sDownX !== null && (Math.abs(e.clientX - sDownX) > 8 || Math.abs(e.clientY - sDownY) > 8)) {
+          sDownX = sDownY = null;
+          return;
+        }
+        sDownX = sDownY = null;
+        if (i !== currentSys) { goToSys(i); }
+        if (card.dataset.sys) openSystem(card.dataset.sys, card, e);
+      });
+      card.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          if (e.target.closest('a, button')) return;
+          e.preventDefault();
+          if (card.dataset.sys) openSystem(card.dataset.sys, card, null);
+        }
       });
     });
     sysTrack.addEventListener('keydown', e => {
@@ -739,9 +757,407 @@
   let lastFocus = null;
   let modalOpen = false;
   let currentPaperId = null;
+  let currentSysId = null;
   let lightboxOpen = false;
   let cmdOpen = false;
   const PAPER_ORDER = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+  const SYS_ORDER = ['s1', 's2', 's3', 's4'];
+  const SYS_IMG_DIMS = {
+    s1: [1400, 710], s2: [1400, 972], s3: [512, 512], s4: [1400, 788]
+  };
+  const SYSTEM_DATA_ZH = {
+  "s1": {
+    "num": "01",
+    "kicker": "RESEARCH ARTIFACT / 软著 V1.0",
+    "title": "ParcelBridge-CA 演示系统",
+    "subtitle": "规划许可文本与元胞自动机耦合的城镇扩张逐轮推演工具",
+    "status": "软著 V1.0 · 仓库整理中",
+    "repo": "https://github.com/fojian666",
+    "repoLabel": "访问 GITHUB 主页 ↗",
+    "companionRepo": "",
+    "companionLabel": "",
+    "img": "assets/img/s1-parcelbridge-sys.webp",
+    "alt": "ParcelBridge-CA 多情景模拟结果图",
+    "caption": "ParcelBridge-CA 多情景城镇扩张模拟结果与逐轮空间分配输出示意。",
+    "overview": "把论文中的文本条件空间分配框架封装为可本地安装、可复现的演示系统：后端以 FastAPI 驱动元胞自动机逐轮推演，前端实时回放每一轮斑块分配与指标变化，并支持一键导出 6 波段 GeoTIFF 与完整任务归档 ZIP。",
+    "modules": [
+      "文本-空间耦合引擎：将规划许可与政策语义约束注入 CA 逐轮迭代，支持多情景对比运行。",
+      "逐轮分配回放前端：基于 React 可视化展示每轮演化状态与关键统计曲线，便于逐帧排查偏差。",
+      "断点续跑与持久化：基于 SQLite 维护任务状态与检查点，服务意外重启后可自动恢复未完成推演。",
+      "标准 GIS 成果导出：直接输出 6 波段 GeoTIFF 栅格及参数/日志 ZIP 包，已通过 7/7 接口与权限回归测试。"
+    ],
+    "specs": [
+      [
+        "FastAPI + React",
+        "前后端分离架构"
+      ],
+      [
+        "6-band GeoTIFF",
+        "标准遥感栅格与 ZIP 导出"
+      ],
+      [
+        "7 / 7 PASS",
+        "接口与权限回归测试通过"
+      ],
+      [
+        "软著 V1.0",
+        "断点续跑 · 独立仓库待公开"
+      ]
+    ],
+    "tags": [
+      "FastAPI",
+      "React",
+      "SQLite",
+      "GeoTIFF",
+      "Cellular Automata"
+    ],
+    "deploy": "当前成果已获软件著作权 V1.0，因涉及部分受限规划许可与遥感数据脱敏，暂未公开独立仓库；可先通过 GitHub 主页查看关联代码与后续发布动态。"
+  },
+  "s2": {
+    "num": "02",
+    "kicker": "SPATIOTEMPORAL IOT DEMO",
+    "title": "时空智能物联网系统 / 平安区",
+    "subtitle": "青海海东平安区湟水河流域空天地一体化感知与智能推演平台",
+    "status": "开源仓库 · TypeScript / FastAPI",
+    "repo": "https://github.com/fojian666/spatiotemporal-iot-system",
+    "repoLabel": "查看 GITHUB 仓库 ↗",
+    "companionRepo": "https://github.com/fojian666/spatiotemporal-iot-system-simplified-",
+    "companionLabel": "精简版仓库 ↗",
+    "img": "assets/img/s2-iot.webp",
+    "alt": "时空智能物联网系统平台界面截图",
+    "caption": "时空智能物联网系统界面：覆盖态势总览、一网统飞、时空一张图、知识图谱与物联大模型。",
+    "overview": "以青海海东平安区湟水河流域为虚拟业务场景构建的空天地物联网全栈演示系统，整合 8 大功能模块，面向应急调度、流域生态监测与低空无人机协同巡检提供可视化与智能决策闭环。",
+    "modules": [
+      "一网统飞与时空一张图：基于 MapLibre GL 实现机场选址、地图交互航点编辑、实时飞行控制、AI 线索闭环及卫星过境/电子围栏叠加。",
+      "物联仿真与态势总览：内置常态、洪涝、山火、水污染 4 类仿真情景与 9 组环境参数，联动实时 KPI、告警流与智能体建议。",
+      "流域知识图谱：内置 56 实体、126 关系、7 大知识域，支持关系检索与任意节点间最短路径推理。",
+      "物联大模型与文档中心：支持可选 DeepSeek 接入与本地规则引擎兜底（附证据链，严禁下发真实硬件指令），配套 6 组 23 篇开发文档。"
+    ],
+    "specs": [
+      [
+        "8 大模块",
+        "欢迎页/态势/统飞/一张图/图谱/仿真/大模型/文档"
+      ],
+      [
+        "56 / 126 / 7",
+        "知识图谱实体 / 关系 / 知识域"
+      ],
+      [
+        "4 情景 · 9 参数",
+        "洪涝 / 山火 / 水污染 / 常态仿真"
+      ],
+      [
+        "React 18 + FastAPI",
+        "MapLibre GL · PostGIS · SSE"
+      ]
+    ],
+    "tags": [
+      "React 18",
+      "TypeScript",
+      "MapLibre GL",
+      "FastAPI",
+      "PostGIS",
+      "ECharts",
+      "SSE"
+    ],
+    "deploy": "源码已完整开源至 GitHub（另提供轻量精简版仓库）。本地可通过 Vite + FastAPI + PostgreSQL/PostGIS 启动，未配置外部 LLM Key 时自动无缝回退到本地规则引擎。"
+  },
+  "s3": {
+    "num": "03",
+    "kicker": "LOW-ALTITUDE AI + GIS / SKYEYE",
+    "title": "金陵阡陌 / SkyEye 低空遥感智能巡检平台",
+    "subtitle": "融合二三维 GIS、无人机实时遥测与 DeepSeek 智能体的低空巡检系统",
+    "status": "开源仓库 · Vue 2 / Django / LangGraph",
+    "repo": "https://github.com/fojian666/skyeye-AI-assistant",
+    "repoLabel": "查看 GITHUB 仓库 ↗",
+    "companionRepo": "https://github.com/fojian666/skyeye-prototype",
+    "companionLabel": "一期原型仓库 ↗",
+    "img": "assets/img/s3-farmland.webp",
+    "alt": "高分遥感耕地切片示例",
+    "caption": "高分遥感耕地切片与低空巡检变化检测示意（SkyEye 平台及一期原型底座）。",
+    "overview": "面向耕地保护与低空遥感巡检的 AI+GIS 综合平台。系统在早期 PostGIS + FastAPI + Streamlit 一期原型（skyeye-prototype）基础上演进为完整的 SkyEye 低空巡检平台，打通二三维地图、全景解析、航线规划与自然语言空间交互。",
+    "modules": [
+      "二三维融合与全景分析：前端基于 Vue 2 + Element UI 集成 Leaflet（2D）、Cesium（3D）、Pannellum 全景与 ECharts 图表，支持地块变化检测与 AI 目标识别。",
+      "DeepSeek 空间智能助手：基于 LangChain + LangGraph 与 SSE 流式响应，支持自然语言地图跳转、区域框选绘制、巡检任务查询与统计分析。",
+      "本地三级地理编码：内置离线 GeoJSON 地理编码库，覆盖全国 690 个地市、5,651 个区县与 22,841 个乡镇/村庄，无外网亦可精准定位。",
+      "无人机实时遥测链路：基于 Django 后端、PostgreSQL 数据库及 MQTT + WebSocket 通道，承接低空无人机航线规划与实时状态回传。"
+    ],
+    "specs": [
+      [
+        "Leaflet + Cesium",
+        "2D/3D GIS 与 Pannellum 全景"
+      ],
+      [
+        "LangGraph + SSE",
+        "DeepSeek 自然语言控图与问答"
+      ],
+      [
+        "690 / 5,651 / 22,841",
+        "本地地市 / 区县 / 村镇地理编码"
+      ],
+      [
+        "MQTT + WebSocket",
+        "Django + PostgreSQL 实时遥测"
+      ]
+    ],
+    "tags": [
+      "Vue 2",
+      "Leaflet / Cesium",
+      "Django",
+      "DeepSeek",
+      "LangGraph",
+      "MQTT",
+      "PostgreSQL"
+    ],
+    "deploy": "主仓库 skyeye-AI-assistant 与一期底座 skyeye-prototype 均已托管在 GitHub。克隆后按 README 配置 Django + PostgreSQL + MQTT 服务与 DeepSeek API Key 即可本地运行。"
+  },
+  "s4": {
+    "num": "04",
+    "kicker": "RESEARCH INTEGRITY RAG / V1.0",
+    "title": "研信智评 / 科研诚信 RAG 评审助手",
+    "subtitle": "江苏省自然资源科研全周期诚信智慧治理与双模智能评审平台",
+    "status": "开源仓库 · React 19 / FastAPI / Dual-Mode RAG",
+    "repo": "https://github.com/fojian666/yanxin-review",
+    "repoLabel": "查看 GITHUB 仓库 ↗",
+    "companionRepo": "",
+    "companionLabel": "",
+    "img": "assets/img/s4-yanxin.webp",
+    "alt": "研信智评 · 江苏省自然资源科研诚信智慧治理平台封面",
+    "caption": "研信智评平台封面：面向自然资源科研全周期的诚信治理、句级溯源问答与合规预审原型。",
+    "overview": "面向自然资源科研全周期（立项、评审、验收与诚信档案）的智慧治理原型系统，围绕“可追溯、可审计、可内网独立部署”设计，将多格式申报书解析、法规依据检索、案件流转与专家评审统一到单套工程底座中。",
+    "modules": [
+      "11 类文档解析与句级引用问答：支持 DOCX/DOC/PDF/OFD/ODT/RTF/PPTX/XLSX/HTML/TXT/MD 结构化切片与上传进度追踪，SSE 流式输出带 [1][2] 句级引用与证据定位面板。",
+      "全流程案件与专家评审工作台：/review-cases 实现初审 → 专家评审 → 终审原子状态流转与完整审计日志；/expert-review 提供按角色隔离的独立评审与利益冲突回避声明。",
+      "precheck-v1 六维百分制合规预审：自动核验申报书六大合规维度，逐条输出“文件 + 章 + 条”政策依据、免责声明，并支持 Markdown 与 PDF 报告导出。",
+      "三维趋势与内网双模运行：集成 ECharts GL 多年度文献趋势 3D 可视化；支持千问（Qwen）大模型与离线 TF-IDF 双模式检索，附完整 SECURITY.md 与 DESIGN.md 内网部署说明。"
+    ],
+    "specs": [
+      [
+        "11 类文档格式",
+        "含 PDF / DOCX / OFD 结构化切片"
+      ],
+      [
+        "precheck-v1",
+        "六维百分制合规预审 · 条款级引用"
+      ],
+      [
+        "Qwen / TF-IDF",
+        "在线大模型与离线内网双模式 RAG"
+      ],
+      [
+        "React 19 + FastAPI",
+        "SQLite · SSE · ECharts GL 3D"
+      ]
+    ],
+    "tags": [
+      "React 19",
+      "TypeScript",
+      "FastAPI",
+      "SQLite",
+      "RAG / SSE",
+      "ECharts GL",
+      "Qwen / TF-IDF"
+    ],
+    "deploy": "源码已开源至 GitHub（yanxin-review），支持零外网依赖的离线 TF-IDF 模式与内网独立启动；配置 Qwen API Key 后可切换增强生成模式。"
+  }
+};
+  const SYSTEM_DATA_EN = {
+  "s1": {
+    "num": "01",
+    "kicker": "RESEARCH ARTIFACT / SOFTWARE COPYRIGHT V1.0",
+    "title": "ParcelBridge-CA Demo System",
+    "subtitle": "Step-by-step urban expansion simulator coupling planning-permit text with cellular automata",
+    "status": "Software Copyright V1.0 · Repo Preparing",
+    "repo": "https://github.com/fojian666",
+    "repoLabel": "OPEN GITHUB PROFILE ↗",
+    "companionRepo": "",
+    "companionLabel": "",
+    "img": "assets/img/s1-parcelbridge-sys.webp",
+    "alt": "ParcelBridge-CA multi-scenario simulation output",
+    "caption": "ParcelBridge-CA multi-scenario urban expansion simulation and round-by-round spatial allocation output.",
+    "overview": "Packages the paper's text-conditioned spatial allocation framework into an installable local tool: a FastAPI backend drives step-by-step cellular automata simulation, a React UI replays every allocation round, and jobs export 6-band GeoTIFF rasters plus zipped archives.",
+    "modules": [
+      "Text-to-CA simulation engine: injects planning-permit and policy constraints into iterative CA allocation for multi-scenario comparison.",
+      "Round-by-round replay frontend: visualizes per-step parcel allocation and trajectory metrics in React to inspect drift and failure modes.",
+      "Checkpoint resume & persistence: SQLite-backed job state lets interrupted runs resume cleanly after server restarts.",
+      "GIS-ready export & regression suite: exports 6-band GeoTIFF and parameter/log ZIP bundles, with 7/7 API and permission regression tests passing."
+    ],
+    "specs": [
+      [
+        "FastAPI + React",
+        "Decoupled full-stack architecture"
+      ],
+      [
+        "6-band GeoTIFF",
+        "Standard GIS raster & ZIP export"
+      ],
+      [
+        "7 / 7 PASS",
+        "API & permission regression suite"
+      ],
+      [
+        "Copyright V1.0",
+        "Checkpoint resume · standalone repo pending"
+      ]
+    ],
+    "tags": [
+      "FastAPI",
+      "React",
+      "SQLite",
+      "GeoTIFF",
+      "Cellular Automata"
+    ],
+    "deploy": "Registered under Software Copyright V1.0. Because portions of the planning-permit and imagery pipeline require data sanitization, the standalone repository is being prepared; visit the GitHub profile for related releases."
+  },
+  "s2": {
+    "num": "02",
+    "kicker": "SPATIOTEMPORAL IOT DEMO",
+    "title": "Spatiotemporal IoT System / Ping'an District",
+    "subtitle": "Air-ground sensing and intelligent dispatch platform set in the Huangshui River Basin, Qinghai",
+    "status": "Open Source · TypeScript / FastAPI",
+    "repo": "https://github.com/fojian666/spatiotemporal-iot-system",
+    "repoLabel": "VIEW GITHUB REPO ↗",
+    "companionRepo": "https://github.com/fojian666/spatiotemporal-iot-system-simplified-",
+    "companionLabel": "SIMPLIFIED REPO ↗",
+    "img": "assets/img/s2-iot.webp",
+    "alt": "Spatiotemporal IoT system platform interface screenshot",
+    "caption": "Spatiotemporal IoT platform spanning situational overview, unified UAV flight dispatch, spatiotemporal map, knowledge graph, and IoT LLM.",
+    "overview": "A full-stack air-ground IoT demonstration platform set in a virtual Huangshui River Basin scenario (Ping'an District, Haidong, Qinghai), uniting 8 functional modules for basin monitoring, emergency simulation, and coordinated UAV inspection.",
+    "modules": [
+      "Unified UAV dispatch & spatiotemporal map: MapLibre GL interface for hangar management, interactive waypoint editing, live flight control, AI clue loops, geofences, and satellite transit layers.",
+      "IoT simulation & situational overview: 4 built-in scenarios (normal, flood, forest fire, water pollution) with 9 environment parameter groups linked to KPIs, alerts, and agent advice.",
+      "Basin knowledge graph: 56 entities, 126 relations, and 7 knowledge domains with interactive exploration and shortest-path reasoning.",
+      "IoT LLM & developer docs: optional DeepSeek integration backed by a deterministic local rule engine with evidence chains (never sends real hardware commands), plus 6 groups / 23 developer docs."
+    ],
+    "specs": [
+      [
+        "8 Modules",
+        "Welcome / Overview / UAV / Map / KG / Sim / LLM / Docs"
+      ],
+      [
+        "56 / 126 / 7",
+        "Knowledge graph entities / relations / domains"
+      ],
+      [
+        "4 Scenarios · 9 Groups",
+        "Normal / flood / wildfire / pollution sim"
+      ],
+      [
+        "React 18 + FastAPI",
+        "MapLibre GL · PostGIS · SSE"
+      ]
+    ],
+    "tags": [
+      "React 18",
+      "TypeScript",
+      "MapLibre GL",
+      "FastAPI",
+      "PostGIS",
+      "ECharts",
+      "SSE"
+    ],
+    "deploy": "Full source code is public on GitHub alongside a lightweight simplified edition. Runs locally with Vite + FastAPI + PostgreSQL/PostGIS and falls back cleanly to the local rule engine without an external LLM key."
+  },
+  "s3": {
+    "num": "03",
+    "kicker": "LOW-ALTITUDE AI + GIS / SKYEYE",
+    "title": "Jinling Qianmo / SkyEye Low-Altitude UAV Inspection Platform",
+    "subtitle": "AI + GIS platform uniting 2D/3D maps, live UAV telemetry, and a DeepSeek LangGraph assistant",
+    "status": "Open Source · Vue 2 / Django / LangGraph",
+    "repo": "https://github.com/fojian666/skyeye-AI-assistant",
+    "repoLabel": "VIEW GITHUB REPO ↗",
+    "companionRepo": "https://github.com/fojian666/skyeye-prototype",
+    "companionLabel": "PHASE 1 PROTOTYPE ↗",
+    "img": "assets/img/s3-farmland.webp",
+    "alt": "Sample high-resolution farmland image patch",
+    "caption": "High-resolution farmland patch and low-altitude inspection change-detection preview (SkyEye platform & Phase 1 prototype).",
+    "overview": "An AI + GIS platform for farmland protection and low-altitude UAV inspection. Evolved from the Phase 1 PostGIS + FastAPI + Streamlit foundation (skyeye-prototype) into the full SkyEye platform integrating 2D/3D GIS, panorama review, route planning, and natural-language map control.",
+    "modules": [
+      "2D/3D GIS & panorama workspace: Vue 2 + Element UI integrating Leaflet (2D), Cesium (3D), Pannellum panoramas, and ECharts for AI object detection and parcel change analysis.",
+      "DeepSeek spatial AI assistant: LangChain + LangGraph with SSE streaming for natural-language map navigation, region drawing, and inspection task/data queries.",
+      "Offline 3-tier GeoJSON geocoding: local gazetteer covering 690 prefectures, 5,651 counties, and 22,841 villages for fast zero-network spatial lookup.",
+      "Live UAV telemetry pipeline: Django + PostgreSQL backend with MQTT + WebSocket channels for mission routing and real-time drone telemetry."
+    ],
+    "specs": [
+      [
+        "Leaflet + Cesium",
+        "2D/3D GIS & Pannellum panoramas"
+      ],
+      [
+        "LangGraph + SSE",
+        "DeepSeek natural-language map agent"
+      ],
+      [
+        "690 / 5,651 / 22,841",
+        "Local prefecture / county / village geocoding"
+      ],
+      [
+        "MQTT + WebSocket",
+        "Django + PostgreSQL live telemetry"
+      ]
+    ],
+    "tags": [
+      "Vue 2",
+      "Leaflet / Cesium",
+      "Django",
+      "DeepSeek",
+      "LangGraph",
+      "MQTT",
+      "PostgreSQL"
+    ],
+    "deploy": "Both the main skyeye-AI-assistant repository and the Phase 1 skyeye-prototype repository are public on GitHub. Follow the README to launch Django, PostgreSQL, MQTT, and configure a DeepSeek API key."
+  },
+  "s4": {
+    "num": "04",
+    "kicker": "RESEARCH INTEGRITY RAG / V1.0",
+    "title": "Yanxin / Research Integrity RAG Review Assistant",
+    "subtitle": "Full-lifecycle natural-resources research integrity governance and dual-mode review platform",
+    "status": "Open Source · React 19 / FastAPI / Dual-Mode RAG",
+    "repo": "https://github.com/fojian666/yanxin-review",
+    "repoLabel": "VIEW GITHUB REPO ↗",
+    "companionRepo": "",
+    "companionLabel": "",
+    "img": "assets/img/s4-yanxin.webp",
+    "alt": "Yanxin · Jiangsu Natural Resources Research Integrity Smart Governance Platform cover",
+    "caption": "Yanxin platform cover: full-lifecycle natural-resources research integrity governance, sentence-cited RAG Q&A, and compliance pre-review.",
+    "overview": "A full-lifecycle research-integrity governance and AI review prototype for natural-resources projects, engineered around traceability, auditability, and intranet-ready standalone deployment—unifying multi-format parsing, policy-grounded Q&A, case workflows, and expert review.",
+    "modules": [
+      "11-format ingestion & sentence-cited Q&A: structured chunking with upload progress for DOCX/DOC/PDF/OFD/ODT/RTF/PPTX/XLSX/HTML/TXT/MD, plus SSE streaming Q&A with [1][2] sentence citations and an evidence panel.",
+      "End-to-end case & expert review workflow: /review-cases manages pre-review → expert review → final decision with atomic state transitions and audit trails; /expert-review enforces role-scoped independent review and conflict-of-interest declarations.",
+      "precheck-v1 6-dimension compliance check: 100-point proposal pre-review outputting policy citations (document + chapter + article), disclaimers, and Markdown/PDF report exports.",
+      "3D trends & dual-mode intranet deployment: ECharts GL 3D multi-year literature trends, Qwen API + offline TF-IDF dual-mode RAG, and standalone deployment docs (SECURITY.md & DESIGN.md)."
+    ],
+    "specs": [
+      [
+        "11 Document Formats",
+        "Structured chunking incl. PDF / DOCX / OFD"
+      ],
+      [
+        "precheck-v1",
+        "6-dimension 100-pt check · policy citations"
+      ],
+      [
+        "Qwen / TF-IDF",
+        "Online LLM + offline intranet RAG fallback"
+      ],
+      [
+        "React 19 + FastAPI",
+        "SQLite · SSE · ECharts GL 3D"
+      ]
+    ],
+    "tags": [
+      "React 19",
+      "TypeScript",
+      "FastAPI",
+      "SQLite",
+      "RAG / SSE",
+      "ECharts GL",
+      "Qwen / TF-IDF"
+    ],
+    "deploy": "Public on GitHub (yanxin-review). Runs fully offline on an intranet via the built-in TF-IDF fallback, or switches to enhanced Qwen generation when an API key is provided."
+  }
+};
+  function getSystemData() { return lang === 'en' ? SYSTEM_DATA_EN : SYSTEM_DATA_ZH; }
 
   function metricBarHtml(val) {
     const s = String(val || '');
@@ -906,11 +1322,130 @@
     });
   }
 
+  function renderSystem(id) {
+    const data = getSystemData();
+    const s = data[id];
+    if (!s) return '';
+    const specs = s.specs.map(([v, l]) => `<div class="m-metric is-spec"><b>${escHtml(v)}</b><span>${escHtml(l)}</span></div>`).join('');
+    const modules = s.modules.map(x => `<li>${escHtml(x)}</li>`).join('');
+    const tags = s.tags.map(x => `<li>${escHtml(x)}</li>`).join('');
+    const dims = SYS_IMG_DIMS[id] || [1400, 800];
+    const idx = SYS_ORDER.indexOf(id);
+    const prevId = SYS_ORDER[(idx - 1 + SYS_ORDER.length) % SYS_ORDER.length];
+    const nextId = SYS_ORDER[(idx + 1) % SYS_ORDER.length];
+    const prevS = data[prevId];
+    const nextS = data[nextId];
+    return `
+      <div class="m-meta m-anim"><span>${s.num} / ${String(SYS_ORDER.length).padStart(2, '0')}</span><span class="m-kicker">${escHtml(s.kicker)}</span></div>
+      <h3 class="m-title m-anim" id="modalTitle">${escHtml(s.title)}</h3>
+      <p class="m-sub m-anim">${escHtml(s.subtitle)}</p>
+      <div class="m-status-row m-anim">
+        <span class="m-status">${escHtml(s.status)}</span>
+        <a class="m-pdf-btn is-primary" href="${escHtml(s.repo)}" target="_blank" rel="noopener">${escHtml(s.repoLabel)}</a>
+        ${s.companionRepo ? `<a class="m-pdf-btn" href="${escHtml(s.companionRepo)}" target="_blank" rel="noopener">${escHtml(s.companionLabel)}</a>` : ''}
+        <button type="button" class="m-cite-btn" data-copy-repo="${escHtml(s.repo)}">${lang === 'en' ? 'COPY REPO URL' : '复制仓库地址'}</button>
+      </div>
+      <figure class="m-figure m-anim" data-lb-open tabindex="0" role="button" aria-label="${lang === 'en' ? 'Zoom preview' : '点击放大界面图'}">
+        <img src="${escHtml(s.img)}" alt="${escHtml(s.alt)}" width="${dims[0]}" height="${dims[1]}">
+        <figcaption>${escHtml(s.caption)}</figcaption>
+      </figure>
+      <div class="m-cols">
+        <div>
+          <h4 class="m-h m-anim">${lang === 'en' ? 'OVERVIEW' : '系统概述 / OVERVIEW'}</h4>
+          <p class="m-p m-anim">${escHtml(s.overview)}</p>
+          <h4 class="m-h m-anim">${lang === 'en' ? 'CORE MODULES' : '核心模块 / CORE MODULES'}</h4>
+          <ul class="m-points m-anim">${modules}</ul>
+          <ul class="m-tags m-anim">${tags}</ul>
+        </div>
+        <div>
+          <h4 class="m-h m-anim">${lang === 'en' ? 'TECH SPECS' : '技术规格 / TECH SPECS'}</h4>
+          <div class="m-metrics m-anim">${specs}</div>
+          <p class="m-output m-anim"><b>${lang === 'en' ? 'DEPLOYMENT & ACCESS' : '运行与获取'}</b>${escHtml(s.deploy)}</p>
+        </div>
+      </div>
+      <div class="m-pager m-anim">
+        <button type="button" class="m-page-btn prev" data-nav-sys="${prevId}">
+          <span class="m-page-dir">← ${lang === 'en' ? 'PREVIOUS' : '上一个系统'} · ${prevS ? prevS.num : ''}</span>
+          <span class="m-page-name">${prevS ? escHtml(prevS.title) : ''}</span>
+        </button>
+        <button type="button" class="m-page-btn next" data-nav-sys="${nextId}">
+          <span class="m-page-dir">${nextS ? nextS.num : ''} · ${lang === 'en' ? 'NEXT' : '下一个系统'} →</span>
+          <span class="m-page-name">${nextS ? escHtml(nextS.title) : ''}</span>
+        </button>
+      </div>
+    `;
+  }
+
+  function wireSystemModal(id) {
+    const copyBtn = qs('[data-copy-repo]', modalScroll);
+    if (copyBtn) {
+      copyBtn.addEventListener('click', () => {
+        const url = copyBtn.dataset.copyRepo || '';
+        copyTextSafe(url).then(() => {
+          SFX.click();
+          const orig = copyBtn.textContent;
+          copyBtn.classList.add('copied');
+          copyBtn.textContent = lang === 'en' ? 'COPIED ✓' : '已复制链接 ✓';
+          setTimeout(() => { copyBtn.classList.remove('copied'); copyBtn.textContent = orig; }, 1600);
+        });
+      });
+    }
+    const fig = qs('[data-lb-open]', modalScroll);
+    if (fig) {
+      const openLb = () => {
+        const img = qs('img', fig);
+        const cap = qs('figcaption', fig);
+        if (img && typeof openLightbox === 'function') openLightbox(img.src, img.alt, cap ? cap.textContent : '');
+      };
+      fig.addEventListener('click', openLb);
+      fig.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLb(); } });
+    }
+    qsa('[data-nav-sys]', modalScroll).forEach(btn => {
+      btn.addEventListener('click', () => {
+        SFX.click();
+        openSystem(btn.dataset.navSys, null, null, { keepFocus: true });
+      });
+    });
+  }
+
+  function openSystem(id, trigger, evt, opts) {
+    const htmlStr = renderSystem(id);
+    if (!htmlStr) return;
+    modalScroll.innerHTML = htmlStr;
+    modalScroll.scrollTop = 0;
+    currentPaperId = null;
+    currentSysId = id;
+    qsa('.m-anim', modalScroll).forEach((el, i) => el.style.setProperty('--i', i));
+    wireSystemModal(id);
+    if (!modalOpen) {
+      const rect = modalPanel.getBoundingClientRect();
+      let ox = rect.width / 2, oy = rect.height / 2;
+      const sx = evt && evt.clientX ? evt.clientX : trigger ? trigger.getBoundingClientRect().left + trigger.getBoundingClientRect().width / 2 : window.innerWidth / 2;
+      const sy = evt && evt.clientY ? evt.clientY : trigger ? trigger.getBoundingClientRect().top + trigger.getBoundingClientRect().height / 2 : window.innerHeight / 2;
+      ox = clamp(sx - rect.left, 0, rect.width || window.innerWidth);
+      oy = clamp(sy - rect.top, 0, rect.height || window.innerHeight);
+      modalPanel.style.setProperty('--ox', ox + 'px');
+      modalPanel.style.setProperty('--oy', oy + 'px');
+      lastFocus = document.activeElement;
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+      body.classList.add('modal-open');
+      modalOpen = true;
+      clearAutoplay();
+      clearSysAutoplay();
+      SFX.open();
+      setTimeout(() => { const btn = qs('.modal-close'); if (btn) btn.focus({ preventScroll: true }); }, 60);
+    } else if (!(opts && opts.keepFocus)) {
+      const btn = qs('.modal-close'); if (btn) btn.focus({ preventScroll: true });
+    }
+  }
+
   function openPaper(id, trigger, evt, opts) {
     const htmlStr = renderPaper(id);
     if (!htmlStr) return;
     modalScroll.innerHTML = htmlStr;
     modalScroll.scrollTop = 0;
+    currentSysId = null;
     currentPaperId = id;
     qsa('.m-anim', modalScroll).forEach((el, i) => el.style.setProperty('--i', i));
     wireModalInteractive(id);
@@ -929,6 +1464,7 @@
       body.classList.add('modal-open');
       modalOpen = true;
       clearAutoplay();
+      clearSysAutoplay();
       SFX.open();
       setTimeout(() => { const btn = qs('.modal-close'); if (btn) btn.focus({ preventScroll: true }); }, 60);
     } else if (!(opts && opts.keepFocus)) {
@@ -943,9 +1479,11 @@
     body.classList.remove('modal-open');
     modalOpen = false;
     currentPaperId = null;
+    currentSysId = null;
     SFX.close();
     if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus({ preventScroll: true });
     resetAutoplay();
+    scheduleSysAutoplay();
   }
 
   papers.forEach(paper => {
@@ -980,6 +1518,20 @@
       const idx = PAPER_ORDER.indexOf(currentPaperId);
       SFX.click();
       openPaper(PAPER_ORDER[(idx + 1) % PAPER_ORDER.length], null, null, { keepFocus: true });
+      return;
+    }
+    if (e.key === 'ArrowLeft' && currentSysId) {
+      e.preventDefault();
+      const idx = SYS_ORDER.indexOf(currentSysId);
+      SFX.click();
+      openSystem(SYS_ORDER[(idx - 1 + SYS_ORDER.length) % SYS_ORDER.length], null, null, { keepFocus: true });
+      return;
+    }
+    if (e.key === 'ArrowRight' && currentSysId) {
+      e.preventDefault();
+      const idx = SYS_ORDER.indexOf(currentSysId);
+      SFX.click();
+      openSystem(SYS_ORDER[(idx + 1) % SYS_ORDER.length], null, null, { keepFocus: true });
       return;
     }
     if (e.key === 'Tab') {
@@ -1450,6 +2002,12 @@
       modalScroll.innerHTML = renderPaper(currentPaperId);
       qsa('.m-anim', modalScroll).forEach((el, i) => el.style.setProperty('--i', i));
       wireModalInteractive(currentPaperId);
+      modalScroll.scrollTop = sc;
+    } else if (modalOpen && currentSysId) {
+      const sc = modalScroll.scrollTop;
+      modalScroll.innerHTML = renderSystem(currentSysId);
+      qsa('.m-anim', modalScroll).forEach((el, i) => el.style.setProperty('--i', i));
+      wireSystemModal(currentSysId);
       modalScroll.scrollTop = sc;
     }
     document.documentElement.classList.add('i18n-ready');
@@ -3386,8 +3944,11 @@
         });
       });
 
-      // 2. Systems (3, live from DOM so language always matches)
+      // 2. Systems (live from DOM so language always matches)
+      const sysMap = getSystemData();
       qsa('#systems .sys').forEach((card, i) => {
+        const sysId = card.dataset.sys || ('s' + (i + 1));
+        const sysMeta = sysMap[sysId] || {};
         const titleEl = qs('.sys-title', card);
         const catEl = qs('.sys-cat', card);
         const descEl = qs('.sys-body p', card);
@@ -3403,9 +3964,23 @@
           title,
           sub: cat,
           tag: 'SYS',
-          kw: [title, cat, desc, ...tags, 'system demo 工程 系统'].join(' ').toLowerCase(),
-          sys: { title, cat, desc, img: imgEl ? imgEl.getAttribute('src') : '', tags },
+          kw: [title, cat, desc, ...tags, sysMeta.repo || '', 'system demo github 工程 系统 仓库'].join(' ').toLowerCase(),
+          sys: {
+            id: sysId,
+            idx: i,
+            title,
+            cat,
+            desc,
+            img: imgEl ? imgEl.getAttribute('src') : '',
+            tags,
+            repo: sysMeta.repo || 'https://github.com/fojian666',
+            repoLabel: sysMeta.repoLabel || 'GITHUB ↗'
+          },
           run: () => {
+            closeCmd();
+            openSystem(sysId, null, null);
+          },
+          jump: () => {
             closeCmd();
             smoothJumpTo('#systems');
             setTimeout(() => goToSys(i, { duration: 640 }), 220);
@@ -3726,10 +4301,14 @@
           <p class="cp-desc">${escHtml(s.desc)}</p>
           <div class="cp-tags">${tHtml}</div>
           <div class="cp-actions">
-            <button type="button" class="cp-btn primary" data-cp-act="run">${lang === 'en' ? 'JUMP TO SYSTEM ↵' : '跳转到系统 ↵'}</button>
+            <button type="button" class="cp-btn primary" data-cp-act="run">${lang === 'en' ? 'OPEN SYSTEM ↵' : '打开系统详情 ↵'}</button>
+            ${s.repo ? `<a class="cp-btn" href="${escHtml(s.repo)}" target="_blank" rel="noopener">GITHUB ↗</a>` : ''}
+            <button type="button" class="cp-btn" data-cp-act="jump">${lang === 'en' ? 'JUMP TO SECTION' : '跳转到板块'}</button>
           </div>`;
         const btn = qs('[data-cp-act="run"]', preview);
         if (btn) btn.addEventListener('click', () => { SFX.click(); it.run(); });
+        const jbtn = qs('[data-cp-act="jump"]', preview);
+        if (jbtn && it.jump) jbtn.addEventListener('click', () => { SFX.click(); it.jump(); });
         return;
       }
       if (it.idea) {
