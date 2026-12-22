@@ -3011,46 +3011,46 @@
   };
   const JUMP_WORLD_META = {
     paper:  {
-      code: '00 PAPER',
-      zh: '「纸上得来终觉浅，绝知此事要躬行。」',
-      zhCite: '— 陆游 · 冬夜读书示子聿',
-      en: '“To see a World in a Grain of Sand.”',
-      enCite: '— William Blake'
+      code: '00 PAPER DESK',
+      zh: '「俱怀逸兴壮思飞，欲上青天览明月。」',
+      zhCite: '— 李白',
+      en: '“To strive, to seek, to find, and not to yield.”',
+      enCite: '— Alfred, Lord Tennyson'
     },
     chrome: {
-      code: '01 CHROME',
-      zh: '「问渠那得清如许，为有源头活水来。」',
-      zhCite: '— 朱熹 · 观书有感',
-      en: '“Light is the first of painters.”',
-      enCite: '— Ralph Waldo Emerson'
+      code: '01 LIQUID CHROME',
+      zh: '「滟滟随波千万里，何处春江无月明。」',
+      zhCite: '— 张若虚',
+      en: '“The tide is full, the moon lies fair upon the straits.”',
+      enCite: '— Matthew Arnold'
     },
     stars:  {
-      code: '02 STARS',
-      zh: '「醉后不知天在水，满船清梦压星河。」',
-      zhCite: '— 唐温如 · 题龙阳县青草湖',
-      en: '“And thence we came forth to see again the stars.”',
-      enCite: '— Dante Alighieri'
+      code: '02 CONSTELLATION',
+      zh: '「星垂平野阔，月涌大江流。」',
+      zhCite: '— 杜甫',
+      en: '“Ye stars! which are the poetry of heaven!”',
+      enCite: '— Lord Byron'
     },
     holo:   {
-      code: '03 HOLO',
-      zh: '「庄生晓梦迷蝴蝶，望帝春心托杜鹃。」',
-      zhCite: '— 李商隐 · 锦瑟',
-      en: '“I dwell in Possibility — a fairer House than Prose.”',
-      enCite: '— Emily Dickinson'
+      code: '03 HOLO CARD',
+      zh: '「云销雨霁，彩彻区明。」',
+      zhCite: '— 王勃',
+      en: '“Life, like a dome of many-coloured glass, stains the white radiance of Eternity.”',
+      enCite: '— Percy Bysshe Shelley'
     },
     cyber:  {
-      code: '04 CYBER',
-      zh: '「路漫漫其修远兮，吾将上下而求索。」',
-      zhCite: '— 屈原 · 离骚',
-      en: '“We shall not cease from exploration.”',
-      enCite: '— T. S. Eliot'
+      code: '04 CYBERPUNK',
+      zh: '「东风夜放花千树，更吹落、星如雨。」',
+      zhCite: '— 辛弃疾',
+      en: '“Do not go gentle into that good night. Rage, rage against the dying of the light.”',
+      enCite: '— Dylan Thomas'
     },
     vapor:  {
-      code: '05 VAPOR',
+      code: '05 VAPORWAVE',
       zh: '「落霞与孤鹜齐飞，秋水共长天一色。」',
-      zhCite: '— 王勃 · 滕王阁序',
-      en: '“And miles to go before I sleep.”',
-      enCite: '— Robert Frost'
+      zhCite: '— 王勃',
+      en: '“Whose dwelling is the light of setting suns, and the round ocean and the living air.”',
+      enCite: '— William Wordsworth'
     }
   };
   let jumpVeilEl = null;
