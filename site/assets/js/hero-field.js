@@ -187,9 +187,11 @@
     vCol = col;
     vAlpha = roleAlpha * (0.44 + 0.56 * depthFade) * leftMask * (1.0 - arc * 0.12);
 
-    float basePx = (0.34 * szNibble + 0.55) * (uFov / (zDist * 140.0));
+    float scaleBoost = clamp(0.72 + 0.18 * uScale, 0.80, 1.26);
+    float basePx = (0.34 * szNibble + 0.55) * (uFov / (zDist * 140.0)) * scaleBoost;
     float ptSize = basePx * uDpr * (1.0 + glint * 0.42 + hoverBoost * 0.40 + arc * 0.22);
-    gl_PointSize = clamp(ptSize, 1.45 * uDpr, 7.6 * uDpr);
+    float minPt = mix(1.45, 1.15, uIsMobile) * uDpr;
+    gl_PointSize = clamp(ptSize, minPt, 7.8 * uDpr);
   }
   `;
 
@@ -433,13 +435,15 @@
     function draw(now) {
       if (!gl || !ready || !W || !H) return;
       const time = reduceDraw ? 0.0 : (now - t0) * 0.001;
-      const isMobile = W < 768;
+      const isShortLandscape = H < 560 && W > H;
+      const isPortraitMobile = W < 768 && !isShortLandscape;
+      const isMobile = isPortraitMobile || W < 768;
 
       if (morph < 1.0) {
         morph = reduceDraw ? 1.0 : clamp((now - morphStart) / MORPH_MS, 0.0, 1.0);
       }
 
-      if (tmx < -900) { tmx = W * 0.58; tmy = H * 0.52; mx = tmx; my = tmy; }
+      if (tmx < -900) { tmx = W * 0.54; tmy = H * 0.52; mx = tmx; my = tmy; }
       mx = lerp(mx, tmx, 0.11);
       my = lerp(my, tmy, 0.11);
       hoverActive = lerp(hoverActive, reduceDraw ? 0.0 : targetHover, 0.09);
@@ -470,11 +474,53 @@
       const yaw = baseYaw + normMx * (0.48 * swayScale) + Math.sin(time * 0.30) * (0.09 * swayScale);
       const pitch = basePitch + normMy * (0.20 * swayScale) + Math.cos(time * 0.24) * (0.028 * swayScale);
 
-      const cx = isMobile ? W * 0.50 : W * 0.56;
-      const cy = H * ((isMobile ? 0.54 : 0.52) + baseYOff);
-      const camDist = isMobile ? baseCamDist + 0.65 : baseCamDist;
-      const fov = isMobile ? 480.0 : 720.0;
-      const scale = (Math.min(W, H) / 760.0) * (isMobile ? 1.08 : 1.30);
+      // 5-tier responsive safe-box framing (dual-axis width/height constraint)
+      const viewH = Math.min(H, Math.max(window.innerHeight || H, 320));
+      const dossierOn = document.documentElement.classList.contains('dossier-on');
+      const SPAN_W = 3.15;
+      const SPAN_H = 2.05;
+      const REF_DIST = 5.15;
+      let boxW, boxH, cx, cy, camDist, fov;
+
+      if (isShortLandscape) {
+        fov = 520.0;
+        boxW = clamp(W * 0.48, 220, 480);
+        boxH = clamp(viewH * 0.72, 220, 420);
+        cx = W * 0.68;
+        cy = viewH * (0.52 + baseYOff * 0.85);
+        camDist = baseCamDist + 0.15;
+      } else if (isPortraitMobile) {
+        fov = 480.0;
+        boxW = clamp(W * 0.90, 260, 620);
+        boxH = clamp(viewH * 0.42, 240, 420);
+        cx = W * 0.50;
+        cy = viewH * (0.69 + baseYOff * 0.65);
+        camDist = baseCamDist + 0.25;
+      } else if (!dossierOn) {
+        fov = 640.0;
+        boxW = clamp(W * 0.70, 460, 820);
+        boxH = clamp(viewH * 0.60, 360, 560);
+        cx = W * 0.54;
+        cy = viewH * (0.54 + baseYOff * 0.90);
+        camDist = baseCamDist;
+      } else if (W >= 1600) {
+        fov = 740.0;
+        boxW = clamp(W * 0.49, 780, 960);
+        boxH = clamp(viewH * 0.68, 520, 700);
+        cx = W * 0.52;
+        cy = viewH * (0.52 + baseYOff);
+        camDist = baseCamDist;
+      } else {
+        fov = 720.0;
+        boxW = clamp(W * 0.50, 620, 820);
+        boxH = clamp(viewH * 0.66, 420, 620);
+        cx = W * 0.52;
+        cy = viewH * (0.52 + baseYOff);
+        camDist = baseCamDist;
+      }
+
+      const fitPxPerUnit = Math.min(boxW / SPAN_W, boxH / SPAN_H);
+      const scale = fitPxPerUnit * (REF_DIST / fov);
 
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -491,7 +537,7 @@
       gl.uniform1f(U.uCamDist, camDist);
       gl.uniform1f(U.uFov, fov);
       gl.uniform1f(U.uDpr, dpr);
-      gl.uniform1f(U.uIsMobile, isMobile ? 1.0 : 0.0);
+      gl.uniform1f(U.uIsMobile, isPortraitMobile ? 1.0 : 0.0);
       gl.uniform1f(U.uMotion, reduceDraw ? 0.0 : 1.0);
       gl.uniform2f(U.uMouse, mx, my);
       gl.uniform1f(U.uHoverActive, hoverActive);
@@ -499,7 +545,7 @@
       gl.uniform4f(U.uPulse1, pulses[1].x, pulses[1].y, pulses[1].r, pulses[1].amp);
       gl.uniform4f(U.uPulse2, pulses[2].x, pulses[2].y, pulses[2].r, pulses[2].amp);
 
-      const drawCount = isMobile ? Math.min(N, 24000) : N;
+      const drawCount = isPortraitMobile ? Math.min(N, 24000) : (isShortLandscape && W < 900 ? Math.min(N, 26000) : N);
       gl.drawArrays(gl.POINTS, 0, drawCount);
       gl.bindVertexArray(null);
     }
