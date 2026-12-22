@@ -1,19 +1,38 @@
 /* ============================================================================
-   HERO-FIELD.JS — 45,000-Particle GPU WebGL2 Hybrid Engine
-   - Default state ('lib'): Dense 3D architectural point cloud of NJUPT Xianlin
-     Library loaded from assets/data/njupt-lib.bin (45,000 points, baked AO &
-     architectural lighting, recessed glass curtain wall, 5 warm interior floors,
-     cantilevered canopy, 3D LIBRARY signage, 16-step staircase & reflection).
+   HERO-FIELD.JS — 45,000-Particle GPU WebGL2 NJUPT Landmarks Engine
+   - Default state ('lib'): NJUPT Xianlin Library (assets/data/njupt-lib.bin)
    - Hovering paper index rows ('p1'..'p6'): GPU vertex-shader helical curl
-     morph into 6 mathematical strange attractors & minimal surfaces.
-   - Zero external dependencies. Calibrated for warm paper (#F1EEE5) Hero theme.
+     morph into 6 NJUPT Xianlin Campus architectural landmarks:
+       p1: 仙林南大门 (South Gate)
+       p2: 仙林圆楼 (Rotunda & Lake)
+       p3: 战邮广场 (Zhanyou Square)
+       p4: 仙林体育馆 (Sports Center & Track)
+       p5: 安恒青春剧场 (Anheng Youth Theater)
+       p6: 鼎山全景 (Dingshan Campus Panorama)
+   - On-demand lazy loading + idle background preloading. Zero external deps.
+   - Calibrated for warm paper (#F1EEE5) Hero theme & MOTION ON/OFF.
    ============================================================================ */
 (() => {
   'use strict';
 
-  const DATA_URL = 'assets/data/njupt-lib.bin?v=20261222b2';
+  const CACHE_VER = '20261222c1';
+  const LANDMARKS = {
+    lib: { url: 'assets/data/njupt-lib.bin?v=20261222b2', yaw: -0.26, pitch: 0.12, camDist: 5.35, yOff: 0.00 },
+    p1:  { url: 'assets/data/njupt-p1.bin?v=' + CACHE_VER, yaw: -0.06, pitch: 0.14, camDist: 5.65, yOff: 0.09 },
+    p2:  { url: 'assets/data/njupt-p2.bin?v=' + CACHE_VER, yaw: -0.05, pitch: 0.22, camDist: 5.65, yOff: 0.06 },
+    p3:  { url: 'assets/data/njupt-p3.bin?v=' + CACHE_VER, yaw: -0.04, pitch: 0.11, camDist: 5.55, yOff: 0.15 },
+    p4:  { url: 'assets/data/njupt-p4.bin?v=' + CACHE_VER, yaw: -0.46, pitch: 0.44, camDist: 5.95, yOff: 0.01 },
+    p5:  { url: 'assets/data/njupt-p5.bin?v=' + CACHE_VER, yaw:  0.00, pitch: 0.19, camDist: 5.15, yOff: 0.06 },
+    p6:  { url: 'assets/data/njupt-p6.bin?v=' + CACHE_VER, yaw:  0.00, pitch: 0.38, camDist: 5.75, yOff: 0.03 }
+  };
+  const PRELOAD_ORDER = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep01 = t => {
+    const x = clamp(t, 0, 1);
+    return x * x * (3 - 2 * x);
+  };
 
   const VS_SRC = `#version 300 es
   precision highp float;
@@ -28,8 +47,6 @@
 
   uniform float uTime;
   uniform float uMorph;
-  uniform float uIsLibA;
-  uniform float uIsLibB;
   uniform float uYaw;
   uniform float uPitch;
   uniform vec2  uRes;
@@ -68,38 +85,37 @@
     vec3 col = mix(aColA, aColB, m);
     float szNibble = mix(aAttrA.x, aAttrB.x, m);
     float role = (m < 0.5) ? aAttrA.y : aAttrB.y;
-    float libWeight = mix(uIsLibA, uIsLibB, m);
 
     // Helical curl-twist displacement mid-morph
     if (arc > 0.001) {
-      float ang = arc * (1.85 + aSeed * 2.2);
+      float ang = arc * (1.65 + aSeed * 1.95);
       float ca = cos(ang), sa = sin(ang);
       vec2 xz = vec2(pos.x * ca - pos.z * sa, pos.x * sa + pos.z * ca);
-      pos.x = mix(pos.x, xz.x, arc * 0.72);
-      pos.z = mix(pos.z, xz.y, arc * 0.72);
-      pos.y += arc * (sin(aSeed * 25.1327 + uTime * 2.0) * 0.28);
+      pos.x = mix(pos.x, xz.x, arc * 0.68);
+      pos.z = mix(pos.z, xz.y, arc * 0.68);
+      pos.y += arc * (sin(aSeed * 25.1327 + uTime * 2.0) * 0.24);
     }
 
-    // Living architectural micro-physics in NJUPT Library state
+    // Living architectural micro-physics across all 7 NJUPT landmarks
     float glint = 0.0;
-    if (uMotion > 0.5 && libWeight > 0.05) {
+    if (uMotion > 0.5) {
       if (role > 4.5 && role < 5.5) {
-        // Plaza pool reflection gentle water shimmer
-        pos.y += sin(uTime * 2.2 + pos.x * 5.2 + pos.z * 3.6) * 0.014 * libWeight;
-        pos.x += cos(uTime * 1.7 + pos.z * 4.4) * 0.008 * libWeight;
+        // Water reflection & distant horizon gentle shimmer
+        pos.y += sin(uTime * 2.2 + pos.x * 5.2 + pos.z * 3.6) * 0.012;
+        pos.x += cos(uTime * 1.7 + pos.z * 4.4) * 0.007;
       } else if (role > 5.5) {
-        // Campus trees subtle breeze sway
-        float sway = sin(uTime * 1.35 + pos.x * 2.1 + aSeed * 6.283) * 0.011 * libWeight;
+        // Campus trees & lawns subtle breeze sway
+        float sway = sin(uTime * 1.35 + pos.x * 2.1 + aSeed * 6.283) * 0.010;
         pos.x += sway;
       } else if (role > 0.5 && role < 1.5) {
-        // Diagonal sunlight sheen sweeping across glass curtain wall
+        // Diagonal sunlight sheen sweeping across glass curtain walls
         float wavePos = mod(uTime * 0.42, 3.6) - 1.5;
         float d = (pos.x * 0.65 - pos.y * 0.45) - wavePos;
-        glint = exp(-(d * d) / 0.045) * libWeight;
-        col = mix(col, vec3(0.04, 0.56, 0.88), glint * 0.52);
+        glint = exp(-(d * d) / 0.045);
+        col = mix(col, vec3(0.06, 0.54, 0.86), glint * 0.44);
       } else if (role > 2.5 && role < 3.5) {
-        // Warm interior reading-hall lamp breathing
-        float pulse = 0.92 + 0.08 * sin(uTime * 1.6 + pos.x * 2.0 + aSeed * 6.28);
+        // Warm interior lamps, stage lights & gold calligraphy subtle breathing
+        float pulse = 0.93 + 0.07 * sin(uTime * 1.6 + pos.x * 2.0 + aSeed * 6.28);
         col *= pulse;
       }
     }
@@ -123,11 +139,10 @@
         float f = t * t * uHoverActive;
         vec2 n = d / dist;
         vec2 tang = vec2(-n.y, n.x);
-        // Radial lift + Lorentz tangential swirl
-        screenPos += (n * 24.0 + tang * 28.0) * f;
-        rp.z += f * 0.62;
+        screenPos += (n * 22.0 + tang * 26.0) * f;
+        rp.z += f * 0.58;
         hoverBoost = f;
-        col = mix(col, vec3(0.02, 0.54, 0.86), f * 0.45);
+        col = mix(col, vec3(0.04, 0.52, 0.84), f * 0.40);
       }
     }
 
@@ -155,29 +170,26 @@
     gl_Position = vec4(ndc, clamp(-rp.z * 0.14, -0.95, 0.95), 1.0);
 
     // Depth attenuation + left-side Hero typography readability mask
-    float depthFade = clamp((rp.z + 2.6) / 4.8, 0.28, 1.0);
+    float depthFade = clamp((rp.z + 2.6) / 4.8, 0.30, 1.0);
     float leftMask = (uIsMobile > 0.5)
       ? 0.88
       : (0.14 + 0.86 * smoothstep(uRes.x * 0.10, uRes.x * 0.42, screenPos.x));
 
     // Role-based opacity tuning calibrated for warm paper (#F1EEE5)
     float roleAlpha = 0.84;
-    if (libWeight > 0.5) {
-      if (role > 4.5 && role < 5.5) roleAlpha = 0.36;       // water reflection
-      else if (role > 1.5 && role < 2.5) roleAlpha = 0.96;  // LIBRARY signage & canopy
-      else if (role > 0.5 && role < 1.5) roleAlpha = 0.88;  // glass curtain wall
-      else if (role > 2.5 && role < 3.5) roleAlpha = 0.86;  // warm interior floors
-      else if (role > 5.5) roleAlpha = 0.74;                // campus trees
-    } else {
-      roleAlpha = 0.86;
-    }
+    if (role > 4.5 && role < 5.5) roleAlpha = 0.42;       // water reflection / distant mountains
+    else if (role > 3.5 && role < 4.5) roleAlpha = 0.54;  // plaza / ground stipple
+    else if (role > 1.5 && role < 2.5) roleAlpha = 0.96;  // wireframe edges, calligraphy, flames, emblems
+    else if (role > 0.5 && role < 1.5) roleAlpha = 0.88;  // glass curtain walls
+    else if (role > 2.5 && role < 3.5) roleAlpha = 0.88;  // warm interior glow & downlights
+    else if (role > 5.5) roleAlpha = 0.78;                // trees & turf
 
     vCol = col;
-    vAlpha = roleAlpha * (0.42 + 0.58 * depthFade) * leftMask * (1.0 - arc * 0.12);
+    vAlpha = roleAlpha * (0.44 + 0.56 * depthFade) * leftMask * (1.0 - arc * 0.12);
 
     float basePx = (0.34 * szNibble + 0.55) * (uFov / (zDist * 140.0));
-    float ptSize = basePx * uDpr * (1.0 + glint * 0.45 + hoverBoost * 0.42 + arc * 0.25);
-    gl_PointSize = clamp(ptSize, 1.45 * uDpr, 7.8 * uDpr);
+    float ptSize = basePx * uDpr * (1.0 + glint * 0.42 + hoverBoost * 0.40 + arc * 0.22);
+    gl_PointSize = clamp(ptSize, 1.45 * uDpr, 7.6 * uDpr);
   }
   `;
 
@@ -191,226 +203,12 @@
     vec2 c = gl_PointCoord - vec2(0.5);
     float r2 = dot(c, c);
     if (r2 > 0.25) discard;
-    // Crisp circular architectural bokeh sprite with smooth anti-aliased edge
     float soft = exp(-r2 * 10.5);
     float a = soft * vAlpha;
     if (a < 0.015) discard;
     outColor = vec4(vCol, a);
   }
   `;
-
-  /* --------------------------------------------------------------------------
-     6 High-Density 45,000-Particle Mathematical Attractors / Surfaces
-     Each returns { pos: Float32Array(N*3), col: Float32Array(N*3), attr: Float32Array(N*2) }
-     -------------------------------------------------------------------------- */
-  function mixRGB(a, b, t) {
-    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-  }
-
-  function buildAttractor(key, N) {
-    const pos = new Float32Array(N * 3);
-    const col = new Float32Array(N * 3);
-    const attr = new Float32Array(N * 2);
-
-    // Deterministic PRNG
-    let seed = (key.charCodeAt(1) || 49) * 1664525 + 20261942;
-    const rnd = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-
-    if (key === 'p1') {
-      // Hopf Fibration S^3 -> S^2 (72 linked Clifford fibers)
-      const cA = [0.02, 0.46, 0.34], cB = [0.05, 0.58, 0.62], cC = [0.82, 0.46, 0.04];
-      const fibers = 72;
-      const per = Math.floor(N / fibers);
-      let idx = 0;
-      for (let f = 0; f < fibers; f++) {
-        const u = f / fibers;
-        const eta = 0.22 + u * 1.18;
-        const xi1 = (f * 2.3999632) % (Math.PI * 2);
-        const fc = u < 0.5 ? mixRGB(cA, cB, u * 2) : mixRGB(cB, cC, (u - 0.5) * 2);
-        for (let k = 0; k < per && idx < N; k++) {
-          const xi2 = (k / per) * Math.PI * 2;
-          const x1 = Math.cos(xi1 + xi2) * Math.sin(eta);
-          const x2 = Math.sin(xi1 + xi2) * Math.sin(eta);
-          const x3 = Math.cos(xi1 - xi2) * Math.cos(eta);
-          const x4 = Math.sin(xi1 - xi2) * Math.cos(eta);
-          const denom = Math.max(0.32, 1.04 - x4);
-          const j = (rnd() - 0.5) * 0.015;
-          pos[idx * 3]     = clamp(x1 / denom, -2.6, 2.6) * 0.88 + j;
-          pos[idx * 3 + 1] = clamp(x2 / denom, -2.0, 2.0) * 0.78 + j;
-          pos[idx * 3 + 2] = clamp(x3 / denom, -2.6, 2.6) * 0.88 + j;
-          col[idx * 3] = fc[0]; col[idx * 3 + 1] = fc[1]; col[idx * 3 + 2] = fc[2];
-          attr[idx * 2] = 4.6 + (k % 3 === 0 ? 1.6 : 0.0);
-          attr[idx * 2 + 1] = 1.0;
-          idx++;
-        }
-      }
-      while (idx < N) {
-        pos[idx * 3] = (rnd() - 0.5) * 2.0; pos[idx * 3 + 1] = (rnd() - 0.5) * 1.4; pos[idx * 3 + 2] = (rnd() - 0.5) * 2.0;
-        col[idx * 3] = cA[0]; col[idx * 3 + 1] = cA[1]; col[idx * 3 + 2] = cA[2];
-        attr[idx * 2] = 4.2; attr[idx * 2 + 1] = 1.0;
-        idx++;
-      }
-    } else if (key === 'p2') {
-      // Gyroid Triply Periodic Minimal Surface: sin(x)cos(y)+sin(y)cos(z)+sin(z)cos(x)=0
-      const cA = [0.07, 0.24, 0.68], cB = [0.02, 0.48, 0.78], cC = [0.30, 0.22, 0.72];
-      const L = Math.PI * 1.55;
-      let idx = 0, guard = 0;
-      while (idx < N && guard < N * 18) {
-        guard++;
-        let x = (rnd() * 2 - 1) * L;
-        let y = (rnd() * 2 - 1) * L;
-        let z = (rnd() * 2 - 1) * L;
-        if (x * x + y * y + z * z > L * L) continue;
-        // 2 Newton-Raphson steps onto the exact zero level set f(x,y,z)=0
-        let f = Math.sin(x) * Math.cos(y) + Math.sin(y) * Math.cos(z) + Math.sin(z) * Math.cos(x);
-        if (Math.abs(f) > 0.48) continue;
-        for (let it = 0; it < 2; it++) {
-          const gx = Math.cos(x) * Math.cos(y) - Math.sin(z) * Math.sin(x);
-          const gy = -Math.sin(x) * Math.sin(y) + Math.cos(y) * Math.cos(z);
-          const gz = -Math.sin(y) * Math.sin(z) + Math.cos(z) * Math.cos(x);
-          const g2 = gx * gx + gy * gy + gz * gz + 1e-4;
-          const step = f / g2;
-          x -= gx * step; y -= gy * step; z -= gz * step;
-          f = Math.sin(x) * Math.cos(y) + Math.sin(y) * Math.cos(z) + Math.sin(z) * Math.cos(x);
-        }
-        if (Math.abs(f) > 0.04) continue;
-        const sc = 0.36;
-        pos[idx * 3] = x * sc; pos[idx * 3 + 1] = y * sc; pos[idx * 3 + 2] = z * sc;
-        const t = clamp((y / L) * 0.5 + 0.5, 0, 1);
-        const fc = t < 0.5 ? mixRGB(cA, cB, t * 2) : mixRGB(cB, cC, (t - 0.5) * 2);
-        col[idx * 3] = fc[0]; col[idx * 3 + 1] = fc[1]; col[idx * 3 + 2] = fc[2];
-        attr[idx * 2] = 4.8; attr[idx * 2 + 1] = 1.0;
-        idx++;
-      }
-      while (idx < N) {
-        const src = (idx % Math.max(1, idx - 1)) * 3;
-        pos[idx * 3] = pos[src]; pos[idx * 3 + 1] = pos[src + 1]; pos[idx * 3 + 2] = pos[src + 2];
-        col[idx * 3] = cB[0]; col[idx * 3 + 1] = cB[1]; col[idx * 3 + 2] = cB[2];
-        attr[idx * 2] = 4.4; attr[idx * 2 + 1] = 1.0;
-        idx++;
-      }
-    } else if (key === 'p3') {
-      // Lorenz Strange Attractor via RK4 (multi-trajectory silk sheets)
-      const cA = [0.05, 0.44, 0.46], cB = [0.08, 0.32, 0.72], cC = [0.02, 0.56, 0.68];
-      const s = 10, rho = 28, beta = 8 / 3, dt = 0.0052;
-      let x = 0.12, y = 0.0, z = 0.0;
-      const step = () => {
-        const dx1 = s * (y - x), dy1 = x * (rho - z) - y, dz1 = x * y - beta * z;
-        const x2 = x + dx1 * dt * 0.5, y2 = y + dy1 * dt * 0.5, z2 = z + dz1 * dt * 0.5;
-        const dx2 = s * (y2 - x2), dy2 = x2 * (rho - z2) - y2, dz2 = x2 * y2 - beta * z2;
-        const x3 = x + dx2 * dt * 0.5, y3 = y + dy2 * dt * 0.5, z3 = z + dz2 * dt * 0.5;
-        const dx3 = s * (y3 - x3), dy3 = x3 * (rho - z3) - y3, dz3 = x3 * y3 - beta * z3;
-        const x4 = x + dx3 * dt, y4 = y + dy3 * dt, z4 = z + dz3 * dt;
-        const dx4 = s * (y4 - x4), dy4 = x4 * (rho - z4) - y4, dz4 = x4 * y4 - beta * z4;
-        x += (dx1 + 2 * dx2 + 2 * dx3 + dx4) * dt / 6;
-        y += (dy1 + 2 * dy2 + 2 * dy3 + dy4) * dt / 6;
-        z += (dz1 + 2 * dz2 + 2 * dz3 + dz4) * dt / 6;
-      };
-      for (let w = 0; w < 800; w++) step();
-      for (let i = 0; i < N; i++) {
-        step();
-        const j = 0.012;
-        pos[i * 3]     = x * 0.095 + (rnd() - 0.5) * j;
-        pos[i * 3 + 1] = (z - 25.5) * 0.078 + (rnd() - 0.5) * j;
-        pos[i * 3 + 2] = y * 0.095 + (rnd() - 0.5) * j;
-        const t = clamp((x + 20) / 40, 0, 1);
-        const fc = t < 0.5 ? mixRGB(cA, cB, t * 2) : mixRGB(cB, cC, (t - 0.5) * 2);
-        col[i * 3] = fc[0]; col[i * 3 + 1] = fc[1]; col[i * 3 + 2] = fc[2];
-        attr[i * 2] = 4.6; attr[i * 2 + 1] = 1.0;
-      }
-    } else if (key === 'p4') {
-      // 4D Clifford Torus with Clean Erased Core Cavity (CentraGate signature!)
-      const cA = [0.74, 0.09, 0.36], cB = [0.02, 0.48, 0.68], cGold = [0.84, 0.50, 0.05];
-      const invS2 = 1 / Math.sqrt(2);
-      for (let i = 0; i < N; i++) {
-        const u = rnd() * Math.PI * 2;
-        const v = rnd() * Math.PI * 2;
-        // Clean concept-erasure cavity wedge around u ~ 0.85
-        const du = Math.abs(Math.atan2(Math.sin(u - 0.85), Math.cos(u - 0.85)));
-        const inCavity = du < 0.34;
-        const uu = inCavity ? (0.85 + (du < 0.17 ? -0.35 : 0.35) + (rnd() - 0.5) * 0.03) : u;
-        const onRim = inCavity || Math.abs(du - 0.36) < 0.06;
-        const x1 = Math.cos(uu) * invS2, x2 = Math.sin(uu) * invS2;
-        const x3 = Math.cos(v) * invS2,  x4 = Math.sin(v) * invS2;
-        const d = Math.max(0.38, 1.36 - x4);
-        pos[i * 3]     = (x1 / d) * 1.92;
-        pos[i * 3 + 1] = (x3 / d) * 1.48;
-        pos[i * 3 + 2] = (x2 / d) * 1.92;
-        const t = (Math.sin(v) + 1) * 0.5;
-        const fc = onRim ? cGold : mixRGB(cA, cB, t);
-        col[i * 3] = fc[0]; col[i * 3 + 1] = fc[1]; col[i * 3 + 2] = fc[2];
-        attr[i * 2] = onRim ? 6.2 : 4.6;
-        attr[i * 2 + 1] = onRim ? 2.0 : 1.0;
-      }
-    } else if (key === 'p5') {
-      // Aizawa Strange Attractor via RK4 (organic spindle-torus)
-      const cA = [0.36, 0.12, 0.72], cB = [0.12, 0.38, 0.82], cC = [0.64, 0.12, 0.68];
-      const a = 0.95, b = 0.7, c = 0.6, d = 3.5, e = 0.25, f = 0.1, dt = 0.0085;
-      let x = 0.1, y = 0.0, z = 0.0;
-      const deriv = (px, py, pz) => [
-        (pz - b) * px - d * py,
-        d * px + (pz - b) * py,
-        c + a * pz - (pz * pz * pz) / 3 - (px * px + py * py) * (1 + e * pz) + f * pz * px * px * px
-      ];
-      const step = () => {
-        const k1 = deriv(x, y, z);
-        const k2 = deriv(x + k1[0] * dt * 0.5, y + k1[1] * dt * 0.5, z + k1[2] * dt * 0.5);
-        const k3 = deriv(x + k2[0] * dt * 0.5, y + k2[1] * dt * 0.5, z + k2[2] * dt * 0.5);
-        const k4 = deriv(x + k3[0] * dt, y + k3[1] * dt, z + k3[2] * dt);
-        x += (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]) * dt / 6;
-        y += (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]) * dt / 6;
-        z += (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]) * dt / 6;
-      };
-      for (let w = 0; w < 600; w++) step();
-      for (let i = 0; i < N; i++) {
-        step();
-        pos[i * 3]     = x * 1.18 + (rnd() - 0.5) * 0.01;
-        pos[i * 3 + 1] = (z - 0.62) * 1.12 + (rnd() - 0.5) * 0.01;
-        pos[i * 3 + 2] = y * 1.18 + (rnd() - 0.5) * 0.01;
-        const t = clamp((z + 0.5) / 2.2, 0, 1);
-        const fc = t < 0.5 ? mixRGB(cA, cB, t * 2) : mixRGB(cB, cC, (t - 0.5) * 2);
-        col[i * 3] = fc[0]; col[i * 3 + 1] = fc[1]; col[i * 3 + 2] = fc[2];
-        attr[i * 2] = 4.8; attr[i * 2 + 1] = 1.0;
-      }
-    } else {
-      // p6: Halvorsen 3-Fold Symmetric Strange Attractor (RK4, a=1.4)
-      const cA = [0.76, 0.08, 0.24], cB = [0.84, 0.46, 0.05], cC = [0.48, 0.14, 0.66];
-      const a = 1.4, dt = 0.0048;
-      let x = -1.48, y = -1.51, z = 2.04;
-      const deriv = (px, py, pz) => [
-        -a * px - 4 * py - 4 * pz - py * py,
-        -a * py - 4 * pz - 4 * px - pz * pz,
-        -a * pz - 4 * px - 4 * py - px * px
-      ];
-      const step = () => {
-        const k1 = deriv(x, y, z);
-        const k2 = deriv(x + k1[0] * dt * 0.5, y + k1[1] * dt * 0.5, z + k1[2] * dt * 0.5);
-        const k3 = deriv(x + k2[0] * dt * 0.5, y + k2[1] * dt * 0.5, z + k2[2] * dt * 0.5);
-        const k4 = deriv(x + k3[0] * dt, y + k3[1] * dt, z + k3[2] * dt);
-        x += (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]) * dt / 6;
-        y += (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]) * dt / 6;
-        z += (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]) * dt / 6;
-      };
-      for (let w = 0; w < 900; w++) step();
-      for (let i = 0; i < N; i++) {
-        step();
-        pos[i * 3]     = x * 0.22 + (rnd() - 0.5) * 0.012;
-        pos[i * 3 + 1] = y * 0.20 + (rnd() - 0.5) * 0.012;
-        pos[i * 3 + 2] = z * 0.22 + (rnd() - 0.5) * 0.012;
-        const r = Math.hypot(x, y, z);
-        const t = clamp(r / 12.5, 0, 1);
-        const fc = t < 0.5 ? mixRGB(cA, cB, t * 2) : mixRGB(cB, cC, (t - 0.5) * 2);
-        col[i * 3] = fc[0]; col[i * 3 + 1] = fc[1]; col[i * 3 + 2] = fc[2];
-        attr[i * 2] = 4.7; attr[i * 2 + 1] = 1.0;
-      }
-    }
-
-    // Shuffle attractors with deterministic stride so morphing sweeps cleanly across space
-    return { pos, col, attr };
-  }
 
   function compileShader(gl, type, src) {
     const sh = gl.createShader(type);
@@ -424,6 +222,41 @@
     return sh;
   }
 
+  function parseNlibBuffer(buf, expectedCount) {
+    const dv = new DataView(buf);
+    if (buf.byteLength < 8) return null;
+    const magic = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3));
+    if (magic !== 'NLIB') return null;
+    const count = dv.getUint32(4, true);
+    if (count <= 0 || buf.byteLength < 8 + count * 10) return null;
+    const N = expectedCount || count;
+    const pos = new Float32Array(N * 3);
+    const col = new Float32Array(N * 3);
+    const attr = new Float32Array(N * 2);
+
+    const copyCount = Math.min(count, N);
+    let off = 8;
+    for (let i = 0; i < copyCount; i++) {
+      pos[i * 3]     = dv.getInt16(off, true) * 0.0001;
+      pos[i * 3 + 1] = dv.getInt16(off + 2, true) * 0.0001;
+      pos[i * 3 + 2] = dv.getInt16(off + 4, true) * 0.0001;
+      col[i * 3]     = dv.getUint8(off + 6) / 255.0;
+      col[i * 3 + 1] = dv.getUint8(off + 7) / 255.0;
+      col[i * 3 + 2] = dv.getUint8(off + 8) / 255.0;
+      const aByte = dv.getUint8(off + 9);
+      attr[i * 2]     = (aByte >> 4) & 0x0f;
+      attr[i * 2 + 1] = aByte & 0x0f;
+      off += 10;
+    }
+    for (let i = copyCount; i < N; i++) {
+      const s = i % copyCount;
+      pos[i * 3] = pos[s * 3]; pos[i * 3 + 1] = pos[s * 3 + 1]; pos[i * 3 + 2] = pos[s * 3 + 2];
+      col[i * 3] = col[s * 3]; col[i * 3 + 1] = col[s * 3 + 1]; col[i * 3 + 2] = col[s * 3 + 2];
+      attr[i * 2] = attr[s * 2]; attr[i * 2 + 1] = attr[s * 2 + 1];
+    }
+    return { count: N, pos, col, attr };
+  }
+
   function HeroFieldFactory(canvas, heroEl, opts = {}) {
     const getMotionOn = opts.getMotionOn || (() => true);
 
@@ -435,8 +268,9 @@
 
     let N = 0;
     let ready = false;
-    let shapes = {};
-    let fromKey = 'lib', toKey = 'lib';
+    const shapes = {};
+    const inflight = {};
+    let fromKey = 'lib', toKey = 'lib', desiredKey = 'lib';
     let morph = 1.0;
     let morphStart = 0;
     const MORPH_MS = 1050;
@@ -472,12 +306,60 @@
       gl.bindBuffer(gl.ARRAY_BUFFER, bufAttrB); gl.bufferData(gl.ARRAY_BUFFER, sh.attr, gl.DYNAMIC_DRAW);
     }
 
-    function getShape(key) {
-      if (!shapes[key]) {
-        if (key === 'lib') return shapes.lib;
-        shapes[key] = buildAttractor(key, N);
+    function loadLandmark(key) {
+      if (shapes[key]) return Promise.resolve(shapes[key]);
+      if (inflight[key]) return inflight[key];
+      const meta = LANDMARKS[key];
+      if (!meta) return Promise.resolve(null);
+      inflight[key] = fetch(meta.url)
+        .then(res => {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.arrayBuffer();
+        })
+        .then(buf => {
+          const parsed = parseNlibBuffer(buf, N || 0);
+          if (!parsed) return null;
+          shapes[key] = parsed;
+          return parsed;
+        })
+        .catch(err => {
+          console.warn('[HeroField] Failed to load landmark ' + key + ':', err);
+          return null;
+        })
+        .finally(() => {
+          delete inflight[key];
+        });
+      return inflight[key];
+    }
+
+    function scheduleIdlePreload() {
+      let idx = 0;
+      const idle = window.requestIdleCallback || (fn => setTimeout(fn, 220));
+      const next = () => {
+        if (idx >= PRELOAD_ORDER.length) return;
+        const key = PRELOAD_ORDER[idx++];
+        if (shapes[key]) { next(); return; }
+        loadLandmark(key).then(() => idle(next));
+      };
+      idle(next);
+    }
+
+    function applyTransition(nextKey) {
+      if (!ready || nextKey === toKey) return;
+      const curTarget = shapes[toKey];
+      const nextTarget = shapes[nextKey];
+      if (!curTarget || !nextTarget) return;
+      uploadSlotA(curTarget);
+      uploadSlotB(nextTarget);
+      fromKey = toKey;
+      toKey = nextKey;
+      morph = 0.0;
+      morphStart = performance.now();
+      if (W && H) addPulse(W * 0.56, H * 0.52, 0.58);
+      if (reduceDraw) {
+        morph = 1.0;
+        draw(performance.now());
       }
-      return shapes[key];
     }
 
     function setupGL() {
@@ -504,7 +386,7 @@
       }
 
       const uNames = [
-        'uTime', 'uMorph', 'uIsLibA', 'uIsLibB', 'uYaw', 'uPitch',
+        'uTime', 'uMorph', 'uYaw', 'uPitch',
         'uRes', 'uCenter', 'uScale', 'uCamDist', 'uFov', 'uDpr',
         'uIsMobile', 'uMotion', 'uMouse', 'uHoverActive',
         'uPulse0', 'uPulse1', 'uPulse2'
@@ -536,47 +418,6 @@
       return true;
     }
 
-    function unpackBinary(buf) {
-      const dv = new DataView(buf);
-      if (buf.byteLength < 8) return false;
-      const magic = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3));
-      if (magic !== 'NLIB') return false;
-      const count = dv.getUint32(4, true);
-      if (count <= 0 || buf.byteLength < 8 + count * 10) return false;
-
-      N = count;
-      const pos = new Float32Array(N * 3);
-      const col = new Float32Array(N * 3);
-      const attr = new Float32Array(N * 2);
-      const seeds = new Float32Array(N);
-
-      let off = 8;
-      for (let i = 0; i < N; i++) {
-        pos[i * 3]     = dv.getInt16(off, true) * 0.0001;
-        pos[i * 3 + 1] = dv.getInt16(off + 2, true) * 0.0001;
-        pos[i * 3 + 2] = dv.getInt16(off + 4, true) * 0.0001;
-        col[i * 3]     = dv.getUint8(off + 6) / 255.0;
-        col[i * 3 + 1] = dv.getUint8(off + 7) / 255.0;
-        col[i * 3 + 2] = dv.getUint8(off + 8) / 255.0;
-        const aByte = dv.getUint8(off + 9);
-        attr[i * 2]     = (aByte >> 4) & 0x0f;
-        attr[i * 2 + 1] = aByte & 0x0f;
-        seeds[i] = ((i * 2654435761) >>> 0) / 4294967296;
-        off += 10;
-      }
-
-      shapes.lib = { pos, col, attr };
-      gl.bindBuffer(gl.ARRAY_BUFFER, bufSeed);
-      gl.bufferData(gl.ARRAY_BUFFER, seeds, gl.STATIC_DRAW);
-      uploadSlotA(shapes.lib);
-      uploadSlotB(shapes.lib);
-      fromKey = 'lib';
-      toKey = 'lib';
-      morph = 1.0;
-      ready = true;
-      return true;
-    }
-
     function resize() {
       if (!canvas || !heroEl) return;
       const rect = heroEl.getBoundingClientRect();
@@ -598,13 +439,11 @@
         morph = reduceDraw ? 1.0 : clamp((now - morphStart) / MORPH_MS, 0.0, 1.0);
       }
 
-      // Smooth pointer tracking
       if (tmx < -900) { tmx = W * 0.58; tmy = H * 0.52; mx = tmx; my = tmy; }
       mx = lerp(mx, tmx, 0.11);
       my = lerp(my, tmy, 0.11);
       hoverActive = lerp(hoverActive, reduceDraw ? 0.0 : targetHover, 0.09);
 
-      // Update expanding shockwaves
       for (let i = 0; i < 3; i++) {
         const pl = pulses[i];
         if (pl.amp > 0.005) {
@@ -617,24 +456,25 @@
       const normMx = (mx / Math.max(1, W)) - 0.5;
       const normMy = (my / Math.max(1, H)) - 0.5;
 
-      const isLibA = fromKey === 'lib' ? 1.0 : 0.0;
-      const isLibB = toKey === 'lib' ? 1.0 : 0.0;
-      const libBlend = lerp(isLibA, isLibB, morph);
+      const mA = LANDMARKS[fromKey] || LANDMARKS.lib;
+      const mB = LANDMARKS[toKey] || LANDMARKS.lib;
+      const camT = smoothstep01(morph);
 
-      // Iconic 3/4 architectural orbit for NJUPT Library; continuous 3D spin for attractors
-      const libYaw = -0.26 + normMx * 0.62 + Math.sin(time * 0.30) * 0.11;
-      const libPitch = 0.12 + normMy * 0.28 + Math.cos(time * 0.24) * 0.035;
-      const attYaw = time * 0.32 + normMx * 1.15;
-      const attPitch = 0.24 + normMy * 0.62 + Math.sin(time * 0.20) * 0.16;
+      const baseYaw = lerp(mA.yaw, mB.yaw, camT);
+      const basePitch = lerp(mA.pitch, mB.pitch, camT);
+      const baseCamDist = lerp(mA.camDist, mB.camDist, camT);
+      const baseYOff = lerp(mA.yOff, mB.yOff, camT);
 
-      const yaw = lerp(attYaw, libYaw, libBlend);
-      const pitch = lerp(attPitch, libPitch, libBlend);
+      // Gentle architectural 3D parallax & breathing sway across all 7 NJUPT landmarks
+      const swayScale = toKey === 'p5' ? 0.55 : 1.0;
+      const yaw = baseYaw + normMx * (0.48 * swayScale) + Math.sin(time * 0.30) * (0.09 * swayScale);
+      const pitch = basePitch + normMy * (0.20 * swayScale) + Math.cos(time * 0.24) * (0.028 * swayScale);
 
       const cx = isMobile ? W * 0.50 : W * 0.56;
-      const cy = isMobile ? H * 0.54 : H * 0.52;
-      const camDist = isMobile ? 6.0 : 5.35;
+      const cy = H * ((isMobile ? 0.54 : 0.52) + baseYOff);
+      const camDist = isMobile ? baseCamDist + 0.65 : baseCamDist;
       const fov = isMobile ? 480.0 : 720.0;
-      const scale = (Math.min(W, H) / 760.0) * (isMobile ? 1.08 : 1.32);
+      const scale = (Math.min(W, H) / 760.0) * (isMobile ? 1.08 : 1.30);
 
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -643,8 +483,6 @@
 
       gl.uniform1f(U.uTime, time);
       gl.uniform1f(U.uMorph, morph);
-      gl.uniform1f(U.uIsLibA, isLibA);
-      gl.uniform1f(U.uIsLibB, isLibB);
       gl.uniform1f(U.uYaw, yaw);
       gl.uniform1f(U.uPitch, pitch);
       gl.uniform2f(U.uRes, W, H);
@@ -686,22 +524,15 @@
     }
 
     function setFocus(key) {
-      const valid = { lib: 1, p1: 1, p2: 1, p3: 1, p4: 1, p5: 1, p6: 1 };
-      const next = (key && valid[key]) ? key : 'lib';
-      if (!ready || next === toKey) return;
-      const curTarget = getShape(toKey);
-      const nextTarget = getShape(next);
-      if (!curTarget || !nextTarget) return;
-      uploadSlotA(curTarget);
-      uploadSlotB(nextTarget);
-      fromKey = toKey;
-      toKey = next;
-      morph = 0.0;
-      morphStart = performance.now();
-      if (W && H) addPulse(W * 0.56, H * 0.52, 0.65);
-      if (reduceDraw) {
-        morph = 1.0;
-        draw(performance.now());
+      const next = (key && LANDMARKS[key]) ? key : 'lib';
+      desiredKey = next;
+      if (!ready) return;
+      if (shapes[next]) {
+        applyTransition(next);
+      } else {
+        loadLandmark(next).then(loaded => {
+          if (loaded && desiredKey === next) applyTransition(next);
+        });
       }
     }
 
@@ -759,19 +590,26 @@
         addPulse(e.clientX - r.left, e.clientY - r.top, 1.0);
       }, { passive: true });
 
-      fetch(DATA_URL)
-        .then(res => {
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          return res.arrayBuffer();
-        })
-        .then(buf => {
-          if (!unpackBinary(buf)) return;
-          if (reduceDraw) draw(performance.now());
-          else if (visible && !document.hidden) start();
-        })
-        .catch(err => {
-          console.warn('[HeroField] Failed to load NJUPT point cloud:', err);
-        });
+      loadLandmark('lib').then(lib => {
+        if (!lib) return;
+        N = lib.count;
+        const seeds = new Float32Array(N);
+        for (let i = 0; i < N; i++) {
+          seeds[i] = ((i * 2654435761) >>> 0) / 4294967296;
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufSeed);
+        gl.bufferData(gl.ARRAY_BUFFER, seeds, gl.STATIC_DRAW);
+        uploadSlotA(lib);
+        uploadSlotB(lib);
+        fromKey = 'lib';
+        toKey = 'lib';
+        morph = 1.0;
+        ready = true;
+        if (reduceDraw) draw(performance.now());
+        else if (visible && !document.hidden) start();
+        scheduleIdlePreload();
+        if (desiredKey !== 'lib') setFocus(desiredKey);
+      });
     }
 
     return { init, resize, drawOnce, setMotion, setFocus };
