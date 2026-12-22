@@ -5061,9 +5061,29 @@ html[data-cyber="b"] #about .model-claude:hover {
 }
 
 /* === Scroll-Driven World Wipe 4-Column Quad Posters === */
-.wipe-layer.has-quad-canvas .wipe-decor,
-.wipe-layer.has-quad-canvas .wipe-copy {
+.wipe-layer.has-quad-canvas .wipe-decor {
   display: none !important;
+}
+.wipe-layer.has-quad-canvas .wipe-copy {
+  z-index: 4;
+  position: relative;
+}
+.wipe-layer.has-quad-canvas .wipe-copy::before {
+  content: "";
+  position: absolute;
+  inset: -44px -72px;
+  pointer-events: none;
+  z-index: -1;
+  border-radius: 999px;
+}
+.wipe-layer.has-quad-canvas.w-paper .wipe-copy::before {
+  background: radial-gradient(ellipse at center, rgba(244,239,227,0.88) 0%, rgba(244,239,227,0.62) 48%, rgba(244,239,227,0) 78%);
+}
+.wipe-layer.has-quad-canvas.w-chrome .wipe-copy::before {
+  background: radial-gradient(ellipse at center, rgba(8,12,21,0.86) 0%, rgba(8,12,21,0.58) 50%, rgba(8,12,21,0) 78%);
+}
+.wipe-layer.has-quad-canvas.w-stars .wipe-copy::before {
+  background: radial-gradient(ellipse at center, rgba(4,7,17,0.86) 0%, rgba(4,7,17,0.58) 50%, rgba(4,7,17,0) 78%);
 }
 .wipe-quad-canvas {
   position: absolute;
