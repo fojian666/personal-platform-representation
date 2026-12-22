@@ -1168,23 +1168,8 @@
 
       // Deep midnight-observatory radial field
       const g = ctx.createRadialGradient(W * 0.5, H * 0.46, 12, W * 0.5, H * 0.5, Math.max(W, H) * 0.78);
-      g.addColorStop(0, '#10214e'); g.addColorStop(0.52, '#070f26'); g.addColorStop(1, '#02040c');
+      g.addColorStop(0, '#0e1d44'); g.addColorStop(0.52, '#060d22'); g.addColorStop(1, '#02040a');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-
-      // Subtle celestial equatorial & ecliptic coordinate arcs across the backdrop
-      ctx.save();
-      ctx.strokeStyle = 'rgba(243,210,140,0.055)'; ctx.lineWidth = 0.9;
-      for (let k = 0; k < 4; k++) {
-        const rr = Math.max(W, H) * (0.28 + k * 0.16);
-        ctx.beginPath();
-        ctx.arc(W * 0.5, H * 0.52, rr, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.strokeStyle = 'rgba(165,205,255,0.05)';
-      ctx.beginPath();
-      ctx.ellipse(W * 0.5, H * 0.5, W * 0.62, H * 0.28, -0.22, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
 
       const cxAll = W * 0.5, cyAll = H * 0.5;
       const warpFactor = phase === 'enter' ? (1 - p * 0.65) : (phase === 'exit' ? 0.35 + p * 0.9 : 0.22);
@@ -1197,59 +1182,88 @@
         const rPrev = (st.dist / Math.min(1.05, st.z + 0.04 * (0.4 + warpFactor * 2.1))) * Math.min(W, H) * 0.42;
         const x = cxAll + Math.cos(st.ang) * rNow, y = cyAll + Math.sin(st.ang) * rNow;
         const px = cxAll + Math.cos(st.ang) * rPrev, py = cyAll + Math.sin(st.ang) * rPrev;
-        const alpha = clamp(1.0 - st.z, 0.12, 0.72);
+        const alpha = clamp(1.0 - st.z, 0.10, 0.62);
 
-        ctx.strokeStyle = `hsla(${st.hue}, 88%, 86%, ${alpha * 0.46})`;
-        ctx.lineWidth = st.r * (0.6 + (1 - st.z) * 0.62);
+        ctx.strokeStyle = `hsla(${st.hue}, 88%, 86%, ${alpha * 0.40})`;
+        ctx.lineWidth = st.r * (0.55 + (1 - st.z) * 0.55);
         ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
 
         ctx.fillStyle = `rgba(240,247,255,${alpha})`;
-        ctx.beginPath(); ctx.arc(x, y, st.r * 0.88, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, st.r * 0.82, 0, Math.PI * 2); ctx.fill();
 
         if (st.anchor && x > 40 && x < W - 40 && y > 40 && y < H - 40) anchors.push({ x, y, a: alpha });
       });
 
-      ctx.lineWidth = 0.75;
+      ctx.lineWidth = 0.7;
       for (let i = 0; i < anchors.length; i++) {
         for (let j = i + 1; j < anchors.length; j++) {
           const d = Math.hypot(anchors[i].x - anchors[j].x, anchors[i].y - anchors[j].y);
-          if (d < Math.min(W, H) * 0.22) {
-            ctx.strokeStyle = `rgba(155,195,255,${(1 - d / (Math.min(W, H) * 0.22)) * 0.22})`;
+          if (d < Math.min(W, H) * 0.20) {
+            ctx.strokeStyle = `rgba(155,195,255,${(1 - d / (Math.min(W, H) * 0.20)) * 0.18})`;
             ctx.beginPath(); ctx.moveTo(anchors[i].x, anchors[i].y); ctx.lineTo(anchors[j].x, anchors[j].y); ctx.stroke();
           }
         }
       }
 
       const bodies = [
-        {
-          code: '01', name: 'ASTRA', ver: '6.3', ra: 'α 06h 45m',
-          spec: 'A1V · 8.60 ly · MAG −1.46',
-          meta: 'SIRIUS A/B · BINARY STAR',
-          glow: 'rgba(182,216,255,0.22)',
-          kind: 'astra'
-        },
-        {
-          code: '02', name: 'SOL', ver: '6.2', ra: 'λ 0°–360°',
-          spec: 'G2V · 5778 K · 1.00 AU',
-          meta: 'HELIOS · CORONA DIPOLE',
-          glow: 'rgba(255,214,132,0.22)',
-          kind: 'sol'
-        },
-        {
-          code: '03', name: 'TERRA', ver: '6.1', ra: 'ε 23.44°',
-          spec: '365.25 d · LEO / GEO',
-          meta: 'ARMILLARY · TERMINATOR',
-          glow: 'rgba(145,205,255,0.20)',
-          kind: 'terra'
-        },
-        {
-          code: '04', name: 'LUNA', ver: '6', ra: 'T 29.53 d',
-          spec: '384,400 km · 8 PHASES',
-          meta: 'SYNODIC DIAL · LIBRATION',
-          glow: 'rgba(235,232,220,0.18)',
-          kind: 'luna'
-        }
+        { code: '01', name: 'ASTRA', ver: '6.3', ra: 'α 06h 45m', sub: 'Sirius α · Canis Major Chart', kind: 'astra' },
+        { code: '02', name: 'SOL', ver: '6.2', ra: '5778 K · LIMB', sub: 'Helios · Coronal Prominences', kind: 'sol' },
+        { code: '03', name: 'TERRA', ver: '6.1', ra: 'LEO 408 KM', sub: 'Orbital Airglow · Aurora Horizon', kind: 'terra' },
+        { code: '04', name: 'LUNA', ver: '6', ra: 'T 29.53 D', sub: 'Synodic Almanac · Tidal Wave', kind: 'luna' }
       ];
+
+      const drawPhaseDisc = (x, y, r, phaseFrac, highlight) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = '#070e22';
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+
+        ctx.save();
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.clip();
+        const litCol = highlight ? '#faf4e6' : 'rgba(236,231,218,0.88)';
+        ctx.fillStyle = litCol;
+
+        if (phaseFrac > 0.02 && phaseFrac < 0.98) {
+          if (Math.abs(phaseFrac - 0.5) < 0.03) {
+            const mg = ctx.createRadialGradient(-r * 0.22, -r * 0.2, r * 0.08, 0, 0, r);
+            mg.addColorStop(0, '#fffcf2'); mg.addColorStop(0.72, '#dfd8c6'); mg.addColorStop(1, '#b5ae9e');
+            ctx.fillStyle = mg;
+            ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+            if (r >= 14) {
+              ctx.fillStyle = 'rgba(72,78,98,0.22)';
+              [
+                [-0.30, -0.20, 0.28, 0.22, -0.3],
+                [0.24, -0.14, 0.24, 0.20, 0.2],
+                [-0.22, 0.24, 0.22, 0.16, 0.15],
+                [0.14, 0.28, 0.16, 0.14, -0.2]
+              ].forEach(([mx, my, rx, ry, rot]) => {
+                ctx.beginPath(); ctx.ellipse(mx * r, my * r, rx * r, ry * r, rot, 0, Math.PI * 2); ctx.fill();
+              });
+            }
+          } else {
+            const waxing = phaseFrac < 0.5;
+            const k = waxing ? (phaseFrac / 0.5) : ((1 - phaseFrac) / 0.5);
+            ctx.beginPath();
+            ctx.arc(0, 0, r, waxing ? -Math.PI / 2 : Math.PI / 2, waxing ? Math.PI / 2 : -Math.PI / 2);
+            ctx.fill();
+            const ex = Math.abs(1 - 2 * k) * r;
+            ctx.fillStyle = k < 0.5 ? '#070e22' : litCol;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, ex, r, 0, 0, Math.PI * 2);
+            ctx.fill();
+            if (r >= 14) {
+              ctx.fillStyle = 'rgba(72,78,98,0.18)';
+              ctx.beginPath(); ctx.ellipse((waxing ? 0.24 : -0.24) * r, -0.16 * r, 0.24 * r, 0.20 * r, 0.2, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+        }
+        ctx.restore();
+
+        ctx.strokeStyle = highlight ? 'rgba(243,210,140,0.78)' : 'rgba(210,226,252,0.34)';
+        ctx.lineWidth = highlight ? 1.15 : 0.75;
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      };
 
       for (let i = 0; i < 4; i++) {
         const c = quadCell(i, W, H);
@@ -1262,11 +1276,11 @@
         ctx.save();
         ctx.beginPath(); ctx.rect(c.x, c.y, c.w + 0.5, c.h + 0.5); ctx.clip();
 
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(5,10,24,0.36)' : 'rgba(9,16,36,0.20)';
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(4,9,22,0.36)' : 'rgba(9,16,36,0.18)';
         ctx.fillRect(c.x, c.y, c.w + 1, c.h + 1);
 
-        // Starlight-gold meridian dividers + top astrometric ruler ticks
-        ctx.strokeStyle = 'rgba(243,210,140,0.20)'; ctx.lineWidth = 1;
+        // Starlight-gold column dividers
+        ctx.strokeStyle = 'rgba(243,210,140,0.18)'; ctx.lineWidth = 1;
         if (!mobile && i > 0) {
           ctx.beginPath();
           ctx.moveTo(Math.round(c.x) + 0.5, 0); ctx.lineTo(Math.round(c.x) + 0.5, H);
@@ -1275,456 +1289,374 @@
           ctx.strokeRect(c.x + 0.5, c.y + 0.5, c.w - 1, c.h - 1);
         }
 
-        if (!mobile) {
-          ctx.strokeStyle = 'rgba(243,210,140,0.15)';
-          ctx.beginPath();
-          for (let tx = c.x + 24; tx < c.x + c.w - 12; tx += 22) {
-            ctx.moveTo(tx, 16); ctx.lineTo(tx, tx % 66 === 0 ? 28 : 22);
-          }
-          ctx.stroke();
-        }
-
         ctx.globalAlpha = colP;
 
-        // Top metadata row (skip inner seam on mobile)
-        if (!mobile || i < 2) {
-          const topY = c.y + (mobile ? 22 : 44) + (c.y === 0 ? quadTopInset : 0);
-          ctx.fillStyle = 'rgba(243,210,140,0.88)';
-          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-          ctx.font = `600 ${mobile ? 10 : 11.5}px ${uiFont}`;
-          ctx.fillText(`${b.code} / ${b.ra}`, padX, topY);
+        // Top metadata row (rendered AFTER macro artwork so it stays crisp over the blazing Sun)
+        const topBase = c.y + (mobile ? 22 : 44) + (c.y === 0 ? quadTopInset : 0);
 
-          ctx.fillStyle = 'rgba(220,234,255,0.56)';
-          ctx.textAlign = 'right';
-          ctx.font = `500 ${mobile ? 9.5 : 10.5}px ${uiFont}`;
-          ctx.fillText(`v${b.ver}`, rightX, topY);
-        }
-
-        // Upper focal band: precision astronomical observatory plate (symmetric with Gemini)
-        const by = mobile ? (i < 2 ? c.y + c.h * 0.48 : c.y + c.h * 0.56) : (H * 0.235 + quadTopInset * 0.35);
-        const br = mobile ? 42 : Math.min(c.w * 0.245, 86);
-
-        ctx.save();
-        ctx.translate(cx, by);
-
-        // Soft body-tinted celestial halo
-        const halo = ctx.createRadialGradient(0, 0, br * 0.08, 0, 0, br * 1.48);
-        halo.addColorStop(0, b.glow);
-        halo.addColorStop(0.55, 'rgba(130,175,245,0.05)');
-        halo.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = halo;
-        ctx.beginPath(); ctx.arc(0, 0, br * 1.48, 0, Math.PI * 2); ctx.fill();
-
-        // Precision astrolabe bezel ring (24 graduation ticks every 15deg)
-        const bezelR = br * 1.14;
-        ctx.strokeStyle = 'rgba(243,210,140,0.20)'; ctx.lineWidth = 0.85;
-        ctx.beginPath(); ctx.arc(0, 0, bezelR, 0, Math.PI * 2); ctx.stroke();
-        ctx.beginPath();
-        for (let d = 0; d < 24; d++) {
-          const a = (d * Math.PI) / 12;
-          const major = d % 6 === 0;
-          const r0 = bezelR - (major ? 6.5 : 3);
-          ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
-          ctx.lineTo(Math.cos(a) * bezelR, Math.sin(a) * bezelR);
-        }
-        ctx.stroke();
+        // Upper-to-mid unframed macro astronomical showcase zone
+        const zoneTop = mobile ? (i < 2 ? topBase + 16 : c.y + 72) : topBase + 22;
+        const zoneBot = mobile ? (i < 2 ? c.y + c.h - 24 : c.y + c.h - 102) : H * 0.43;
+        const zoneH = Math.max(110, zoneBot - zoneTop);
+        const zoneMidY = zoneTop + zoneH * 0.5;
 
         if (b.kind === 'astra') {
-          // 01 / ASTRA — Sirius A/B Binary Astrometry Plate + 8-Spike Telescope Diffraction + Asterism
-          [0.42, 0.78].forEach((rf, ri) => {
-            ctx.strokeStyle = ri === 0 ? 'rgba(190,222,255,0.24)' : 'rgba(243,210,140,0.22)';
-            ctx.lineWidth = 0.85;
-            ctx.setLineDash(ri === 1 ? [3, 5] : []);
-            ctx.beginPath(); ctx.arc(0, 0, br * rf, 0, Math.PI * 2); ctx.stroke();
-          });
-          ctx.setLineDash([]);
+          // 01 / ASTRA — Unframed Full-Column Deep-Sky Star Chart (Canis Major + RA/Dec Curved Grid)
+          ctx.save();
+          ctx.strokeStyle = 'rgba(165,205,255,0.12)'; ctx.lineWidth = 0.75;
+          for (let gRow = 0; gRow < 4; gRow++) {
+            const gy = zoneTop + zoneH * (0.14 + gRow * 0.25);
+            ctx.beginPath();
+            ctx.moveTo(c.x, gy + 10);
+            ctx.quadraticCurveTo(cx, gy - 14, c.x + c.w, gy + 10);
+            ctx.stroke();
+          }
+          for (let gCol = 1; gCol <= 3; gCol++) {
+            const gx = c.x + c.w * (gCol * 0.25);
+            ctx.beginPath();
+            ctx.moveTo(gx + (gCol - 2) * 14, zoneTop - 8);
+            ctx.quadraticCurveTo(gx, zoneMidY, gx - (gCol - 2) * 14, zoneBot + 14);
+            ctx.stroke();
+          }
 
-          // Background magnitude asterism (Canis Major inspired constellation filaments)
-          const aster = [
-            [-0.74, -0.44, 1.8], [-0.46, -0.68, 1.4], [0.58, -0.56, 1.9],
-            [0.80, -0.14, 1.5], [0.62, 0.56, 2.0], [-0.52, 0.64, 1.6], [-0.82, 0.16, 1.4]
+          // Seamless elliptical Milky Way nebula wash (zero hard box edges)
+          const mw = ctx.createRadialGradient(cx, zoneMidY, 10, cx, zoneMidY, Math.max(c.w, zoneH) * 0.62);
+          mw.addColorStop(0, 'rgba(145,192,255,0.11)');
+          mw.addColorStop(0.6, 'rgba(110,160,240,0.04)');
+          mw.addColorStop(1, 'rgba(110,160,240,0)');
+          ctx.fillStyle = mw;
+          ctx.beginPath(); ctx.arc(cx, zoneMidY, Math.max(c.w, zoneH) * 0.62, 0, Math.PI * 2); ctx.fill();
+
+          const stars = [
+            { x: 0.44, y: 0.24, r: mobile ? 4.2 : 5.4, name: 'α Sirius', hero: true },
+            { x: 0.20, y: 0.34, r: 2.6, name: 'β Mirzam' },
+            { x: 0.62, y: 0.16, r: 2.0, name: 'γ' },
+            { x: 0.56, y: 0.44, r: 2.2, name: 'ο²' },
+            { x: 0.52, y: 0.66, r: 3.1, name: 'δ Wezen' },
+            { x: 0.34, y: 0.80, r: 3.4, name: 'ε Adhara', subHero: true },
+            { x: 0.18, y: 0.86, r: 2.1, name: 'ζ' },
+            { x: 0.78, y: 0.78, r: 2.5, name: 'η Aludra' }
           ];
-          ctx.strokeStyle = 'rgba(165,205,255,0.26)'; ctx.lineWidth = 0.75;
+          const pts = stars.map(s => ({
+            ...s,
+            px: c.x + c.w * s.x,
+            py: zoneTop + zoneH * s.y
+          }));
+
+          ctx.strokeStyle = 'rgba(243,210,140,0.44)'; ctx.lineWidth = 0.95;
           ctx.beginPath();
-          [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 0], [0, 3]].forEach(([a, bb]) => {
-            ctx.moveTo(aster[a][0] * br, aster[a][1] * br);
-            ctx.lineTo(aster[bb][0] * br, aster[bb][1] * br);
+          [[0, 1], [0, 2], [0, 3], [3, 4], [4, 5], [5, 6], [4, 7]].forEach(([a, bb]) => {
+            ctx.moveTo(pts[a].px, pts[a].py);
+            ctx.lineTo(pts[bb].px, pts[bb].py);
           });
           ctx.stroke();
-          aster.forEach(([ax, ay, ar]) => {
-            ctx.fillStyle = 'rgba(224,238,255,0.82)';
-            ctx.beginPath(); ctx.arc(ax * br, ay * br, ar, 0, Math.PI * 2); ctx.fill();
+
+          const s0 = pts[0];
+          ctx.strokeStyle = 'rgba(243,210,140,0.36)'; ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.arc(s0.px, s0.py, mobile ? 16 : 24, 0, Math.PI * 2);
+          ctx.stroke();
+
+          pts.forEach((pt, idx) => {
+            const tw = 0.86 + 0.14 * Math.sin(tSec * 2.4 + idx * 1.3);
+            if (pt.hero || pt.subHero) {
+              const hr = pt.hero ? (mobile ? 28 : 44) : (mobile ? 14 : 22);
+              const hg = ctx.createRadialGradient(pt.px, pt.py, 1, pt.px, pt.py, hr);
+              hg.addColorStop(0, 'rgba(255,253,245,0.95)');
+              hg.addColorStop(0.28, pt.hero ? 'rgba(175,220,255,0.45)' : 'rgba(243,210,140,0.30)');
+              hg.addColorStop(1, 'rgba(140,190,255,0)');
+              ctx.fillStyle = hg;
+              ctx.beginPath(); ctx.arc(pt.px, pt.py, hr, 0, Math.PI * 2); ctx.fill();
+
+              const spk = pt.hero ? (mobile ? 24 : 38) * tw : (mobile ? 11 : 17) * tw;
+              ctx.strokeStyle = pt.hero ? 'rgba(255,252,240,0.85)' : 'rgba(225,238,255,0.58)';
+              ctx.lineWidth = pt.hero ? 1.15 : 0.85;
+              ctx.beginPath();
+              ctx.moveTo(pt.px - spk, pt.py); ctx.lineTo(pt.px + spk, pt.py);
+              ctx.moveTo(pt.px, pt.py - spk); ctx.lineTo(pt.px, pt.py + spk);
+              ctx.stroke();
+              drawFourPointStar(ctx, pt.px, pt.py, pt.r * 1.9, '#ffffff');
+            } else {
+              ctx.fillStyle = `rgba(235,244,255,${0.86 * tw})`;
+              ctx.beginPath(); ctx.arc(pt.px, pt.py, pt.r, 0, Math.PI * 2); ctx.fill();
+            }
+
+            if (!mobile && pt.name.length > 2) {
+              ctx.fillStyle = pt.hero ? 'rgba(255,245,214,0.88)' : 'rgba(195,220,252,0.58)';
+              ctx.font = `italic 400 ${pt.hero ? 12.5 : 11}px ${serifFont}`;
+              ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+              ctx.fillText(pt.name, pt.px + (pt.hero ? 14 : 8), pt.py - (pt.hero ? 10 : 4));
+            }
           });
-
-          // Sirius B tilted binary orbit + animated white-dwarf companion
-          ctx.save();
-          ctx.rotate(-0.46);
-          ctx.strokeStyle = 'rgba(243,210,140,0.52)'; ctx.lineWidth = 1.05;
-          ctx.beginPath(); ctx.ellipse(br * 0.14, 0, br * 0.72, br * 0.36, 0, 0, Math.PI * 2); ctx.stroke();
-          const bAng = tSec * 0.55 + 0.7;
-          const bx = br * 0.14 + Math.cos(bAng) * br * 0.72;
-          const by2 = Math.sin(bAng) * br * 0.36;
-          // Faint connecting apsidal line
-          ctx.strokeStyle = 'rgba(243,210,140,0.26)'; ctx.setLineDash([2, 3]);
-          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(bx, by2); ctx.stroke();
-          ctx.setLineDash([]);
-          const bglow = ctx.createRadialGradient(bx, by2, 0.5, bx, by2, 8);
-          bglow.addColorStop(0, '#ffffff'); bglow.addColorStop(0.5, 'rgba(160,218,255,0.65)'); bglow.addColorStop(1, 'rgba(160,218,255,0)');
-          ctx.fillStyle = bglow; ctx.beginPath(); ctx.arc(bx, by2, 8, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(bx, by2, 2.2, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
-
-          // 8-spike telescope diffraction pattern around Sirius A
-          ctx.save();
-          ctx.rotate(tSec * 0.08);
-          for (let s = 0; s < 4; s++) {
-            const ang = (s * Math.PI) / 4;
-            const len = s % 2 === 0 ? br * 1.02 : br * 0.58;
-            const sg = ctx.createLinearGradient(
-              Math.cos(ang) * -len, Math.sin(ang) * -len,
-              Math.cos(ang) * len, Math.sin(ang) * len
-            );
-            sg.addColorStop(0, 'rgba(200,226,255,0)');
-            sg.addColorStop(0.35, s % 2 === 0 ? 'rgba(255,248,228,0.65)' : 'rgba(182,220,255,0.45)');
-            sg.addColorStop(0.5, '#ffffff');
-            sg.addColorStop(0.65, s % 2 === 0 ? 'rgba(255,248,228,0.65)' : 'rgba(182,220,255,0.45)');
-            sg.addColorStop(1, 'rgba(200,226,255,0)');
-            ctx.strokeStyle = sg;
-            ctx.lineWidth = s % 2 === 0 ? 1.45 : 0.95;
-            ctx.beginPath();
-            ctx.moveTo(Math.cos(ang) * -len, Math.sin(ang) * -len);
-            ctx.lineTo(Math.cos(ang) * len, Math.sin(ang) * len);
-            ctx.stroke();
-          }
-          ctx.restore();
-
-          // Sirius A core star
-          const coreG = ctx.createRadialGradient(0, 0, 1, 0, 0, br * 0.36);
-          coreG.addColorStop(0, '#ffffff'); coreG.addColorStop(0.32, 'rgba(225,242,255,0.78)'); coreG.addColorStop(1, 'rgba(160,210,255,0)');
-          ctx.fillStyle = coreG; ctx.beginPath(); ctx.arc(0, 0, br * 0.36, 0, Math.PI * 2); ctx.fill();
-          drawFourPointStar(ctx, 0, 0, br * 0.30, '#fffdf5');
 
         } else if (b.kind === 'sol') {
-          // 02 / SOL — Solar Corona Dipole Magnetosphere + Sunspot Photosphere + Ecliptic Dial
+          // 02 / SOL — Macro Cropped Solar Limb + Erupting Coronal Prominence Arches
           ctx.save();
-          ctx.rotate(tSec * 0.06);
-          for (let side of [-1, 1]) {
-            [0.58, 0.82, 1.04].forEach((scale, li) => {
-              ctx.strokeStyle = `rgba(255,222,155,${0.44 - li * 0.11})`;
-              ctx.lineWidth = 1.0 - li * 0.18;
-              ctx.beginPath();
-              ctx.moveTo(0, -br * 0.34);
-              ctx.bezierCurveTo(side * br * scale * 1.15, -br * scale * 0.96, side * br * scale * 1.15, br * scale * 0.96, 0, br * 0.34);
-              ctx.stroke();
-            });
+          const sunR = mobile ? c.w * 0.92 : c.w * 1.02;
+          const sx = c.x + c.w * 0.84;
+          const sy = zoneTop - sunR * 0.56;
+
+          const corona = ctx.createRadialGradient(sx, sy, sunR * 0.88, sx, sy, sunR * 1.58);
+          corona.addColorStop(0, 'rgba(255,198,102,0.42)');
+          corona.addColorStop(0.32, 'rgba(245,134,54,0.18)');
+          corona.addColorStop(0.70, 'rgba(180,75,35,0.05)');
+          corona.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = corona;
+          ctx.beginPath(); ctx.arc(sx, sy, sunR * 1.58, 0, Math.PI * 2); ctx.fill();
+
+          for (let r = 0; r < 14; r++) {
+            const ang = Math.PI * 0.56 + (r / 13) * (Math.PI * 0.44);
+            const sway = Math.sin(tSec * 0.7 + r * 0.9) * 0.015;
+            const len = sunR * (1.28 + (r % 3) * 0.14);
+            const x1 = sx + Math.cos(ang) * sunR * 0.99;
+            const y1 = sy + Math.sin(ang) * sunR * 0.99;
+            const x2 = sx + Math.cos(ang + sway) * len;
+            const y2 = sy + Math.sin(ang + sway) * len;
+            const rg = ctx.createLinearGradient(x1, y1, x2, y2);
+            rg.addColorStop(0, 'rgba(255,226,160,0.46)');
+            rg.addColorStop(1, 'rgba(255,160,80,0)');
+            ctx.strokeStyle = rg;
+            ctx.lineWidth = r % 3 === 0 ? 1.6 : 0.85;
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
           }
-          // Subtle polar coronal streamer plumes
-          for (let pIdx = -2; pIdx <= 2; pIdx++) {
-            const pa = pIdx * 0.19;
-            ctx.strokeStyle = 'rgba(255,232,180,0.22)'; ctx.lineWidth = 0.8;
+
+          const loops = [
+            { a1: 2.02, a2: 2.34, h: 0.24, col: 'rgba(255,176,92,0.72)', lw: 1.8 },
+            { a1: 2.06, a2: 2.30, h: 0.16, col: 'rgba(255,224,158,0.58)', lw: 1.1 },
+            { a1: 2.48, a2: 2.74, h: 0.18, col: 'rgba(255,148,74,0.62)', lw: 1.4 },
+            { a1: 1.78, a2: 1.96, h: 0.14, col: 'rgba(255,212,135,0.52)', lw: 1.1 }
+          ];
+          loops.forEach((lp, li) => {
+            const pulse = 1 + 0.05 * Math.sin(tSec * 1.8 + li * 1.4);
+            const x1 = sx + Math.cos(lp.a1) * sunR * 0.995;
+            const y1 = sy + Math.sin(lp.a1) * sunR * 0.995;
+            const x2 = sx + Math.cos(lp.a2) * sunR * 0.995;
+            const y2 = sy + Math.sin(lp.a2) * sunR * 0.995;
+            const apexR = sunR * (1 + lp.h * pulse);
+            const cx1 = sx + Math.cos(lp.a1 + 0.04) * apexR;
+            const cy1 = sy + Math.sin(lp.a1 + 0.04) * apexR;
+            const cx2 = sx + Math.cos(lp.a2 - 0.04) * apexR;
+            const cy2 = sy + Math.sin(lp.a2 - 0.04) * apexR;
+            ctx.strokeStyle = lp.col; ctx.lineWidth = lp.lw;
             ctx.beginPath();
-            ctx.moveTo(Math.sin(pa) * br * 0.38, -Math.cos(pa) * br * 0.38);
-            ctx.lineTo(Math.sin(pa * 1.55) * br * 0.96, -Math.cos(pa * 0.7) * br * 0.96);
-            ctx.moveTo(Math.sin(pa) * br * 0.38, Math.cos(pa) * br * 0.38);
-            ctx.lineTo(Math.sin(pa * 1.55) * br * 0.96, Math.cos(pa * 0.7) * br * 0.96);
+            ctx.moveTo(x1, y1);
+            ctx.bezierCurveTo(cx1, cy1, cx2, cy2, x2, y2);
             ctx.stroke();
-          }
-          ctx.restore();
 
-          // Concentric ecliptic graduation rings (12 zodiac sectors + 36 fine degree ticks)
-          ctx.strokeStyle = 'rgba(243,210,140,0.34)'; ctx.lineWidth = 0.95;
-          ctx.beginPath(); ctx.arc(0, 0, br * 0.68, 0, Math.PI * 2); ctx.stroke();
-          ctx.beginPath(); ctx.arc(0, 0, br * 0.94, 0, Math.PI * 2); ctx.stroke();
-          ctx.save();
-          ctx.rotate(-tSec * 0.12);
-          for (let t = 0; t < 36; t++) {
-            const ang = (t / 36) * Math.PI * 2;
-            const major = t % 3 === 0;
-            const r1 = major ? br * 0.76 : br * 0.85;
-            ctx.strokeStyle = major ? 'rgba(255,236,188,0.72)' : 'rgba(243,210,140,0.30)';
-            ctx.lineWidth = major ? 1.05 : 0.75;
-            ctx.beginPath();
-            ctx.moveTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
-            ctx.lineTo(Math.cos(ang) * br * 0.94, Math.sin(ang) * br * 0.94);
-            ctx.stroke();
-          }
-          ctx.restore();
-
-          // Photosphere disk with limb darkening + tiny sunspot active regions
-          const sunR = br * 0.37;
-          const sg = ctx.createRadialGradient(-sunR * 0.18, -sunR * 0.18, sunR * 0.08, 0, 0, sunR);
-          sg.addColorStop(0, '#fffdf2');
-          sg.addColorStop(0.55, '#ffe7a8');
-          sg.addColorStop(0.88, '#f0b65a');
-          sg.addColorStop(1, '#c97c2c');
-          ctx.fillStyle = sg;
-          ctx.beginPath(); ctx.arc(0, 0, sunR, 0, Math.PI * 2); ctx.fill();
-
-          // Chromospheric rim
-          ctx.strokeStyle = 'rgba(255,244,210,0.72)'; ctx.lineWidth = 1.1;
-          ctx.beginPath(); ctx.arc(0, 0, sunR + 1.5, 0, Math.PI * 2); ctx.stroke();
-
-          // Delicate active-region sunspot pairs
-          [[0.28, -0.22, 2.3], [0.40, -0.16, 1.5], [-0.34, 0.24, 2.0]].forEach(([sx, sy, sr]) => {
-            ctx.fillStyle = 'rgba(138,72,20,0.38)';
-            ctx.beginPath(); ctx.arc(sx * sunR, sy * sunR, sr * 1.65, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = 'rgba(72,34,10,0.68)';
-            ctx.beginPath(); ctx.arc(sx * sunR, sy * sunR, sr * 0.85, 0, Math.PI * 2); ctx.fill();
+            if (li === 0) {
+              const kt = (tSec * 0.22) % 1;
+              const inv = 1 - kt;
+              const kx = inv * inv * inv * x1 + 3 * inv * inv * kt * cx1 + 3 * inv * kt * kt * cx2 + kt * kt * kt * x2;
+              const ky = inv * inv * inv * y1 + 3 * inv * inv * kt * cy1 + 3 * inv * kt * kt * cy2 + kt * kt * kt * y2;
+              ctx.fillStyle = '#fff9e6';
+              ctx.beginPath(); ctx.arc(kx, ky, 2.4, 0, Math.PI * 2); ctx.fill();
+            }
           });
+
+          const pg = ctx.createRadialGradient(sx - sunR * 0.15, sy - sunR * 0.1, sunR * 0.35, sx, sy, sunR);
+          pg.addColorStop(0, '#fffef4');
+          pg.addColorStop(0.68, '#ffe69e');
+          pg.addColorStop(0.90, '#f0a03a');
+          pg.addColorStop(0.98, '#c95e1a');
+          pg.addColorStop(1, '#fff2c4');
+          ctx.fillStyle = pg;
+          ctx.beginPath(); ctx.arc(sx, sy, sunR, 0, Math.PI * 2); ctx.fill();
+
+          ctx.strokeStyle = 'rgba(255,244,210,0.88)'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(sx, sy, sunR, Math.PI * 0.52, Math.PI * 1.05); ctx.stroke();
+          ctx.restore();
 
         } else if (b.kind === 'terra') {
-          // 03 / TERRA — 23.44deg Tilted Armillary Sphere + Day/Night Terminator + Dual LEO/GEO Orbits
-          const globeR = br * 0.56;
-
+          // 03 / TERRA — Orbital Cupola View: Curved Blue Airglow Horizon + Silky Aurora Curtains + Ground-Track Wave
           ctx.save();
-          ctx.rotate(-0.409); // exact 23.44 deg axial obliquity
+          const earthR = mobile ? c.w * 1.75 : c.w * 2.05;
+          const ex = cx;
+          const limbApexY = zoneTop + zoneH * 0.72;
+          const ey = limbApexY + earthR;
 
-          // Outer brass armillary meridian & ecliptic colure rings
-          ctx.strokeStyle = 'rgba(243,210,140,0.38)'; ctx.lineWidth = 1.05;
-          ctx.beginPath(); ctx.arc(0, 0, br * 0.84, 0, Math.PI * 2); ctx.stroke();
-          ctx.strokeStyle = 'rgba(243,210,140,0.28)'; ctx.lineWidth = 0.9;
-          ctx.beginPath(); ctx.ellipse(0, 0, br * 0.84, br * 0.24, 0.409, 0, Math.PI * 2); ctx.stroke();
+          // Organic, layered silky aurora borealis ribbons (no rigid bars)
+          for (let layer = 0; layer < 2; layer++) {
+            ctx.beginPath();
+            const steps = 42;
+            const yOff = layer === 0 ? 0 : 12;
+            for (let s = 0; s <= steps; s++) {
+              const f = s / steps;
+              const ax = c.x + f * c.w;
+              const dx = ax - ex;
+              const limbY = ey - Math.sqrt(Math.max(1, earthR * earthR - dx * dx));
+              const h = (mobile ? 34 : 58) + Math.sin(f * Math.PI * 3.2 + tSec * 0.9 + layer * 2.1) * 18 + Math.cos(f * Math.PI * 7.0 - tSec * 0.6) * 8;
+              const env = Math.sin(f * Math.PI);
+              const py = limbY - 4 - h * (0.35 + 0.65 * env) - yOff;
+              if (s === 0) ctx.moveTo(ax, py); else ctx.lineTo(ax, py);
+            }
+            for (let s = steps; s >= 0; s--) {
+              const f = s / steps;
+              const ax = c.x + f * c.w;
+              const dx = ax - ex;
+              const limbY = ey - Math.sqrt(Math.max(1, earthR * earthR - dx * dx));
+              ctx.lineTo(ax, limbY - 2);
+            }
+            ctx.closePath();
+            const ag = ctx.createLinearGradient(0, limbApexY - (mobile ? 64 : 108), 0, limbApexY + 10);
+            ag.addColorStop(0, 'rgba(90,170,255,0)');
+            ag.addColorStop(0.45, layer === 0 ? 'rgba(64,238,196,0.18)' : 'rgba(92,210,255,0.14)');
+            ag.addColorStop(0.85, layer === 0 ? 'rgba(72,248,188,0.34)' : 'rgba(62,195,255,0.22)');
+            ag.addColorStop(1, 'rgba(72,248,188,0)');
+            ctx.fillStyle = ag;
+            ctx.fill();
+          }
 
-          // Subtle illuminated day/night globe body clipped to sphere
-          ctx.save();
-          ctx.beginPath(); ctx.arc(0, 0, globeR, 0, Math.PI * 2); ctx.clip();
-          const gg = ctx.createRadialGradient(-globeR * 0.35, -globeR * 0.25, globeR * 0.1, 0, 0, globeR * 1.15);
-          gg.addColorStop(0, 'rgba(155,212,255,0.28)');
-          gg.addColorStop(0.55, 'rgba(56,105,185,0.16)');
-          gg.addColorStop(1, 'rgba(6,14,36,0.62)');
-          ctx.fillStyle = gg; ctx.fillRect(-globeR, -globeR, globeR * 2, globeR * 2);
-
-          // Terminator night shadow crescent on right hemisphere
-          ctx.fillStyle = 'rgba(4,9,24,0.58)';
+          // Electric-blue atmospheric airglow halo strictly ABOVE the horizon arc (annular ribbon, zero bleed below)
+          const atmR = earthR + (mobile ? 34 : 56);
+          const atm = ctx.createRadialGradient(ex, ey, earthR, ex, ey, atmR);
+          atm.addColorStop(0, 'rgba(205,240,255,0.88)');
+          atm.addColorStop(0.20, 'rgba(72,175,255,0.48)');
+          atm.addColorStop(0.55, 'rgba(32,96,215,0.16)');
+          atm.addColorStop(1, 'rgba(12,35,95,0)');
+          ctx.fillStyle = atm;
           ctx.beginPath();
-          ctx.arc(0, 0, globeR, -Math.PI * 0.5, Math.PI * 0.5);
-          ctx.ellipse(0, 0, globeR * 0.34, globeR, 0, Math.PI * 0.5, -Math.PI * 0.5, true);
+          ctx.arc(ex, ey, atmR, Math.PI * 1.25, Math.PI * 1.75);
+          ctx.arc(ex, ey, earthR, Math.PI * 1.75, Math.PI * 1.25, true);
           ctx.closePath();
           ctx.fill();
+
+          // Dark night-side Earth body fading seamlessly into deep space (zero hard bottom seam)
+          ctx.save();
+          ctx.beginPath(); ctx.arc(ex, ey, earthR, 0, Math.PI * 2); ctx.clip();
+          const ng = ctx.createLinearGradient(0, limbApexY, 0, limbApexY + (mobile ? 85 : 130));
+          ng.addColorStop(0, 'rgba(7,18,44,0.92)');
+          ng.addColorStop(0.45, 'rgba(4,9,24,0.78)');
+          ng.addColorStop(1, 'rgba(4,9,24,0)');
+          ctx.fillStyle = ng;
+          ctx.fillRect(c.x, limbApexY - 4, c.w, mobile ? 95 : 140);
+
+          [
+            [0.24, 0.78], [0.27, 0.81], [0.29, 0.79],
+            [0.54, 0.75], [0.58, 0.78], [0.61, 0.76], [0.56, 0.83],
+            [0.78, 0.84], [0.82, 0.86]
+          ].forEach(([cxF, cyF], ci) => {
+            ctx.fillStyle = ci % 2 === 0 ? 'rgba(255,214,132,0.58)' : 'rgba(255,196,110,0.38)';
+            ctx.beginPath();
+            ctx.arc(c.x + c.w * cxF, zoneTop + zoneH * cyF, ci % 3 === 0 ? 1.7 : 1.1, 0, Math.PI * 2);
+            ctx.fill();
+          });
           ctx.restore();
 
-          // Sphere outline + latitude parallels (Equator gold, Tropics dashed)
-          ctx.strokeStyle = 'rgba(195,228,255,0.78)'; ctx.lineWidth = 1.15;
-          ctx.beginPath(); ctx.arc(0, 0, globeR, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(215,244,255,0.92)'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(ex, ey, earthR, Math.PI * 1.32, Math.PI * 1.68); ctx.stroke();
 
-          [-0.64, -0.39, 0, 0.39, 0.64].forEach(lat => {
-            const y = globeR * lat;
-            const w = Math.sqrt(Math.max(0, 1 - lat * lat)) * globeR;
-            const isEq = lat === 0;
-            const isTropic = Math.abs(lat) === 0.39;
-            ctx.strokeStyle = isEq ? 'rgba(243,210,140,0.68)' : 'rgba(182,216,255,0.32)';
-            ctx.lineWidth = isEq ? 1.1 : 0.8;
-            ctx.setLineDash(isTropic ? [2.5, 3.5] : []);
-            ctx.beginPath(); ctx.ellipse(0, y, w, w * 0.22, 0, 0, Math.PI * 2); ctx.stroke();
-          });
+          ctx.strokeStyle = 'rgba(243,210,140,0.55)'; ctx.lineWidth = 1.05;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          const gtAmp = mobile ? 20 : 32;
+          const gtMid = zoneTop + zoneH * 0.32;
+          for (let s = 0; s <= 40; s++) {
+            const f = s / 40;
+            const gx = c.x + f * c.w;
+            const gy = gtMid + Math.sin(f * Math.PI * 2 - 0.5) * gtAmp;
+            if (s === 0) ctx.moveTo(gx, gy); else ctx.lineTo(gx, gy);
+          }
+          ctx.stroke();
           ctx.setLineDash([]);
 
-          // Longitude meridians
-          [0.28, 0.68].forEach(sc => {
-            ctx.strokeStyle = 'rgba(182,216,255,0.34)'; ctx.lineWidth = 0.85;
-            ctx.beginPath(); ctx.ellipse(0, 0, globeR * sc, globeR, 0, 0, Math.PI * 2); ctx.stroke();
-          });
-
-          // Polar axis + tiny axial precession cone ellipse at north pole
-          ctx.strokeStyle = 'rgba(243,210,140,0.56)'; ctx.lineWidth = 1.0;
-          ctx.beginPath(); ctx.moveTo(0, -br * 0.96); ctx.lineTo(0, br * 0.96); ctx.stroke();
-          ctx.strokeStyle = 'rgba(243,210,140,0.44)'; ctx.lineWidth = 0.8;
-          ctx.beginPath(); ctx.ellipse(0, -br * 0.92, br * 0.13, br * 0.045, 0, 0, Math.PI * 2); ctx.stroke();
-
-          // Dual satellite orbits: inclined LEO + equatorial GEO
-          ctx.strokeStyle = 'rgba(130,218,255,0.52)'; ctx.lineWidth = 0.95;
-          ctx.beginPath(); ctx.ellipse(0, 0, br * 0.78, br * 0.24, -0.52, 0, Math.PI * 2); ctx.stroke();
-          const leoA = tSec * 1.15;
-          ctx.save(); ctx.rotate(-0.52);
-          ctx.fillStyle = '#9ce4ff';
-          ctx.beginPath(); ctx.arc(Math.cos(leoA) * br * 0.78, Math.sin(leoA) * br * 0.24, 2.2, 0, Math.PI * 2); ctx.fill();
-          ctx.restore();
-
-          ctx.strokeStyle = 'rgba(243,210,140,0.62)'; ctx.lineWidth = 1.05;
-          ctx.beginPath(); ctx.ellipse(0, 0, br * 1.06, br * 0.29, 0.14, 0, Math.PI * 2); ctx.stroke();
-          const geoA = tSec * 0.55 + 1.2;
-          ctx.save(); ctx.rotate(0.14);
+          const satF = (tSec * 0.14) % 1;
+          const satX = c.x + satF * c.w;
+          const satY = gtMid + Math.sin(satF * Math.PI * 2 - 0.5) * gtAmp;
+          ctx.fillStyle = 'rgba(130,220,255,0.12)';
+          ctx.beginPath();
+          ctx.moveTo(satX, satY);
+          ctx.lineTo(satX - 18, satY + 46);
+          ctx.lineTo(satX + 18, satY + 46);
+          ctx.closePath(); ctx.fill();
           ctx.fillStyle = '#fff9eb';
-          ctx.beginPath(); ctx.arc(Math.cos(geoA) * br * 1.06, Math.sin(geoA) * br * 0.29, 2.8, 0, Math.PI * 2); ctx.fill();
-          ctx.restore();
-
+          ctx.beginPath(); ctx.arc(satX, satY, 2.8, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
 
         } else if (b.kind === 'luna') {
-          // 04 / LUNA — Synodic 8-Phase Lunar Dial + Lunar Maria & Terminator Cartography + Libration Reticle
-          ctx.strokeStyle = 'rgba(205,224,250,0.16)'; ctx.lineWidth = 0.8;
+          // 04 / LUNA — Vertical Synodic Lunar Phase Almanac Pillar + Twin Tidal-Gravity Sine Waves
+          ctx.save();
+          ctx.strokeStyle = 'rgba(243,210,140,0.24)'; ctx.lineWidth = 0.85;
           ctx.beginPath();
-          ctx.moveTo(-br * 1.04, 0); ctx.lineTo(br * 1.04, 0);
-          ctx.moveTo(0, -br * 1.04); ctx.lineTo(0, br * 1.04);
+          ctx.moveTo(cx, zoneTop + 4);
+          ctx.lineTo(cx, zoneBot - 4);
           ctx.stroke();
 
-          // Synodic orbital track
-          const dialR = br * 0.94;
-          ctx.strokeStyle = 'rgba(210,226,252,0.28)'; ctx.setLineDash([3, 5]); ctx.lineWidth = 0.9;
-          ctx.beginPath(); ctx.arc(0, 0, dialR, 0, Math.PI * 2); ctx.stroke();
-          ctx.setLineDash([]);
-
-          // 8 miniature synodic moon phases around the dial
-          const miniR = mobile ? 4.2 : 5.6;
-          for (let k = 0; k < 8; k++) {
-            const ang = (k * Math.PI) / 4 - Math.PI / 2;
-            const mx = Math.cos(ang) * dialR, my = Math.sin(ang) * dialR;
-            ctx.save();
-            ctx.translate(mx, my);
-            ctx.fillStyle = '#081026';
-            ctx.beginPath(); ctx.arc(0, 0, miniR, 0, Math.PI * 2); ctx.fill();
-            ctx.save();
-            ctx.beginPath(); ctx.arc(0, 0, miniR, 0, Math.PI * 2); ctx.clip();
-            ctx.fillStyle = k === 2 ? '#fff4d2' : 'rgba(235,232,222,0.86)';
-            if (k === 0) {
-              // New moon
-            } else if (k === 4) {
-              ctx.beginPath(); ctx.arc(0, 0, miniR, 0, Math.PI * 2); ctx.fill();
-            } else if (k < 4) {
-              ctx.beginPath(); ctx.arc(0, 0, miniR, -Math.PI / 2, Math.PI / 2); ctx.fill();
-              if (k === 1) {
-                ctx.fillStyle = '#081026';
-                ctx.beginPath(); ctx.ellipse(0, 0, miniR * 0.55, miniR, 0, 0, Math.PI * 2); ctx.fill();
-              } else if (k === 3) {
-                ctx.beginPath(); ctx.ellipse(0, 0, miniR * 0.55, miniR, 0, 0, Math.PI * 2); ctx.fill();
-              }
-            } else {
-              ctx.beginPath(); ctx.arc(0, 0, miniR, Math.PI / 2, -Math.PI / 2); ctx.fill();
-              if (k === 7) {
-                ctx.fillStyle = '#081026';
-                ctx.beginPath(); ctx.ellipse(0, 0, miniR * 0.55, miniR, 0, 0, Math.PI * 2); ctx.fill();
-              } else if (k === 5) {
-                ctx.beginPath(); ctx.ellipse(0, 0, miniR * 0.55, miniR, 0, 0, Math.PI * 2); ctx.fill();
-              }
-            }
-            ctx.restore();
-            ctx.strokeStyle = k === 2 ? 'rgba(243,210,140,0.92)' : 'rgba(210,226,252,0.44)';
-            ctx.lineWidth = k === 2 ? 1.2 : 0.75;
-            ctx.beginPath(); ctx.arc(0, 0, miniR, 0, Math.PI * 2); ctx.stroke();
-            ctx.restore();
-          }
-
-          // Central Moon disk with subtle maria & terminator craters
-          const moonR = br * 0.54;
-          ctx.save();
-          ctx.beginPath(); ctx.arc(0, 0, moonR, 0, Math.PI * 2); ctx.clip();
-
-          const mg = ctx.createRadialGradient(-moonR * 0.25, -moonR * 0.2, moonR * 0.08, 0, 0, moonR);
-          mg.addColorStop(0, '#f8f3e6');
-          mg.addColorStop(0.7, '#ded7c5');
-          mg.addColorStop(1, '#b8b2a4');
-          ctx.fillStyle = mg; ctx.fillRect(-moonR, -moonR, moonR * 2, moonR * 2);
-
-          // Delicate lunar maria
-          ctx.fillStyle = 'rgba(92,98,118,0.22)';
-          [
-            [-0.36, -0.22, 0.26, 0.20, -0.3],
-            [-0.44, 0.16, 0.22, 0.28, 0.2],
-            [-0.14, 0.36, 0.18, 0.13, -0.2],
-            [-0.18, -0.44, 0.15, 0.11, 0.1]
-          ].forEach(([mx, my, rx, ry, rot]) => {
+          [-1, 1].forEach((side, si) => {
+            ctx.strokeStyle = si === 0 ? 'rgba(165,212,255,0.34)' : 'rgba(243,210,140,0.26)';
+            ctx.lineWidth = 0.95;
             ctx.beginPath();
-            ctx.ellipse(mx * moonR, my * moonR, rx * moonR, ry * moonR, rot, 0, Math.PI * 2);
-            ctx.fill();
+            for (let s = 0; s <= 48; s++) {
+              const f = s / 48;
+              const ty = zoneTop + f * zoneH;
+              const env = Math.sin(f * Math.PI);
+              const wave = Math.sin(f * Math.PI * 4 - tSec * (si === 0 ? 1.2 : -1.0)) * (mobile ? 18 : 34) * env;
+              const tx = cx + side * ((mobile ? 24 : 44) + wave);
+              if (s === 0) ctx.moveTo(tx, ty); else ctx.lineTo(tx, ty);
+            }
+            ctx.stroke();
           });
 
-          // Fine crater rims near terminator
-          ctx.strokeStyle = 'rgba(110,115,134,0.34)'; ctx.lineWidth = 0.8;
-          [[-0.22, -0.06, 0.09], [-0.32, 0.32, 0.07], [-0.14, -0.30, 0.06]].forEach(([cx2, cy2, cr]) => {
-            ctx.beginPath(); ctx.arc(cx2 * moonR, cy2 * moonR, cr * moonR, 0, Math.PI * 2); ctx.stroke();
-          });
+          const phases = [
+            { f: 0.14, r: mobile ? 7.5 : 10.5, yF: 0.10, hi: false },
+            { f: 0.30, r: mobile ? 10.5 : 15.0, yF: 0.28, hi: false },
+            { f: 0.50, r: mobile ? 16.5 : 25.0, yF: 0.50, hi: true },
+            { f: 0.72, r: mobile ? 10.5 : 15.0, yF: 0.72, hi: false },
+            { f: 0.86, r: mobile ? 7.5 : 10.5, yF: 0.90, hi: false }
+          ];
+          phases.forEach(ph => {
+            const py = zoneTop + zoneH * ph.yF;
+            if (ph.hi) {
+              const lg = ctx.createRadialGradient(cx, py, ph.r * 0.5, cx, py, ph.r * 2.2);
+              lg.addColorStop(0, 'rgba(244,238,220,0.26)');
+              lg.addColorStop(1, 'rgba(244,238,220,0)');
+              ctx.fillStyle = lg;
+              ctx.beginPath(); ctx.arc(cx, py, ph.r * 2.2, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.strokeStyle = ph.hi ? 'rgba(243,210,140,0.48)' : 'rgba(205,222,250,0.20)';
+            ctx.lineWidth = 0.75;
+            ctx.beginPath();
+            ctx.moveTo(cx - ph.r - 12, py); ctx.lineTo(cx - ph.r - 4, py);
+            ctx.moveTo(cx + ph.r + 4, py); ctx.lineTo(cx + ph.r + 12, py);
+            ctx.stroke();
 
-          // Crisp waning-crescent / quarter night shadow
-          ctx.fillStyle = 'rgba(7,14,34,0.92)';
-          ctx.beginPath();
-          ctx.arc(moonR * 0.42, -moonR * 0.08, moonR * 0.96, 0, Math.PI * 2);
-          ctx.fill();
+            drawPhaseDisc(cx, py, ph.r, ph.f, ph.hi);
+          });
           ctx.restore();
-
-          // Earthshine silver rim around full disk
-          ctx.strokeStyle = 'rgba(220,234,255,0.44)'; ctx.lineWidth = 1.05;
-          ctx.beginPath(); ctx.arc(0, 0, moonR, 0, Math.PI * 2); ctx.stroke();
-        }
-        ctx.restore();
-
-        // Compact astronomical spec readout beneath emblem on desktop (mirrors Gemini)
-        if (!mobile) {
-          ctx.fillStyle = 'rgba(224,210,174,0.58)';
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.font = `500 9.5px ${uiFont}`;
-          ctx.fillText(b.spec, cx, by + br * 1.34);
         }
 
-        // Lower section: Calibrated Celestial Scale Strip + Serif Title + Meta (skip inner seam on mobile)
+        // Top metadata row drawn ON TOP of macro artwork (dark amber ink over blazing Sun)
+        if (!mobile || i < 2) {
+          const onSun = b.kind === 'sol';
+          ctx.fillStyle = onSun ? 'rgba(68,26,6,0.86)' : 'rgba(243,210,140,0.86)';
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.font = `600 ${mobile ? 10 : 11.5}px ${uiFont}`;
+          ctx.fillText(`${b.code} / ${b.ra}`, padX, topBase);
+
+          ctx.fillStyle = onSun ? 'rgba(68,26,6,0.68)' : 'rgba(220,234,255,0.52)';
+          ctx.textAlign = 'right';
+          ctx.font = `500 ${mobile ? 9.5 : 10.5}px ${uiFont}`;
+          ctx.fillText(`v${b.ver}`, rightX, topBase);
+        }
+
+        // Lower editorial title block — NO 5px barcode (clean hairline rule + italic Garamond subtitle)
         if (!mobile || i >= 2) {
           const nameY = mobile ? c.y + c.h - 68 : H * 0.77;
 
-          const spW = mobile ? Math.min(c.w - 34, 126) : Math.min(c.w * 0.56, 178);
-          const spH = mobile ? 4 : 5;
-          const spX = cx - spW * 0.5;
-          const spY = nameY - (mobile ? 26 : 38);
-
-          ctx.fillStyle = 'rgba(3,7,18,0.82)';
-          ctx.fillRect(spX, spY, spW, spH);
-          ctx.strokeStyle = 'rgba(243,210,140,0.24)'; ctx.lineWidth = 0.75;
-          ctx.strokeRect(spX, spY, spW, spH);
-
-          if (b.kind === 'astra') {
-            // O-B-A-F-G-K-M spectral classification strip with highlighted A1V marker
-            const spCols = ['#80aaff', '#a8c8ff', '#dceaff', '#fffdf5', '#ffe9a8', '#ffbe78', '#ff7b66'];
-            const seg = spW / spCols.length;
-            spCols.forEach((col, si) => {
-              ctx.fillStyle = col;
-              ctx.globalAlpha = colP * (si === 2 ? 0.95 : 0.34);
-              ctx.fillRect(spX + si * seg + 1, spY + 0.8, seg - 2, spH - 1.6);
-            });
-            ctx.globalAlpha = colP;
-            const mx = spX + 2.35 * seg;
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(mx - 1, spY - 2, 2, spH + 4);
-          } else if (b.kind === 'sol') {
-            // Solar continuum with Fraunhofer absorption lines (C, D, E, F, G)
-            const sg = ctx.createLinearGradient(spX, 0, spX + spW, 0);
-            sg.addColorStop(0, '#6a82ff'); sg.addColorStop(0.28, '#66e3ff');
-            sg.addColorStop(0.52, '#ffe98a'); sg.addColorStop(0.78, '#ff9a4d'); sg.addColorStop(1, '#e64949');
-            ctx.globalAlpha = colP * 0.78;
-            ctx.fillStyle = sg;
-            ctx.fillRect(spX + 0.5, spY + 0.5, spW - 1, spH - 1);
-            ctx.globalAlpha = colP;
-            ctx.fillStyle = '#040814';
-            [0.18, 0.36, 0.51, 0.64, 0.84].forEach(f => {
-              ctx.fillRect(spX + f * spW - 0.8, spY + 0.5, 1.6, spH - 1);
-            });
-          } else if (b.kind === 'terra') {
-            // Annual orbital ephemeris bar with 4 seasonal equinox/solstice nodes
-            ctx.fillStyle = 'rgba(130,205,255,0.42)';
-            ctx.fillRect(spX + 1, spY + spH * 0.35, spW - 2, spH * 0.3);
-            [0.12, 0.37, 0.63, 0.88].forEach((f, si) => {
-              ctx.fillStyle = si === 3 ? '#fff7df' : 'rgba(243,210,140,0.82)';
-              ctx.fillRect(spX + f * spW - 1, spY - 1.5, 2, spH + 3);
-            });
-          } else {
-            // Synodic 29.53-day illumination gauge with 8 phase ticks
-            const lg = ctx.createLinearGradient(spX, 0, spX + spW, 0);
-            lg.addColorStop(0, 'rgba(20,30,55,0.6)');
-            lg.addColorStop(0.5, 'rgba(244,239,224,0.88)');
-            lg.addColorStop(1, 'rgba(20,30,55,0.6)');
-            ctx.fillStyle = lg;
-            ctx.fillRect(spX + 0.5, spY + 0.5, spW - 1, spH - 1);
-            for (let t = 1; t < 8; t++) {
-              ctx.fillStyle = t === 2 ? '#fff4d2' : 'rgba(8,14,32,0.75)';
-              ctx.fillRect(spX + (t / 8) * spW - 0.7, spY - (t === 2 ? 2 : 0), 1.4, spH + (t === 2 ? 4 : 0));
-            }
-          }
+          ctx.strokeStyle = 'rgba(243,210,140,0.44)'; ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(cx - 16, nameY - (mobile ? 22 : 34));
+          ctx.lineTo(cx + 16, nameY - (mobile ? 22 : 34));
+          ctx.stroke();
 
           ctx.fillStyle = 'rgba(244,239,228,0.96)';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.font = `500 ${mobile ? 20 : clamp(c.w * 0.12, 28, 44)}px ${serifFont}`;
           ctx.fillText(b.name + (b.kind === 'luna' ? ' 6' : ` ${b.ver}`), cx, nameY);
 
-          ctx.fillStyle = 'rgba(243,210,140,0.72)';
-          ctx.font = `500 ${mobile ? 8.5 : 10.5}px ${uiFont}`;
-          ctx.fillText(b.meta, cx, nameY + (mobile ? 17 : 28));
+          ctx.fillStyle = 'rgba(243,210,140,0.74)';
+          ctx.font = `italic 400 ${mobile ? 10.5 : 14}px ${serifFont}`;
+          ctx.fillText(b.sub, cx, nameY + (mobile ? 18 : 28));
         }
 
         ctx.restore();
