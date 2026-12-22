@@ -8,9 +8,8 @@
 
 @font-face{font-family:"EB Garamond";src:url("../fonts/ebgaramond-roman.woff2?v=20261221x") format("woff2");font-weight:400 800;font-style:normal;font-display:swap}
 @font-face{font-family:"EB Garamond";src:url("../fonts/ebgaramond-italic.woff2?v=20261221x") format("woff2");font-weight:400 800;font-style:italic;font-display:swap}
-@font-face{font-family:"JetBrains Mono";src:url("../fonts/JetBrainsMono-400-normal.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 /* Chinese face: LXGW WenKai (SIL OFL 1.1), subset to the glyphs the site uses: 400 body / 500 display.
-   Latin is intentionally left to EB Garamond / JetBrains Mono / PingFang in the stacks below. */
+   Latin is intentionally left to EB Garamond / SF Pro / PingFang in the stacks below. */
 @font-face{font-family:"LXGW WenKai";src:url("../fonts/lxgw-wenkai-regular.woff2?v=20261221x") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"LXGW WenKai";src:url("../fonts/lxgw-wenkai-medium.woff2?v=20261221x") format("woff2");font-weight:500;font-style:normal;font-display:swap}
 
@@ -33,7 +32,7 @@
   --dark-accent:#8497FF;
   --font-serif:"EB Garamond","LXGW WenKai","Songti SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun",serif;
   --font-sans:"LXGW WenKai","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-  --font-mono:"JetBrains Mono","LXGW WenKai","SFMono-Regular",Menlo,Consolas,monospace;
+  --font-mono:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","PingFang SC","LXGW WenKai",sans-serif;
   --ease:cubic-bezier(.16,1,.3,1);
   --ease-io:cubic-bezier(.76,0,.24,1);
   --ease-spring:cubic-bezier(.34,1.56,.64,1);
@@ -78,7 +77,7 @@ section[id],#contact,.numbers{scroll-margin-top:calc(var(--nav-h) + 20px)}
 .skip{position:fixed;left:12px;top:-60px;z-index:120;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:999px;font-size:13px;transition:top .2s}
 .skip:focus{top:12px}
 
-.mono{font-family:var(--font-mono);font-weight:400}
+.mono{font-family:var(--font-mono);font-weight:400;font-variant-numeric:tabular-nums}
 /* Chinese display headings use the Medium cut of WenKai; English keeps EB Garamond 400 */
 html[lang="zh-CN"] .sys-title,
 html[lang="zh-CN"] .idea h3,
@@ -4614,7 +4613,8 @@ html.reduced .dossier-row::after,html.reduced .hero-landmark-bar::after{display:
   justify-content: center;
   flex-wrap: wrap;
   gap: 10px;
-  font-family: var(--mono, ui-monospace, monospace);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11.5px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -4713,7 +4713,7 @@ html.reduced .dossier-row::after,html.reduced .hero-landmark-bar::after{display:
 
 /* 04 CYBER: scramble-decode lock-in with cyan glitch pulse */
 .wt-stage[data-to="cyber"] .wt-verse {
-  font-family: var(--mono, ui-monospace, monospace), var(--cjk-serif, "Noto Serif SC", serif);
+  font-family: var(--font-mono), var(--font-serif);
   letter-spacing: 0.06em;
 }
 .wt-stage[data-to="cyber"] .wt-ch {

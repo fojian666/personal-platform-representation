@@ -762,7 +762,7 @@
             ctx.restore();
             if (cell.isBonus) {
               ctx.fillStyle = P.gold;
-              ctx.font = '700 10px monospace';
+              ctx.font = '700 10px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif';
               ctx.textAlign = 'center';
               ctx.textBaseline = 'middle';
               ctx.fillText('★', x + cw / 2, y + ch / 2 + 0.5);
@@ -815,7 +815,7 @@
           ctx.arc(cx, cy, Math.min(cw, ch) * 0.35, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = '#fff';
-          ctx.font = '700 10px monospace';
+          ctx.font = '700 10px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText('P', cx, cy + 0.5);
@@ -823,7 +823,7 @@
           ctx.fillStyle = P.emerald;
           ctx.fillRect(pad + c * cw + 3, pad + r * ch + 3, cw - 6, ch - 6);
           ctx.fillStyle = '#fff';
-          ctx.font = '700 10px monospace';
+          ctx.font = '700 10px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText('■', cx, cy + 0.5);
@@ -844,7 +844,7 @@
           ctx.closePath();
           ctx.fill();
           ctx.fillStyle = '#fff';
-          ctx.font = '700 9px monospace';
+          ctx.font = '700 9px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText('T', cx, cy + 0.5);
@@ -898,7 +898,7 @@
         p.y -= 24 * dt;
         ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
         ctx.fillStyle = p.color;
-        ctx.font = '700 11px "LXGW WenKai", monospace';
+        ctx.font = '700 11px "LXGW WenKai", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(p.text, p.x, p.y);
         ctx.globalAlpha = 1;
@@ -1352,7 +1352,7 @@
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = P.gold;
-      ctx.font = '700 10px monospace';
+      ctx.font = '700 10px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('GOAL', goal.x, goal.y);
@@ -1370,13 +1370,13 @@
           ctx.stroke();
           ctx.setLineDash([]);
           ctx.fillStyle = hpill.revealed ? P.crimson : P.teal;
-          ctx.font = '700 10px monospace';
+          ctx.font = '700 10px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText('✕', hpill.x, hpill.y + 0.5);
         } else {
           ctx.fillStyle = 'rgba(22,22,21,0.22)';
-          ctx.font = '700 11px monospace';
+          ctx.font = '700 11px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText('?', hpill.x, hpill.y);
@@ -1404,7 +1404,7 @@
         ctx.lineWidth = 1.6;
         ctx.stroke();
         ctx.fillStyle = '#fff';
-        ctx.font = '700 8.5px "LXGW WenKai", monospace';
+        ctx.font = '700 8.5px "LXGW WenKai", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(T('可撞开', 'PUSH'), blocker.x, blocker.y + 0.5);
@@ -1475,7 +1475,7 @@
       ctx.fillStyle = P.ink;
       ctx.fillRect(camX - 30, h - 14, 60, 12);
       ctx.fillStyle = P.paper;
-      ctx.font = '700 8.5px monospace';
+      ctx.font = '700 8.5px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('RGB-D CAM', camX, h - 8);
@@ -1932,7 +1932,7 @@
           ctx.closePath();
           ctx.fill();
           ctx.fillStyle = '#fff';
-          ctx.font = '700 10px monospace';
+          ctx.font = '700 10px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText('×', px, py + 0.5);
@@ -1942,7 +1942,7 @@
           ctx.arc(px, py, tk.r, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = '#fff';
-          ctx.font = '700 9.5px monospace';
+          ctx.font = '700 9.5px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText('✓', px, py + 0.5);
@@ -1958,7 +1958,7 @@
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.fillStyle = P.ink;
-      ctx.font = '700 9px monospace';
+      ctx.font = '700 9px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('CORE', cx, cy + 0.5);
@@ -1979,7 +1979,7 @@
         p.y -= 24 * dt;
         ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
         ctx.fillStyle = p.color;
-        ctx.font = '700 11px "LXGW WenKai", monospace';
+        ctx.font = '700 11px "LXGW WenKai", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(p.text, p.x, p.y);
         ctx.globalAlpha = 1;

@@ -5086,7 +5086,7 @@
 
         if (hot || W >= 760) {
           const mx = (a.x + b.x) * 0.5, my = (a.y + b.y) * 0.5;
-          ctx.font = '500 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.font = '500 10px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif';
           ctx.fillStyle = hot ? 'rgba(235,245,255,0.92)' : 'rgba(165,186,225,0.5)';
           ctx.textAlign = 'center';
           ctx.fillText(lang === 'en' ? enLabel : zhLabel, mx, my - 6);
@@ -5114,7 +5114,7 @@
         ctx.fill();
         ctx.stroke();
 
-        ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.font = '600 11px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif';
         ctx.fillStyle = cl.col;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
