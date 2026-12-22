@@ -79,9 +79,9 @@ def load_secret() -> bytes:
         pass
     os.makedirs(os.path.dirname(SECRET_FILE), exist_ok=True)
     data = os.urandom(32).hex().encode("ascii")
-    with open(SECRET_FILE, "wb") as f:
+    fd = os.open(SECRET_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "wb") as f:
         f.write(data)
-    os.chmod(SECRET_FILE, 0o600)
     st = os.stat(SECRET_FILE)
     with _cache_lock:
         _secret_cache["mtime_ns"] = st.st_mtime_ns
@@ -100,6 +100,8 @@ def make_token() -> str:
 
 
 def valid_token(token: str) -> bool:
+    if not token or len(token) > 128:
+        return False
     try:
         exp_s, sig = token.split(".", 1)
         exp = int(exp_s)
@@ -181,6 +183,11 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "IndexGate/1.0"
     sys_version = ""
     protocol_version = "HTTP/1.1"
+    timeout = 10.0
+
+    def setup(self):
+        super().setup()
+        self.request.settimeout(self.timeout)
 
     def log_message(self, fmt, *args):
         sys.stderr.write("%s - - [%s] %s\n" % (self.address_string(), self.log_date_time_string(), fmt % args))
@@ -223,6 +230,9 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path != "/login":
             return self._send(404, '{"ok":false}')
+        fetch_site = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+        if fetch_site == "cross-site":
+            return self._send(403, '{"ok":false,"error":"forbidden"}')
         ip = client_ip(self)
         wait = rate_check(ip)
         if wait:
@@ -237,10 +247,12 @@ class Handler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length)
         try:
             payload = json.loads(raw.decode("utf-8"))
-            key = str(payload.get("key", "")).strip()
+            if not isinstance(payload, dict) or not isinstance(payload.get("key"), str):
+                return self._send(400, '{"ok":false,"error":"bad_request"}')
+            key = payload["key"].strip()
         except Exception:
             return self._send(400, '{"ok":false,"error":"bad_request"}')
-        if not key:
+        if not key or len(key) > 256:
             return self._send(401, '{"ok":false,"error":"invalid"}')
         try:
             ok = verify_key(key)

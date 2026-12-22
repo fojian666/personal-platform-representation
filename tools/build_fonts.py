@@ -4,7 +4,7 @@
 Chinese : LXGW WenKai (SIL OFL 1.1, v1.530) — Regular (body) + Medium (display headings)
           -> site/assets/fonts/lxgw-wenkai-regular.woff2 / lxgw-wenkai-medium.woff2
           only non-ASCII glyphs (CJK ideographs + CJK punctuation) are kept; Latin stays with
-          EB Garamond / JetBrains Mono / PingFang from the CSS stacks.
+          EB Garamond / SF Pro / PingFang from the CSS stacks.
 Latin   : EB Garamond variable (SIL OFL 1.1) — Roman + Italic (wght 400..800)
           -> site/assets/fonts/ebgaramond-roman.woff2 / ebgaramond-italic.woff2
           every non-CJK character used by the pages and scripts (ASCII, punctuation, symbols).
@@ -78,20 +78,52 @@ def ensure_source(url, dst):
         return False
 
 
-def subset(tool, src, out, text, label):
+def _find_subset_cmd():
+    """Find a Python interpreter or pyftsubset binary with both fontTools and brotli."""
+    candidates = [sys.executable, "/opt/homebrew/bin/python3", "/usr/local/bin/python3", "/usr/bin/python3"]
+    seen = set()
+    for py in candidates:
+        if not py or py in seen or not os.path.isfile(py) or not os.access(py, os.X_OK):
+            continue
+        seen.add(py)
+        probe = subprocess.run(
+            [py, "-c", "import fontTools.subset, brotli"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        if probe.returncode == 0:
+            return [py, "-m", "fontTools.subset"]
+    return None
+
+
+def subset(cmd_prefix, src, out, text, label):
+    import tempfile
     tmp = out + ".tmp.woff2"
-    subprocess.run([
-        tool, src, f"--text={text}", "--flavor=woff2", "--layout-features=*",
-        "--no-hinting", "--output-file=" + tmp,
-    ], check=True)
-    os.replace(tmp, out)
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tf:
+        tf.write(text)
+        txt_path = tf.name
+    try:
+        subprocess.run(
+            cmd_prefix + [
+                src, f"--text-file={txt_path}", "--flavor=woff2", "--layout-features=*",
+                "--no-hinting", "--output-file=" + tmp,
+            ],
+            check=True,
+        )
+        os.replace(tmp, out)
+    finally:
+        for p in (txt_path, tmp):
+            if os.path.exists(p) and p != out:
+                try:
+                    os.unlink(p)
+                except OSError:
+                    pass
     print(f"    {label}: {len(text)} glyphs -> {os.path.getsize(out) // 1024} KB ({os.path.relpath(out, ROOT)})")
 
 
 def main():
-    tool = shutil.which("pyftsubset")
+    tool = _find_subset_cmd()
     if not tool:
-        print("    font subset skipped: pyftsubset not found (keeping existing woff2)")
+        print("    font subset skipped: fontTools+brotli not available in local Python (keeping existing woff2)")
         return 0
     os.makedirs(OUT_DIR, exist_ok=True)
     cjk = collect_cjk()
