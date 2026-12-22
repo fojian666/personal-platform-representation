@@ -4513,13 +4513,13 @@ html.reduced .dossier-row::after,html.reduced .hero-landmark-bar::after{display:
   --wt-plate-border: rgba(243, 210, 140, 0.24);
 }
 .wt-stage[data-to="holo"] {
-  --wt-ink: #171226;
-  --wt-muted: rgba(36, 28, 60, 0.68);
-  --wt-accent: #7c3aed;
-  --wt-glow: rgba(168, 85, 247, 0.24);
-  --wt-wm: rgba(91, 33, 182, 0.06);
-  --wt-plate-bg: rgba(255, 255, 255, 0.54);
-  --wt-plate-border: rgba(124, 58, 237, 0.26);
+  --wt-ink: #faf5ff;
+  --wt-muted: rgba(224, 210, 255, 0.78);
+  --wt-accent: #7dffd0;
+  --wt-glow: rgba(196, 138, 255, 0.34);
+  --wt-wm: rgba(216, 180, 254, 0.065);
+  --wt-plate-bg: rgba(16, 8, 36, 0.38);
+  --wt-plate-border: rgba(216, 180, 254, 0.24);
 }
 .wt-stage[data-to="cyber"] {
   --wt-ink: #e2fef8;
@@ -4667,7 +4667,8 @@ html.reduced .dossier-row::after,html.reduced .hero-landmark-bar::after{display:
   transition-delay: calc(90ms + var(--i, 0) * 24ms);
 }
 .wt-stage[data-to="paper"].is-enter .wt-ch,
-.wt-stage[data-to="paper"].is-hold .wt-ch {
+.wt-stage[data-to="paper"].is-hold .wt-ch,
+.wt-stage[data-to="paper"].is-exit .wt-ch {
   opacity: 1;
   transform: translateY(0) scale(1);
   filter: blur(0);
@@ -4683,7 +4684,8 @@ html.reduced .dossier-row::after,html.reduced .hero-landmark-bar::after{display:
   transition-delay: calc(80ms + var(--i, 0) * 20ms);
 }
 .wt-stage[data-to="chrome"].is-enter .wt-ch,
-.wt-stage[data-to="chrome"].is-hold .wt-ch {
+.wt-stage[data-to="chrome"].is-hold .wt-ch,
+.wt-stage[data-to="chrome"].is-exit .wt-ch {
   opacity: 1;
   transform: translateX(0) skewX(0deg);
   filter: blur(0) brightness(1);
@@ -4699,7 +4701,8 @@ html.reduced .dossier-row::after,html.reduced .hero-landmark-bar::after{display:
   transition-delay: calc(100ms + var(--i, 0) * 22ms);
 }
 .wt-stage[data-to="stars"].is-enter .wt-ch,
-.wt-stage[data-to="stars"].is-hold .wt-ch {
+.wt-stage[data-to="stars"].is-hold .wt-ch,
+.wt-stage[data-to="stars"].is-exit .wt-ch {
   opacity: 1;
   transform: scale(1) translateY(0);
   filter: blur(0);
@@ -4715,7 +4718,8 @@ html.reduced .dossier-row::after,html.reduced .hero-landmark-bar::after{display:
   transition-delay: calc(80ms + var(--i, 0) * 22ms);
 }
 .wt-stage[data-to="holo"].is-enter .wt-ch,
-.wt-stage[data-to="holo"].is-hold .wt-ch {
+.wt-stage[data-to="holo"].is-hold .wt-ch,
+.wt-stage[data-to="holo"].is-exit .wt-ch {
   opacity: 1;
   transform: perspective(500px) rotateY(0deg) translateY(0);
   filter: hue-rotate(0deg) blur(0);
@@ -4748,7 +4752,8 @@ html.reduced .dossier-row::after,html.reduced .hero-landmark-bar::after{display:
   transition-delay: calc(90ms + var(--i, 0) * 22ms);
 }
 .wt-stage[data-to="vapor"].is-enter .wt-ch,
-.wt-stage[data-to="vapor"].is-hold .wt-ch {
+.wt-stage[data-to="vapor"].is-hold .wt-ch,
+.wt-stage[data-to="vapor"].is-exit .wt-ch {
   opacity: 1;
   transform: translateY(0) scale(1);
   filter: blur(0);

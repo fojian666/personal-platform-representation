@@ -807,8 +807,8 @@
     stageEl.dataset.to = toWorld;
     stageEl.dataset.dir = dir;
     stageEl.classList.toggle('is-en', isEn);
-    stageEl.classList.remove('is-hold', 'is-exit');
-    stageEl.classList.add('is-open', 'is-enter');
+    stageEl.classList.remove('is-enter', 'is-hold', 'is-exit');
+    stageEl.classList.add('is-open');
 
     if (wmEl) wmEl.textContent = toMeta.num;
     if (routeFromEl) routeFromEl.textContent = fromMeta.code;
@@ -817,6 +817,8 @@
     if (hintEl) hintEl.textContent = isEn ? 'CLICK OR SCROLL TO SKIP' : '点击或滚动可提前跳过';
 
     const spans = buildVerseSpans(isEn ? toMeta.en : toMeta.zh, toWorld, isEn);
+    void stageEl.offsetWidth;
+    stageEl.classList.add('is-enter');
 
     playWorldSound(toWorld);
 
@@ -876,8 +878,12 @@
       if (st.toWorld === 'cyber') updateCyberDecode(st.spans, tSec);
 
       ctx.save();
-      if (st.toWorld === 'stars' && phase === 'exit') {
-        ctx.globalAlpha = 1 - easeInOutCubic(p);
+      if (phase === 'exit') {
+        if (st.toWorld === 'stars') {
+          ctx.globalAlpha = 1 - easeInOutCubic(p);
+        } else if (p > 0.86) {
+          ctx.globalAlpha = clamp((1 - p) / 0.14, 0, 1);
+        }
       }
       applyWorldClip(st.toWorld, phase, p, st.dir, dims.W, dims.H);
       renderWorldScene(st.toWorld, dims.W, dims.H, tSec, phase, p, st.parts);

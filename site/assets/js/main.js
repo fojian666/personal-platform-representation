@@ -3088,9 +3088,12 @@
   }
   function getTargetScrollY(el) {
     if (!el || el.id === 'top') return 0;
+    const rawTop = el.getBoundingClientRect().top + window.scrollY;
+    if (el.previousElementSibling && el.previousElementSibling.classList && el.previousElementSibling.classList.contains('world-wipe')) {
+      return Math.max(0, Math.round(rawTop + 2));
+    }
     const navH = nav ? (nav.getBoundingClientRect().height || 64) : 64;
-    const top = el.getBoundingClientRect().top + window.scrollY - (navH + 20);
-    return Math.max(0, Math.round(top));
+    return Math.max(0, Math.round(rawTop - (navH + 20)));
   }
   function smoothJumpTo(targetOrSel, opts = {}) {
     const el = typeof targetOrSel === 'string' ? qs(targetOrSel) : targetOrSel;
@@ -3103,12 +3106,12 @@
       syncWorldState();
       return;
     }
-    if (dist < window.innerHeight * 1.15 && !opts.forceVeil) {
+    const fromWorld = activeWorld || 'paper';
+    const toWorld = JUMP_TARGET_WORLD[el.id] || 'chrome';
+    if (fromWorld === toWorld && dist < window.innerHeight * 1.15 && !opts.forceVeil) {
       window.scrollTo({ top: targetY, behavior: 'smooth' });
       return;
     }
-    const fromWorld = activeWorld || 'paper';
-    const toWorld = JUMP_TARGET_WORLD[el.id] || 'chrome';
     const dir = targetY >= startY ? 'down' : 'up';
     if (window.WorldTransit && typeof window.WorldTransit.run === 'function') {
       html.classList.add('is-jumping');
