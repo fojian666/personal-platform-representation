@@ -4860,3 +4860,72 @@ html[data-cyber="b"] #about .model-claude .model-ico {
 html[data-cyber="b"] #about .model-claude:hover {
   border-color: rgba(255, 153, 115, 0.58);
 }
+
+/* ============================================================
+   MOBILE DEDICATED POLISH (<= 900px / <= 767px)
+   - Eliminate right-rail text overlap on phones & narrow tablets
+   - Compact floating console pill without desktop ⌘K badge
+   - Comfortable >= 36px touch targets + safe-area insets
+   - Full-viewport modal reading & zero double-tap zoom delay
+   ============================================================ */
+@media (hover: none) and (pointer: coarse) {
+  a, button, [role="button"], .paper, .sys-card, .idea-card, .method {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@media (max-width: 900px) {
+  .index {
+    display: none !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .nav {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .nav-right, .nav-tools {
+    gap: 6px;
+  }
+  .sfx-toggle, .motion-toggle, .lang-switch {
+    min-height: 36px;
+    padding: 8px 10px;
+  }
+  .nav-cta {
+    min-width: 36px;
+    min-height: 36px;
+  }
+  .float-tab {
+    right: 12px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    padding: 7px 12px;
+    gap: 6px;
+  }
+  .float-tab-kbd,
+  .float-quick {
+    display: none !important;
+  }
+  .float-tab-label {
+    font-size: 10px;
+    letter-spacing: .08em;
+  }
+  footer, .site-footer {
+    padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .modal-panel {
+    width: 100vw !important;
+    height: 100dvh !important;
+    border-radius: 0 !important;
+    border: 0 !important;
+  }
+  .modal-close {
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    right: 12px;
+    min-height: 36px;
+    padding: 8px 14px;
+  }
+  .modal-scroll {
+    padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+  }
+}
