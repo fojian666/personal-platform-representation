@@ -1632,72 +1632,72 @@ html[data-cyber="b"] .now-item p{color:#a4b0c5}
 
 /* ============================================================
    WORLD CURSORS — the pointer changes personality per module
-   (html[data-world] is set by the scroll probe in main.js;
+   (html[data-cursor-world] is set by pointer Y probe in main.js;
     "paper"/hero keeps the original cyber-B crosshair)
    ============================================================ */
 .cursor-dot{transition:opacity .2s,background .35s,box-shadow .35s}
 .cursor-ring{transition:width .35s var(--ease),height .35s var(--ease),background .35s,border-color .35s,box-shadow .35s,opacity .3s}
 
 /* 01 LIQUID CHROME — mercury bead + polished silver ring with a turning glint */
-html[data-world="chrome"] .cursor-dot,
-html[data-world="chrome"] .cursor.on-dark .cursor-dot{background:radial-gradient(circle at 32% 28%,#ffffff 0%,#d6e0f3 40%,#7b879f 74%,#1b2130 100%);box-shadow:0 0 10px rgba(190,210,255,.85),0 0 2px #fff}
-html[data-world="chrome"] .cursor-ring,
-html[data-world="chrome"] .cursor.on-dark .cursor-ring{border-color:rgba(205,220,246,.8);box-shadow:0 0 18px rgba(150,185,255,.28),inset 0 0 12px rgba(180,205,255,.16);background:transparent}
-html[data-world="chrome"] .cursor-ring::before,
-html[data-world="chrome"] .cursor.on-dark .cursor-ring::before{content:"";display:none}
-html[data-world="chrome"] .cursor-ring::after,
-html[data-world="chrome"] .cursor.on-dark .cursor-ring::after{content:"";position:absolute;inset:-1px;width:auto;height:auto;transform:none;border-radius:50%;pointer-events:none;background:conic-gradient(from 0deg,transparent 0%,#ffffff 12%,transparent 28%,rgba(160,186,235,.85) 52%,transparent 72%,#ffffff 88%,transparent 100%);
+html[data-cursor-world="chrome"] .cursor-dot,
+html[data-cursor-world="chrome"] .cursor.on-dark .cursor-dot{background:radial-gradient(circle at 32% 28%,#ffffff 0%,#d6e0f3 40%,#7b879f 74%,#1b2130 100%);box-shadow:0 0 10px rgba(190,210,255,.85),0 0 2px #fff}
+html[data-cursor-world="chrome"] .cursor-ring,
+html[data-cursor-world="chrome"] .cursor.on-dark .cursor-ring{border-color:rgba(205,220,246,.8);box-shadow:0 0 18px rgba(150,185,255,.28),inset 0 0 12px rgba(180,205,255,.16);background:transparent}
+html[data-cursor-world="chrome"] .cursor-ring::before,
+html[data-cursor-world="chrome"] .cursor.on-dark .cursor-ring::before{content:"";display:none}
+html[data-cursor-world="chrome"] .cursor-ring::after,
+html[data-cursor-world="chrome"] .cursor.on-dark .cursor-ring::after{content:"";position:absolute;inset:-1px;width:auto;height:auto;transform:none;border-radius:50%;pointer-events:none;background:conic-gradient(from 0deg,transparent 0%,#ffffff 12%,transparent 28%,rgba(160,186,235,.85) 52%,transparent 72%,#ffffff 88%,transparent 100%);
   -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 1.8px),#000 calc(100% - 1.6px));mask:radial-gradient(farthest-side,transparent calc(100% - 1.8px),#000 calc(100% - 1.6px));animation:curTurn 3.2s linear infinite}
-html[data-world="chrome"] .cursor.is-link .cursor-ring{border-color:#ffffff;box-shadow:0 0 24px rgba(170,200,255,.5),inset 0 0 14px rgba(190,215,255,.25)}
-html[data-world="chrome"] .cursor.is-open .cursor-ring{background:linear-gradient(135deg,#f8fbff 0%,#aebbd4 46%,#eef3ff 100%);border-color:transparent;box-shadow:0 0 30px rgba(170,200,255,.5)}
-html[data-world="chrome"] .cursor.is-open .cursor-ring::after{display:none}
-html[data-world="chrome"] .cursor.is-open .cursor-label{color:#0b0e15}
+html[data-cursor-world="chrome"] .cursor.is-link .cursor-ring{border-color:#ffffff;box-shadow:0 0 24px rgba(170,200,255,.5),inset 0 0 14px rgba(190,215,255,.25)}
+html[data-cursor-world="chrome"] .cursor.is-open .cursor-ring{background:linear-gradient(135deg,#f8fbff 0%,#aebbd4 46%,#eef3ff 100%);border-color:transparent;box-shadow:0 0 30px rgba(170,200,255,.5)}
+html[data-cursor-world="chrome"] .cursor.is-open .cursor-ring::after{display:none}
+html[data-cursor-world="chrome"] .cursor.is-open .cursor-label{color:#0b0e15}
 
 /* 02 CONSTELLATION — bright little star + dashed orbit and two orbiting sparks */
-html[data-world="stars"] .cursor-dot,
-html[data-world="stars"] .cursor.on-dark .cursor-dot{background:#f4f8ff;box-shadow:0 0 10px #cfe0ff,0 0 22px rgba(120,160,255,.75);animation:starTwinkle 2.6s ease-in-out infinite}
-html[data-world="stars"] .cursor-ring,
-html[data-world="stars"] .cursor.on-dark .cursor-ring{border:1px dashed rgba(165,195,255,.7);box-shadow:0 0 22px rgba(90,130,255,.22),inset 0 0 18px rgba(100,140,255,.12);background:transparent}
-html[data-world="stars"] .cursor-ring::before,
-html[data-world="stars"] .cursor.on-dark .cursor-ring::before{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#dfe9ff;box-shadow:0 0 8px #9fbaff;pointer-events:none;animation:starOrbit 6.5s linear infinite}
-html[data-world="stars"] .cursor-ring::after,
-html[data-world="stars"] .cursor.on-dark .cursor-ring::after{content:"";position:absolute;left:50%;top:50%;width:3px;height:3px;border-radius:50%;background:#a9c4ff;box-shadow:0 0 6px #7a9fff;pointer-events:none;animation:starOrbit 9.5s linear infinite reverse}
-html[data-world="stars"] .cursor.is-link .cursor-ring{border-style:solid;border-color:#dfe9ff;box-shadow:0 0 28px rgba(120,160,255,.5),inset 0 0 20px rgba(110,150,255,.2)}
-html[data-world="stars"] .cursor.is-open .cursor-ring{background:linear-gradient(135deg,#0c1630,#1c2d5c);border:1px solid rgba(165,200,255,.85);box-shadow:0 0 32px rgba(100,140,255,.5)}
-html[data-world="stars"] .cursor.is-open .cursor-ring::before,html[data-world="stars"] .cursor.is-open .cursor-ring::after{display:none}
-html[data-world="stars"] .cursor.is-open .cursor-label{color:#eef4ff}
+html[data-cursor-world="stars"] .cursor-dot,
+html[data-cursor-world="stars"] .cursor.on-dark .cursor-dot{background:#f4f8ff;box-shadow:0 0 10px #cfe0ff,0 0 22px rgba(120,160,255,.75);animation:starTwinkle 2.6s ease-in-out infinite}
+html[data-cursor-world="stars"] .cursor-ring,
+html[data-cursor-world="stars"] .cursor.on-dark .cursor-ring{border:1px dashed rgba(165,195,255,.7);box-shadow:0 0 22px rgba(90,130,255,.22),inset 0 0 18px rgba(100,140,255,.12);background:transparent}
+html[data-cursor-world="stars"] .cursor-ring::before,
+html[data-cursor-world="stars"] .cursor.on-dark .cursor-ring::before{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#dfe9ff;box-shadow:0 0 8px #9fbaff;pointer-events:none;animation:starOrbit 6.5s linear infinite}
+html[data-cursor-world="stars"] .cursor-ring::after,
+html[data-cursor-world="stars"] .cursor.on-dark .cursor-ring::after{content:"";position:absolute;left:50%;top:50%;width:3px;height:3px;border-radius:50%;background:#a9c4ff;box-shadow:0 0 6px #7a9fff;pointer-events:none;animation:starOrbit 9.5s linear infinite reverse}
+html[data-cursor-world="stars"] .cursor.is-link .cursor-ring{border-style:solid;border-color:#dfe9ff;box-shadow:0 0 28px rgba(120,160,255,.5),inset 0 0 20px rgba(110,150,255,.2)}
+html[data-cursor-world="stars"] .cursor.is-open .cursor-ring{background:linear-gradient(135deg,#0c1630,#1c2d5c);border:1px solid rgba(165,200,255,.85);box-shadow:0 0 32px rgba(100,140,255,.5)}
+html[data-cursor-world="stars"] .cursor.is-open .cursor-ring::before,html[data-cursor-world="stars"] .cursor.is-open .cursor-ring::after{display:none}
+html[data-cursor-world="stars"] .cursor.is-open .cursor-label{color:#eef4ff}
 @keyframes starOrbit{from{transform:translate(-50%,-50%) rotate(0deg) translateX(18px)}to{transform:translate(-50%,-50%) rotate(360deg) translateX(18px)}}
 @keyframes starTwinkle{0%,100%{opacity:1}50%{opacity:.55}}
 
 /* 03 HOLO CARD — prismatic foil dot + spinning rainbow rim */
-html[data-world="holo"] .cursor-dot,
-html[data-world="holo"] .cursor.on-dark .cursor-dot{background:conic-gradient(from 20deg,#ff7ad9,#ffe98a,#7dffd0,#77a8ff,#c98bff,#ff7ad9);box-shadow:0 0 12px rgba(255,150,230,.85),0 0 4px #fff}
-html[data-world="holo"] .cursor-ring,
-html[data-world="holo"] .cursor.on-dark .cursor-ring{border-color:transparent;box-shadow:0 0 24px rgba(190,140,255,.32);background:transparent}
-html[data-world="holo"] .cursor-ring::before,
-html[data-world="holo"] .cursor.on-dark .cursor-ring::before{content:"";display:none}
-html[data-world="holo"] .cursor-ring::after,
-html[data-world="holo"] .cursor.on-dark .cursor-ring::after{content:"";position:absolute;inset:0;width:auto;height:auto;transform:none;border-radius:50%;pointer-events:none;background:conic-gradient(from 0deg,#ff7ad9,#ffe98a,#7dffd0,#77a8ff,#c98bff,#ff7ad9);
+html[data-cursor-world="holo"] .cursor-dot,
+html[data-cursor-world="holo"] .cursor.on-dark .cursor-dot{background:conic-gradient(from 20deg,#ff7ad9,#ffe98a,#7dffd0,#77a8ff,#c98bff,#ff7ad9);box-shadow:0 0 12px rgba(255,150,230,.85),0 0 4px #fff}
+html[data-cursor-world="holo"] .cursor-ring,
+html[data-cursor-world="holo"] .cursor.on-dark .cursor-ring{border-color:transparent;box-shadow:0 0 24px rgba(190,140,255,.32);background:transparent}
+html[data-cursor-world="holo"] .cursor-ring::before,
+html[data-cursor-world="holo"] .cursor.on-dark .cursor-ring::before{content:"";display:none}
+html[data-cursor-world="holo"] .cursor-ring::after,
+html[data-cursor-world="holo"] .cursor.on-dark .cursor-ring::after{content:"";position:absolute;inset:0;width:auto;height:auto;transform:none;border-radius:50%;pointer-events:none;background:conic-gradient(from 0deg,#ff7ad9,#ffe98a,#7dffd0,#77a8ff,#c98bff,#ff7ad9);
   -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 1.8px),#000 calc(100% - 1.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 1.8px),#000 calc(100% - 1.5px));animation:curTurn 5.2s linear infinite reverse}
-html[data-world="holo"] .cursor.is-link .cursor-ring{box-shadow:0 0 30px rgba(200,150,255,.55)}
-html[data-world="holo"] .cursor.is-link .cursor-ring::after{animation-duration:2.6s}
-html[data-world="holo"] .cursor.is-open .cursor-ring{background:conic-gradient(from 60deg,#ff7ad9,#ffe98a,#7dffd0,#77a8ff,#c98bff,#ff7ad9);border-color:transparent;box-shadow:0 0 34px rgba(210,150,255,.6)}
-html[data-world="holo"] .cursor.is-open .cursor-ring::after{display:none}
-html[data-world="holo"] .cursor.is-open .cursor-label{color:#160a26;font-weight:500}
+html[data-cursor-world="holo"] .cursor.is-link .cursor-ring{box-shadow:0 0 30px rgba(200,150,255,.55)}
+html[data-cursor-world="holo"] .cursor.is-link .cursor-ring::after{animation-duration:2.6s}
+html[data-cursor-world="holo"] .cursor.is-open .cursor-ring{background:conic-gradient(from 60deg,#ff7ad9,#ffe98a,#7dffd0,#77a8ff,#c98bff,#ff7ad9);border-color:transparent;box-shadow:0 0 34px rgba(210,150,255,.6)}
+html[data-cursor-world="holo"] .cursor.is-open .cursor-ring::after{display:none}
+html[data-cursor-world="holo"] .cursor.is-open .cursor-label{color:#160a26;font-weight:500}
 
 /* 05 VAPORWAVE — sunset dot + neon horizon line across the ring */
-html[data-world="vapor"] .cursor-dot,
-html[data-world="vapor"] .cursor.on-dark .cursor-dot{background:radial-gradient(circle at 34% 30%,#fff3a6,#ff8ad0 55%,#ff3d9e);box-shadow:0 0 12px rgba(255,120,190,.9)}
-html[data-world="vapor"] .cursor-ring,
-html[data-world="vapor"] .cursor.on-dark .cursor-ring{border-color:rgba(255,170,230,.82);box-shadow:0 0 24px rgba(255,90,160,.32),inset 0 0 16px rgba(120,220,255,.24);background:radial-gradient(60% 40% at 50% 100%,rgba(255,130,180,.22),transparent 70%)}
-html[data-world="vapor"] .cursor-ring::before,
-html[data-world="vapor"] .cursor.on-dark .cursor-ring::before{content:"";position:absolute;left:50%;top:50%;width:24px;height:1px;background:linear-gradient(90deg,transparent,#8ff0ff 30%,#ff8ad0 70%,transparent);transform:translate(-50%,-50%);pointer-events:none}
-html[data-world="vapor"] .cursor-ring::after,
-html[data-world="vapor"] .cursor.on-dark .cursor-ring::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#ffe98a;box-shadow:0 0 8px #ffb36b;transform:translate(-50%,-50%) translateY(-15px);pointer-events:none}
-html[data-world="vapor"] .cursor.is-link .cursor-ring{border-color:#8ff0ff;box-shadow:0 0 30px rgba(255,110,190,.45),inset 0 0 18px rgba(120,230,255,.3)}
-html[data-world="vapor"] .cursor.is-open .cursor-ring{background:linear-gradient(140deg,#ff5da2 0%,#b02a90 46%,#2a1060 100%);border-color:transparent;box-shadow:0 0 34px rgba(255,110,190,.55)}
-html[data-world="vapor"] .cursor.is-open .cursor-ring::before,html[data-world="vapor"] .cursor.is-open .cursor-ring::after{display:none}
-html[data-world="vapor"] .cursor.is-open .cursor-label{color:#fff8ee}
+html[data-cursor-world="vapor"] .cursor-dot,
+html[data-cursor-world="vapor"] .cursor.on-dark .cursor-dot{background:radial-gradient(circle at 34% 30%,#fff3a6,#ff8ad0 55%,#ff3d9e);box-shadow:0 0 12px rgba(255,120,190,.9)}
+html[data-cursor-world="vapor"] .cursor-ring,
+html[data-cursor-world="vapor"] .cursor.on-dark .cursor-ring{border-color:rgba(255,170,230,.82);box-shadow:0 0 24px rgba(255,90,160,.32),inset 0 0 16px rgba(120,220,255,.24);background:radial-gradient(60% 40% at 50% 100%,rgba(255,130,180,.22),transparent 70%)}
+html[data-cursor-world="vapor"] .cursor-ring::before,
+html[data-cursor-world="vapor"] .cursor.on-dark .cursor-ring::before{content:"";position:absolute;left:50%;top:50%;width:24px;height:1px;background:linear-gradient(90deg,transparent,#8ff0ff 30%,#ff8ad0 70%,transparent);transform:translate(-50%,-50%);pointer-events:none}
+html[data-cursor-world="vapor"] .cursor-ring::after,
+html[data-cursor-world="vapor"] .cursor.on-dark .cursor-ring::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#ffe98a;box-shadow:0 0 8px #ffb36b;transform:translate(-50%,-50%) translateY(-15px);pointer-events:none}
+html[data-cursor-world="vapor"] .cursor.is-link .cursor-ring{border-color:#8ff0ff;box-shadow:0 0 30px rgba(255,110,190,.45),inset 0 0 18px rgba(120,230,255,.3)}
+html[data-cursor-world="vapor"] .cursor.is-open .cursor-ring{background:linear-gradient(140deg,#ff5da2 0%,#b02a90 46%,#2a1060 100%);border-color:transparent;box-shadow:0 0 34px rgba(255,110,190,.55)}
+html[data-cursor-world="vapor"] .cursor.is-open .cursor-ring::before,html[data-cursor-world="vapor"] .cursor.is-open .cursor-ring::after{display:none}
+html[data-cursor-world="vapor"] .cursor.is-open .cursor-label{color:#fff8ee}
 
 @keyframes curTurn{to{transform:rotate(360deg)}}
 

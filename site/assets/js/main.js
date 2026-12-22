@@ -3364,6 +3364,7 @@
   const cur = { x: window.innerWidth / 2, y: window.innerHeight / 2, rx: window.innerWidth / 2, ry: window.innerHeight / 2, down: false };
   const CURSOR_EASE = { paper: 0.16, chrome: 0.13, stars: 0.075, holo: 0.21, cyber: 0.18, vapor: 0.1 };
   let activeWorld = 'paper';
+  let activeCursorWorld = 'paper';
   let worldDefs = [];
   let worldWipes = [];
 
@@ -3381,6 +3382,7 @@
       cur.x = e.clientX; cur.y = e.clientY;
       cursor.style.setProperty('--x', cur.x + 'px');
       cursor.style.setProperty('--y', cur.y + 'px');
+      syncCursorWorld();
       if (!cursor.classList.contains('visible')) {
         cur.rx = cur.x; cur.ry = cur.y;
         cursor.style.setProperty('--rx', cur.x + 'px');
@@ -3415,7 +3417,7 @@
 
   function updateCursor() {
     if (!finePointer || !cursor || !motionOn) return;
-    const k = CURSOR_EASE[activeWorld] || 0.16;
+    const k = CURSOR_EASE[activeCursorWorld] || 0.16;
     cur.rx = lerp(cur.rx, cur.x, k);
     cur.ry = lerp(cur.ry, cur.y, k);
     cursor.style.setProperty('--rx', cur.rx.toFixed(1) + 'px');
@@ -3570,15 +3572,40 @@
     return 'paper';
   }
 
+  function probeWorldAtPoint(py) {
+    const vh = window.innerHeight;
+    if (!(py >= 0 && py <= vh)) return activeWorld;
+    for (let i = 0; i < worldWipes.length; i++) {
+      const w = worldWipes[i];
+      const r = w.el.getBoundingClientRect();
+      if (r.top <= py && r.bottom >= py) {
+        const travel = Math.max(1, r.height - vh);
+        const wp = clamp(-r.top / travel, 0, 1);
+        const cutY = motionOn ? (1 - wp) * vh : (r.top + r.height * 0.5);
+        return py < cutY ? w.from : w.to;
+      }
+    }
+    return probeWorldAt(py, null);
+  }
+
+  function syncCursorWorld() {
+    const cw = probeWorldAtPoint(cur.y);
+    if (cw !== activeCursorWorld) {
+      activeCursorWorld = cw;
+      html.dataset.cursorWorld = cw;
+    }
+    if (cursor) cursor.classList.toggle('on-dark', cw !== 'paper');
+  }
+
   function applyWorldChrome(y, p, world, navWorld) {
     nav.classList.toggle('scrolled', y > 24);
     const navDark = navWorld !== 'paper';
     const bodyDark = world !== 'paper';
     nav.classList.toggle('on-dark', navDark);
     body.classList.toggle('on-dark', bodyDark);
-    if (cursor) cursor.classList.toggle('on-dark', bodyDark);
     if (navWorld !== activeNavWorld) { activeNavWorld = navWorld; html.dataset.navWorld = navWorld; }
     if (world !== activeWorld) { activeWorld = world; html.dataset.world = world; }
+    syncCursorWorld();
     if (WORLD_TO_SECTION[world]) setActiveSection(WORLD_TO_SECTION[world]);
     updateLiveTelemetry(p, world);
   }
@@ -6651,6 +6678,7 @@
       [qs('#about'), 'vapor']
     ].filter(pair => pair[0]).map(pair => [pair[1], pair[0]]);
     html.dataset.world = activeWorld;
+    html.dataset.cursorWorld = activeCursorWorld;
   }
 
   /* Mount interactive workstation DOM nodes AFTER i18nTargets resolves original HTML paths */
