@@ -4917,3 +4917,46 @@ html.reduced .wt-stage {
     justify-self: start;
   }
 }
+/* High-contrast Vaporwave (05 About) styling for Daily Models stack */
+html[data-cyber="b"] #about .model-chip {
+  background: rgba(22, 10, 52, 0.72);
+  border-color: rgba(255, 200, 240, 0.24);
+  box-shadow: 0 8px 22px -12px rgba(0, 0, 0, 0.6);
+}
+html[data-cyber="b"] #about .model-chip:hover {
+  background: rgba(34, 15, 76, 0.86);
+}
+html[data-cyber="b"] #about .model-name {
+  color: #f8f2ff;
+}
+html[data-cyber="b"] #about .model-via {
+  color: #e9d5ff !important;
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 200, 240, 0.26);
+}
+html[data-cyber="b"] #about .model-openai .model-ico {
+  color: #34d399;
+  filter: drop-shadow(0 0 7px rgba(52, 211, 153, 0.55));
+}
+html[data-cyber="b"] #about .model-openai:hover {
+  border-color: rgba(52, 211, 153, 0.58);
+}
+html[data-cyber="b"] #about .model-gemini .model-ico {
+  filter: drop-shadow(0 0 7px rgba(167, 139, 250, 0.6));
+}
+html[data-cyber="b"] #about .model-gemini:hover {
+  border-color: rgba(167, 139, 250, 0.6);
+}
+html[data-cyber="b"] #about .model-neon .model-ico {
+  filter: drop-shadow(0 0 8px rgba(56, 249, 215, 0.6));
+}
+html[data-cyber="b"] #about .model-neon:hover {
+  border-color: rgba(56, 249, 215, 0.58);
+}
+html[data-cyber="b"] #about .model-claude .model-ico {
+  color: #ff9973;
+  filter: drop-shadow(0 0 7px rgba(255, 153, 115, 0.55));
+}
+html[data-cyber="b"] #about .model-claude:hover {
+  border-color: rgba(255, 153, 115, 0.58);
+}
