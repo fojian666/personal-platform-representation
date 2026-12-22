@@ -653,9 +653,7 @@
           ctx.font = `500 ${mobile ? 20 : clamp(c.w * 0.12, 28, 44)}px ${serifFont}`;
           ctx.fillText(`${f.label} ${f.ver}`, cx, nameY);
 
-          ctx.fillStyle = 'rgba(154,52,18,0.78)';
-          ctx.font = `500 ${mobile ? 8.5 : 10.5}px ${monoFont}`;
-          ctx.fillText(f.meta, cx, nameY + (mobile ? 17 : 28));
+
         }
 
         ctx.restore();
