@@ -287,23 +287,26 @@
       if (phase === 'enter') {
         const e = easeOutCubic(p);
         const h = (H * 0.56) * e;
-        // Top liquid crest
+        const amp = 26 * (1 - e * 0.85);
+        const segs = 64;
+        // Top liquid crest (clockwise)
         ctx.moveTo(0, 0);
         ctx.lineTo(W, 0);
-        ctx.lineTo(W, h);
-        for (let x = W; x >= 0; x -= 24) {
-          const wave = Math.sin(x * 0.011 + p * 8) * 26 * (1 - e * 0.85);
+        for (let i = segs; i >= 0; i--) {
+          const x = (i / segs) * W;
+          const wave = Math.sin(x * 0.011 + p * 8) * amp;
           ctx.lineTo(x, h + wave);
         }
         ctx.closePath();
-        // Bottom liquid crest
-        ctx.moveTo(0, H);
-        ctx.lineTo(W, H);
-        ctx.lineTo(W, H - h);
-        for (let x = W; x >= 0; x -= 24) {
-          const wave = Math.cos(x * 0.012 - p * 8) * 26 * (1 - e * 0.85);
-          ctx.lineTo(x, H - h + wave);
+        // Bottom liquid crest (also clockwise so overlap fills solid under nonzero rule)
+        for (let i = 0; i <= segs; i++) {
+          const x = (i / segs) * W;
+          const wave = Math.cos(x * 0.012 - p * 8) * amp;
+          if (i === 0) ctx.moveTo(x, H - h + wave);
+          else ctx.lineTo(x, H - h + wave);
         }
+        ctx.lineTo(W, H);
+        ctx.lineTo(0, H);
         ctx.closePath();
       } else if (phase === 'exit') {
         const e = easeInOutCubic(p);
