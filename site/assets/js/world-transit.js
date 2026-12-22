@@ -468,7 +468,7 @@
 
         // Top folio header
         if (!mobile || i < 2) {
-          const topY = c.y + (mobile ? 22 : 44);
+          const topY = c.y + (mobile ? 22 : 44) + (c.y === 0 ? quadTopInset : 0);
           ctx.fillStyle = 'rgba(154,52,18,0.88)';
           ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
           ctx.font = `600 ${mobile ? 10 : 11.5}px "IBM Plex Mono", "SFMono-Regular", ui-monospace, monospace`;
@@ -479,7 +479,7 @@
         }
 
         // Upper focal band: real classic literary specimen typeset like a fine letterpress page
-        const textTop = mobile ? (i < 2 ? c.y + 52 : c.y + 114) : H * 0.115;
+        const textTop = mobile ? (i < 2 ? c.y + 52 + quadTopInset : c.y + 114) : (H * 0.115 + quadTopInset * 0.65);
         const serifFont = '"EB Garamond", "Instrument Serif", Georgia, serif';
         const monoFont = '"IBM Plex Mono", "SFMono-Regular", ui-monospace, monospace';
         const cjkFont = '"LXGW WenKai", "Noto Serif SC", "Songti SC", serif';
@@ -732,7 +732,7 @@
 
         // Top metadata row (skip inner seam on mobile)
         if (!mobile || i < 2) {
-          const topY = c.y + (mobile ? 22 : 44);
+          const topY = c.y + (mobile ? 22 : 44) + (c.y === 0 ? quadTopInset : 0);
           ctx.fillStyle = 'rgba(218,234,255,0.86)';
           ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
           ctx.font = `600 ${mobile ? 10 : 11.5}px "IBM Plex Mono", "SFMono-Regular", ui-monospace, monospace`;
@@ -959,7 +959,7 @@
         }
 
         ctx.globalAlpha = colP;
-        const topY = c.y + (mobile ? 22 : 44);
+        const topY = c.y + (mobile ? 22 : 44) + (c.y === 0 ? quadTopInset : 0);
         ctx.fillStyle = 'rgba(243,210,140,0.84)'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         ctx.font = `600 ${mobile ? 10 : 11.5}px "IBM Plex Mono", "SFMono-Regular", ui-monospace, monospace`;
         ctx.fillText(`${b.code} / ${b.ra}`, padX, topY);
@@ -1389,5 +1389,180 @@
     rafId = requestAnimationFrame(tick);
   }
 
-  window.WorldTransit = { run };
+  /* ============================================================================
+     SCROLL-DRIVEN STICKY WORLD WIPE QUAD-POSTER ENGINE
+     Mounts the 4-column Claude / Gemini / GPT canvases directly into
+     .world-wipe .wipe-layer (.w-paper / .w-chrome / .w-stars) so scrolling
+     between 00 -> 01 -> 02 slices column-for-column from one 4-model poster
+     into the next. Zero idle overhead: IntersectionObserver pauses offscreen.
+     ============================================================================ */
+  let quadTopInset = 0;
+  const QUAD_WORLDS = ['paper', 'chrome', 'stars'];
+  const wipeEntries = [];
+  let wipeRafId = 0;
+  let wipeObserver = null;
+
+  function renderIntoTarget(targetCtx, world, W, H, tSec, parts) {
+    const prevCtx = ctx;
+    const prevInset = quadTopInset;
+    ctx = targetCtx;
+    quadTopInset = W <= 640 ? 44 : 46;
+    try {
+      ctx.save();
+      renderWorldScene(world, W, H, tSec, 'hold', 0.5, parts);
+      ctx.restore();
+    } finally {
+      ctx = prevCtx;
+      quadTopInset = prevInset;
+    }
+  }
+
+  function sizeWipeEntry(entry) {
+    const rect = entry.layer.getBoundingClientRect();
+    const W = Math.max(320, Math.round(rect.width || window.innerWidth || 1280));
+    const H = Math.max(320, Math.round(rect.height || window.innerHeight || 720));
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    if (entry.W === W && entry.H === H && entry.dpr === dpr) return false;
+    entry.W = W;
+    entry.H = H;
+    entry.dpr = dpr;
+    entry.canvas.width = Math.round(W * dpr);
+    entry.canvas.height = Math.round(H * dpr);
+    entry.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    entry.parts = buildParticles(entry.world, W, H);
+    return true;
+  }
+
+  function drawWipeEntry(entry, tSec) {
+    if (!entry.W || !entry.H) sizeWipeEntry(entry);
+    renderIntoTarget(entry.ctx, entry.world, entry.W, entry.H, tSec, entry.parts);
+  }
+
+  function tickScrollWipes(now) {
+    wipeRafId = 0;
+    const reduced = document.documentElement.classList.contains('reduced');
+    let anyVisible = false;
+    const tSec = now * 0.001;
+    for (let i = 0; i < wipeEntries.length; i++) {
+      const e = wipeEntries[i];
+      if (!e.visible) continue;
+      anyVisible = true;
+      if (!active) {
+        drawWipeEntry(e, tSec);
+      }
+    }
+    if (anyVisible && !reduced) {
+      wipeRafId = requestAnimationFrame(tickScrollWipes);
+    }
+  }
+
+  function kickScrollWipes() {
+    if (wipeRafId) return;
+    if (document.documentElement.classList.contains('reduced')) {
+      wipeEntries.forEach(e => { if (e.visible) drawWipeEntry(e, 1.2); });
+      return;
+    }
+    if (wipeEntries.some(e => e.visible)) {
+      wipeRafId = requestAnimationFrame(tickScrollWipes);
+    }
+  }
+
+  function mountScrollWipes() {
+    const layers = document.querySelectorAll('.world-wipe .wipe-layer');
+    if (!layers.length) return;
+    if (!wipeObserver && typeof IntersectionObserver !== 'undefined') {
+      wipeObserver = new IntersectionObserver(records => {
+        for (let i = 0; i < records.length; i++) {
+          const rec = records[i];
+          const wipeEl = rec.target;
+          const vis = rec.isIntersecting;
+          for (let j = 0; j < wipeEntries.length; j++) {
+            if (wipeEntries[j].wipeEl === wipeEl) {
+              wipeEntries[j].visible = vis;
+              if (vis) {
+                sizeWipeEntry(wipeEntries[j]);
+                drawWipeEntry(wipeEntries[j], performance.now() * 0.001);
+              }
+            }
+          }
+        }
+        kickScrollWipes();
+      }, { rootMargin: '220px 0px' });
+    }
+
+    const observedWipes = new Set();
+    layers.forEach(layer => {
+      if (layer.dataset.quadMounted === '1') return;
+      let world = null;
+      for (let i = 0; i < QUAD_WORLDS.length; i++) {
+        if (layer.classList.contains('w-' + QUAD_WORLDS[i])) {
+          world = QUAD_WORLDS[i];
+          break;
+        }
+      }
+      if (!world) return;
+      const wipeEl = layer.closest('.world-wipe');
+      if (!wipeEl) return;
+
+      layer.dataset.quadMounted = '1';
+      layer.classList.add('has-quad-canvas');
+      const c = document.createElement('canvas');
+      c.className = 'wipe-quad-canvas';
+      c.setAttribute('aria-hidden', 'true');
+      layer.insertBefore(c, layer.firstChild);
+
+      const entry = {
+        wipeEl,
+        layer,
+        world,
+        canvas: c,
+        ctx: c.getContext('2d', { alpha: false }),
+        W: 0,
+        H: 0,
+        dpr: 1,
+        parts: null,
+        visible: false
+      };
+      sizeWipeEntry(entry);
+      drawWipeEntry(entry, 1.2);
+      wipeEntries.push(entry);
+      observedWipes.add(wipeEl);
+    });
+
+    if (wipeObserver) {
+      observedWipes.forEach(w => wipeObserver.observe(w));
+    }
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        wipeEntries.forEach(e => drawWipeEntry(e, performance.now() * 0.001));
+      });
+    }
+  }
+
+  let wipeResizeTimer = 0;
+  window.addEventListener('resize', () => {
+    if (!wipeEntries.length) return;
+    clearTimeout(wipeResizeTimer);
+    wipeResizeTimer = setTimeout(() => {
+      const tSec = performance.now() * 0.001;
+      wipeEntries.forEach(e => {
+        sizeWipeEntry(e);
+        drawWipeEntry(e, tSec);
+      });
+    }, 120);
+  }, { passive: true });
+
+  function scheduleMountScrollWipes() {
+    mountScrollWipes();
+    setTimeout(mountScrollWipes, 60);
+    setTimeout(mountScrollWipes, 350);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scheduleMountScrollWipes, { once: true });
+  } else {
+    scheduleMountScrollWipes();
+  }
+
+  window.WorldTransit = { run, mountScrollWipes };
 })();
