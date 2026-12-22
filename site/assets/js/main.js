@@ -39,7 +39,7 @@
   const researchBar = qs('#researchBar');
   const paperCounter = qs('#paperCounter');
   const methodSection = qs('#methods');
-  const themeSections = ['#research', '.numbers', '#systems', '#ideas', '#methods', '#about'].map(sel => qs(sel)).filter(Boolean);
+  const themeSections = ['#research', '#systems', '#ideas', '#methods', '#about'].map(sel => qs(sel)).filter(Boolean);
   const methodRailFill = qs('#methodRailFill');
   const progressBar = qs('#progressBar');
   const motionToggle = qs('#motionToggle');
@@ -3471,7 +3471,7 @@
   revealEls.forEach(el => revealIO.observe(el));
 
   // stagger delays for grouped items
-  ['.sys-grid', '.idea-grid', '.method-list', '.now-grid'].forEach(sel => {
+  ['.sys-grid', '.idea-grid', '.method-list'].forEach(sel => {
     const groups = qsa(sel);
     groups.forEach(g => qsa('.reveal', g).forEach((el, i) => el.style.setProperty('--d', (i % 4) * 90 + 'ms')));
   });
@@ -6859,7 +6859,7 @@
       });
     });
     worldDefs = [
-      [qs('#research'), 'chrome'], [qs('.numbers'), 'chrome'],
+      [qs('#research'), 'chrome'],
       [qs('#systems'), 'stars'],
       [qs('#ideas'), 'holo'],
       [qs('#methods'), 'cyber'],
