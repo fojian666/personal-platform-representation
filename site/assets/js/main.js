@@ -2998,17 +2998,30 @@
   }
 
   /* Cross-sector jump: short hops stay smooth; long jumps across multiple world wipes
-     cross-fade through a brief world-tinted veil instead of flashing past 3-4 curtains. */
-  const JUMP_BG = {
-    top: '#F1EEE5',
-    research: '#060810',
-    systems: '#04060E',
-    ideas: '#080512',
-    methods: '#0C0C14',
-    about: '#0C0622',
-    contact: '#0C0622'
+     sweep through a directional luminous blade curtain with target-world atmosphere & transit plate. */
+  const JUMP_TARGET_WORLD = {
+    top: 'paper',
+    hero: 'paper',
+    research: 'chrome',
+    systems: 'stars',
+    ideas: 'holo',
+    methods: 'cyber',
+    about: 'vapor',
+    contact: 'vapor'
+  };
+  const JUMP_WORLD_META = {
+    paper:  { code: '00 PAPER',  zh: '仙林序章 · 首屏',   en: 'Xianlin Prelude · Hero' },
+    chrome: { code: '01 CHROME', zh: '研究论文 · 液态铬', en: 'Research · Liquid Chrome' },
+    stars:  { code: '02 STARS',  zh: '系统工程 · 深空星图', en: 'Systems · Constellation' },
+    holo:   { code: '03 HOLO',   zh: '开放想法 · 全息棱镜', en: 'Ideas · Hologram' },
+    cyber:  { code: '04 CYBER',  zh: '研究方法 · 赛博终端', en: 'Methods · Cyber Matrix' },
+    vapor:  { code: '05 VAPOR',  zh: '关于与联系 · 蒸汽波', en: 'About & Contact · Vapor' }
   };
   let jumpVeilEl = null;
+  let jumpFromEl = null;
+  let jumpToElRef = null;
+  let jumpSubEl = null;
+  let jumpKickerEl = null;
   let jumpTimer = 0;
   let jumpEndTimer = 0;
   function ensureJumpVeil() {
@@ -3016,7 +3029,21 @@
     jumpVeilEl = document.createElement('div');
     jumpVeilEl.className = 'jump-veil';
     jumpVeilEl.setAttribute('aria-hidden', 'true');
+    jumpVeilEl.innerHTML =
+      '<div class="jump-curtain">' +
+        '<div class="jump-plate">' +
+          '<div class="jump-kicker">SECTOR TRANSIT</div>' +
+          '<div class="jump-route"><span class="jump-from">00 PAPER</span><span class="jump-arrow">⟶</span><span class="jump-to">05 VAPOR</span></div>' +
+          '<div class="jump-sub"></div>' +
+          '<div class="jump-bar"></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="jump-blade"></div>';
     body.appendChild(jumpVeilEl);
+    jumpKickerEl = qs('.jump-kicker', jumpVeilEl);
+    jumpFromEl = qs('.jump-from', jumpVeilEl);
+    jumpToElRef = qs('.jump-to', jumpVeilEl);
+    jumpSubEl = qs('.jump-sub', jumpVeilEl);
     return jumpVeilEl;
   }
   function getTargetScrollY(el) {
@@ -3029,7 +3056,8 @@
     const el = typeof targetOrSel === 'string' ? qs(targetOrSel) : targetOrSel;
     if (!el) return;
     const targetY = getTargetScrollY(el);
-    const dist = Math.abs(targetY - window.scrollY);
+    const startY = window.scrollY;
+    const dist = Math.abs(targetY - startY);
     if (!motionOn || html.classList.contains('reduced')) {
       jumpToY(targetY);
       syncWorldState();
@@ -3040,24 +3068,44 @@
       return;
     }
     const veil = ensureJumpVeil();
-    const bg = JUMP_BG[el.id] || '#090b12';
-    veil.style.setProperty('--jump-bg', bg);
+    const fromWorld = activeWorld || 'paper';
+    const toWorld = JUMP_TARGET_WORLD[el.id] || 'chrome';
+    const dir = targetY >= startY ? 'down' : 'up';
+    const fromMeta = JUMP_WORLD_META[fromWorld] || JUMP_WORLD_META.paper;
+    const toMeta = JUMP_WORLD_META[toWorld] || JUMP_WORLD_META.chrome;
+
+    if (jumpKickerEl) jumpKickerEl.textContent = lang === 'en' ? 'SECTOR TRANSIT' : '世界跃迁 · SECTOR TRANSIT';
+    if (jumpFromEl) jumpFromEl.textContent = fromMeta.code;
+    if (jumpToElRef) jumpToElRef.textContent = toMeta.code;
+    if (jumpSubEl) jumpSubEl.textContent = lang === 'en' ? toMeta.en : toMeta.zh;
+
     clearTimeout(jumpTimer);
     clearTimeout(jumpEndTimer);
+
+    veil.dataset.to = toWorld;
+    veil.dataset.dir = dir;
+    veil.classList.remove('is-cover', 'is-reveal');
+    veil.classList.add('is-open', 'is-prep');
     html.classList.add('is-jumping');
-    veil.classList.add('is-active');
+    void veil.offsetWidth;
+
+    veil.classList.remove('is-prep');
+    veil.classList.add('is-cover');
+
     jumpTimer = setTimeout(() => {
       jumpToY(targetY);
       if (typeof scrollFrame === 'function') scrollFrame();
       else syncWorldState();
       requestAnimationFrame(() => {
         if (typeof scrollFrame === 'function') scrollFrame();
-        veil.classList.remove('is-active');
+        veil.classList.remove('is-cover');
+        veil.classList.add('is-reveal');
         jumpEndTimer = setTimeout(() => {
+          veil.classList.remove('is-open', 'is-reveal');
           html.classList.remove('is-jumping');
-        }, 260);
+        }, 285);
       });
-    }, 145);
+    }, 245);
   }
   document.addEventListener('click', e => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
