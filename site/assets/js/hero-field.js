@@ -11,7 +11,7 @@
 (() => {
   'use strict';
 
-  const DATA_URL = 'assets/data/njupt-lib.bin?v=20261222b1';
+  const DATA_URL = 'assets/data/njupt-lib.bin?v=20261222b2';
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const lerp = (a, b, t) => a + (b - a) * t;
 
