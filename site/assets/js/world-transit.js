@@ -671,28 +671,83 @@
 
     } else if (world === 'chrome') {
       const mobile = W <= 640;
-      const g = ctx.createRadialGradient(W * 0.5, H * 0.42, 20, W * 0.5, H * 0.5, Math.max(W, H) * 0.78);
-      g.addColorStop(0, '#18243a'); g.addColorStop(0.55, '#0b1220'); g.addColorStop(1, '#04070e');
+      const uiFont = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "LXGW WenKai", sans-serif';
+      const serifFont = '"EB Garamond", "Instrument Serif", Georgia, serif';
+
+      // Deep obsidian-chrome radial field
+      const g = ctx.createRadialGradient(W * 0.5, H * 0.42, 20, W * 0.5, H * 0.5, Math.max(W, H) * 0.80);
+      g.addColorStop(0, '#16233a'); g.addColorStop(0.52, '#0a1120'); g.addColorStop(1, '#04070e');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
-      // Subtle liquid-silver wave lines across entire backdrop
-      ctx.strokeStyle = 'rgba(195,220,255,0.08)'; ctx.lineWidth = 1;
-      for (let k = 0; k < 5; k++) {
-        const yBase = H * (0.28 + k * 0.12);
+      // Subtle liquid-chrome topographic contour waves across backdrop
+      ctx.strokeStyle = 'rgba(195,220,255,0.065)'; ctx.lineWidth = 1;
+      for (let k = 0; k < 6; k++) {
+        const yBase = H * (0.18 + k * 0.13);
         ctx.beginPath();
-        for (let x = 0; x <= W; x += 24) {
-          const yy = yBase + Math.sin(x * 0.009 + tSec * 1.4 + k * 0.9) * 12;
+        for (let x = 0; x <= W; x += 28) {
+          const yy = yBase + Math.sin(x * 0.0085 + tSec * 1.1 + k * 0.85) * 11 + Math.cos(x * 0.004 - tSec * 0.6 + k) * 5;
           if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
         }
         ctx.stroke();
       }
 
+      // Authentic atomic emission spectral lines (wavelength in nm mapped across 380..700nm)
       const elems = [
-        { z: '06', sym: 'C', name: 'CARBON', mass: 'Z=06 · 12.011 u', kind: 'carbon', tier: 'v4' },
-        { z: '10', sym: 'Ne', name: 'NEON', mass: 'Z=10 · 20.180 u', kind: 'neon', tier: 'v4' },
-        { z: '02', sym: 'He', name: 'HELIUM', mass: 'Z=02 · 4.0026 u', kind: 'helium', tier: 'std' },
-        { z: '01', sym: 'H', name: 'HYDROGEN', mass: 'Z=01 · 1.008 u', kind: 'hydrogen', tier: 'v4' }
+        {
+          z: '06', sym: 'C', name: 'CARBON', mass: 'Z=06 · 12.011 u', kind: 'carbon',
+          cfg: '[He] 2s² 2p²', spec: 'sp³ 109.5° · 3550 °C',
+          glow: 'rgba(155,210,255,0.22)',
+          lines: [
+            { nm: 426.7, col: '#7c8cff', a: 0.90 },
+            { nm: 477.1, col: '#5ee7ff', a: 0.72 },
+            { nm: 505.2, col: '#48f5c8', a: 0.75 },
+            { nm: 538.0, col: '#7ef99b', a: 0.68 },
+            { nm: 658.7, col: '#ff5d6c', a: 0.85 }
+          ]
+        },
+        {
+          z: '10', sym: 'Ne', name: 'NEON', mass: 'Z=10 · 20.180 u', kind: 'neon',
+          cfg: '[He] 2s² 2p⁶', spec: '2p⁶ CLOSED · λ 640.2 nm',
+          glow: 'rgba(255,168,125,0.20)',
+          lines: [
+            { nm: 540.0, col: '#76ff9c', a: 0.55 },
+            { nm: 585.2, col: '#ffe26a', a: 0.95 },
+            { nm: 609.6, col: '#ff9d47', a: 0.88 },
+            { nm: 614.3, col: '#ff7d45', a: 0.92 },
+            { nm: 640.2, col: '#ff4b4b', a: 1.00 },
+            { nm: 650.6, col: '#ff3b52', a: 0.85 },
+            { nm: 692.9, col: '#d9384a', a: 0.68 }
+          ]
+        },
+        {
+          z: '02', sym: 'He', name: 'HELIUM', mass: 'Z=02 · 4.0026 u', kind: 'helium',
+          cfg: '1s²', spec: 'He-II · Tλ 2.17 K',
+          glow: 'rgba(245,222,162,0.20)',
+          lines: [
+            { nm: 447.1, col: '#6998ff', a: 0.82 },
+            { nm: 471.3, col: '#5cd9ff', a: 0.65 },
+            { nm: 501.6, col: '#55f2b8', a: 0.78 },
+            { nm: 587.6, col: '#ffd966', a: 1.00 },
+            { nm: 667.8, col: '#ff5266', a: 0.88 }
+          ]
+        },
+        {
+          z: '01', sym: 'H', name: 'HYDROGEN', mass: 'Z=01 · 1.008 u', kind: 'hydrogen',
+          cfg: '1s¹', spec: 'a₀ 0.529 Å · 13.60 eV',
+          glow: 'rgba(130,218,255,0.23)',
+          lines: [
+            { nm: 410.2, col: '#9e7bff', a: 0.78 },
+            { nm: 434.0, col: '#638eff', a: 0.88 },
+            { nm: 486.1, col: '#4be8ff', a: 0.96 },
+            { nm: 656.3, col: '#ff485e', a: 1.00 }
+          ]
+        }
       ];
+
+      const hash01 = n => {
+        const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+        return x - Math.floor(x);
+      };
 
       for (let i = 0; i < 4; i++) {
         const c = quadCell(i, W, H);
@@ -705,11 +760,11 @@
         ctx.save();
         ctx.beginPath(); ctx.rect(c.x, c.y, c.w + 0.5, c.h + 0.5); ctx.clip();
 
-        // Subtle alternating depth tint
+        // Subtle alternating column depth tint
         ctx.fillStyle = i % 2 === 0 ? 'rgba(10,18,34,0.34)' : 'rgba(16,28,50,0.18)';
         ctx.fillRect(c.x, c.y, c.w + 1, c.h + 1);
 
-        // Crisp silver meridian divider + ruler ticks
+        // Crisp silver meridian divider + top instrument ruler ticks
         ctx.strokeStyle = 'rgba(200,224,255,0.20)'; ctx.lineWidth = 1;
         if (!mobile && i > 0) {
           ctx.beginPath();
@@ -720,7 +775,7 @@
         }
 
         if (!mobile) {
-          ctx.strokeStyle = 'rgba(200,224,255,0.15)';
+          ctx.strokeStyle = 'rgba(200,224,255,0.14)';
           ctx.beginPath();
           for (let tx = c.x + 24; tx < c.x + c.w - 12; tx += 22) {
             ctx.moveTo(tx, 16); ctx.lineTo(tx, tx % 66 === 0 ? 28 : 22);
@@ -733,141 +788,368 @@
         // Top metadata row (skip inner seam on mobile)
         if (!mobile || i < 2) {
           const topY = c.y + (mobile ? 22 : 44) + (c.y === 0 ? quadTopInset : 0);
-          ctx.fillStyle = 'rgba(218,234,255,0.86)';
+          ctx.fillStyle = 'rgba(222,238,255,0.90)';
           ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-          ctx.font = `600 ${mobile ? 10 : 11.5}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "LXGW WenKai", sans-serif`;
+          ctx.font = `600 ${mobile ? 10 : 11.5}px ${uiFont}`;
           ctx.fillText(`${el.z} / ${el.sym}`, padX, topY);
-          drawFourPointStar(ctx, rightX - 6, topY, mobile ? 7 : 9, 'rgba(215,234,255,0.78)');
+
+          if (!mobile) {
+            ctx.fillStyle = 'rgba(176,206,248,0.58)';
+            ctx.textAlign = 'right';
+            ctx.font = `500 10px ${uiFont}`;
+            ctx.fillText(el.cfg, rightX - 20, topY);
+          }
+          drawFourPointStar(ctx, rightX - 6, topY, mobile ? 7 : 8.5, 'rgba(218,236,255,0.82)');
         }
 
-        // Upper focal band: glowing atomic / crystalline emblem (GPT-grade precision!)
-        const by = mobile ? (i < 2 ? c.y + c.h * 0.44 : c.y + c.h * 0.62) : H * 0.225;
-        const br = mobile ? 36 : Math.min(c.w * 0.21, 70);
+        // Upper focal band: high-precision quantum / crystallographic instrument emblem
+        const by = mobile ? (i < 2 ? c.y + c.h * 0.48 : c.y + c.h * 0.56) : (H * 0.235 + quadTopInset * 0.35);
+        const br = mobile ? 42 : Math.min(c.w * 0.245, 86);
 
         ctx.save();
         ctx.translate(cx, by);
 
-        // Soft ice-silver atomic glow
-        const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, br * 1.25);
-        glow.addColorStop(0, 'rgba(220,238,255,0.44)');
-        glow.addColorStop(0.32, 'rgba(130,180,255,0.16)');
-        glow.addColorStop(1, 'rgba(130,180,255,0)');
-        ctx.fillStyle = glow;
-        ctx.beginPath(); ctx.arc(0, 0, br * 1.25, 0, Math.PI * 2); ctx.fill();
+        // Soft element-tinted radial halo
+        const halo = ctx.createRadialGradient(0, 0, br * 0.08, 0, 0, br * 1.48);
+        halo.addColorStop(0, el.glow);
+        halo.addColorStop(0.55, 'rgba(145,188,255,0.06)');
+        halo.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath(); ctx.arc(0, 0, br * 1.48, 0, Math.PI * 2); ctx.fill();
+
+        // Precision observatory instrument bezel ring (hairline ticks every 15deg)
+        const bezelR = br * 1.14;
+        ctx.strokeStyle = 'rgba(195,222,255,0.16)'; ctx.lineWidth = 0.85;
+        ctx.beginPath(); ctx.arc(0, 0, bezelR, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath();
+        for (let d = 0; d < 24; d++) {
+          const a = (d * Math.PI) / 12;
+          const major = d % 6 === 0;
+          const r0 = bezelR - (major ? 6 : 3);
+          ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+          ctx.lineTo(Math.cos(a) * bezelR, Math.sin(a) * bezelR);
+        }
+        ctx.stroke();
 
         if (el.kind === 'carbon') {
-          // Crystalline graphene hexagon + outer orbital + glowing valence nodes + crisp 'C'
-          ctx.strokeStyle = 'rgba(186,214,255,0.30)'; ctx.lineWidth = 1; ctx.setLineDash([4, 6]);
-          ctx.beginPath(); ctx.arc(0, 0, br * 0.94, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-
-          ctx.rotate(tSec * 0.12);
-          // Outer & inner hexagons
-          [0.72, 0.48].forEach((rf, hi) => {
-            ctx.strokeStyle = hi === 0 ? 'rgba(226,240,255,0.82)' : 'rgba(155,198,255,0.42)';
-            ctx.lineWidth = hi === 0 ? 1.35 : 1;
-            ctx.beginPath();
-            for (let k = 0; k < 6; k++) {
-              const a = (k / 6) * Math.PI * 2 - Math.PI / 6;
-              const px = Math.cos(a) * br * rf, py = Math.sin(a) * br * rf;
-              if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-            }
-            ctx.closePath(); ctx.stroke();
-            if (hi === 0) {
-              for (let k = 0; k < 6; k++) {
-                const a = (k / 6) * Math.PI * 2 - Math.PI / 6;
-                ctx.fillStyle = '#eef6ff';
-                ctx.beginPath(); ctx.arc(Math.cos(a) * br * rf, Math.sin(a) * br * rf, 2.8, 0, Math.PI * 2); ctx.fill();
-              }
-            }
-          });
-          drawFourPointStar(ctx, 0, 0, br * 0.30, '#f4f9ff');
-
-        } else if (el.kind === 'neon') {
-          // Glowing noble-gas triple tilted orbital shells + 8 bright electrons
-          ctx.strokeStyle = 'rgba(180,212,255,0.28)'; ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.arc(0, 0, br * 0.90, 0, Math.PI * 2); ctx.stroke();
-
-          [0, Math.PI / 3, -Math.PI / 3].forEach((tilt, ti) => {
+          // 06 / C — Twisted Bilayer Graphene Honeycomb Lattice + 3D Diamond sp3 Tetrahedron
+          const hexR = br * 0.30;
+          const drawHoneycomb = (rot, alpha, lw, nodeR) => {
             ctx.save();
-            ctx.rotate(tilt + tSec * 0.14);
-            ctx.strokeStyle = ti === 0 ? 'rgba(232,244,255,0.72)' : 'rgba(155,198,255,0.48)';
-            ctx.lineWidth = 1.15;
-            ctx.beginPath(); ctx.ellipse(0, 0, br * 0.88, br * 0.32, 0, 0, Math.PI * 2); ctx.stroke();
-            // 2 electrons per ellipse + 2 on inner core
-            const speed = ti % 2 === 0 ? 0.9 : -0.75;
-            [0, Math.PI].forEach(off => {
-              const a = tSec * speed + off + ti * 1.1;
-              ctx.fillStyle = '#ffffff';
-              ctx.beginPath(); ctx.arc(Math.cos(a) * br * 0.88, Math.sin(a) * br * 0.32, 2.8, 0, Math.PI * 2); ctx.fill();
+            ctx.rotate(rot);
+            const centers = [[0, 0]];
+            for (let k = 0; k < 6; k++) {
+              const a = (k * Math.PI) / 3 + Math.PI / 6;
+              centers.push([Math.cos(a) * hexR * Math.sqrt(3), Math.sin(a) * hexR * Math.sqrt(3)]);
+            }
+            ctx.strokeStyle = `rgba(205,228,255,${alpha})`;
+            ctx.lineWidth = lw;
+            const seen = new Set();
+            centers.forEach(([hx, hy]) => {
+              ctx.beginPath();
+              for (let v = 0; v < 6; v++) {
+                const a = (v * Math.PI) / 3;
+                const vx = hx + Math.cos(a) * hexR;
+                const vy = hy + Math.sin(a) * hexR;
+                if (v === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+              }
+              ctx.closePath();
+              ctx.stroke();
+              if (nodeR > 0) {
+                for (let v = 0; v < 6; v++) {
+                  const a = (v * Math.PI) / 3;
+                  const vx = hx + Math.cos(a) * hexR;
+                  const vy = hy + Math.sin(a) * hexR;
+                  const key = `${Math.round(vx * 2)},${Math.round(vy * 2)}`;
+                  if (!seen.has(key)) {
+                    seen.add(key);
+                    ctx.fillStyle = `rgba(232,244,255,${Math.min(1, alpha * 1.45)})`;
+                    ctx.beginPath(); ctx.arc(vx, vy, nodeR, 0, Math.PI * 2); ctx.fill();
+                  }
+                }
+              }
             });
             ctx.restore();
+          };
+
+          drawHoneycomb(tSec * 0.06, 0.24, 0.85, 1.3);
+          drawHoneycomb(tSec * 0.06 + 0.205, 0.56, 1.15, 2.0);
+
+          // Core 3D rotating Diamond sp3 Tetrahedron
+          const tr = br * 0.44;
+          const ry = tSec * 0.35, rx = 0.42;
+          const verts3d = [
+            [0, -1, 0],
+            [0.943, 0.333, 0],
+            [-0.471, 0.333, 0.816],
+            [-0.471, 0.333, -0.816]
+          ];
+          const proj = verts3d.map(([x, y, z]) => {
+            const x1 = x * Math.cos(ry) - z * Math.sin(ry);
+            const z1 = x * Math.sin(ry) + z * Math.cos(ry);
+            const y2 = y * Math.cos(rx) - z1 * Math.sin(rx);
+            const z2 = y * Math.sin(rx) + z1 * Math.cos(rx);
+            return [x1 * tr, y2 * tr, z2];
           });
-          // Luminous core
-          ctx.fillStyle = 'rgba(240,248,255,0.95)';
-          ctx.beginPath(); ctx.arc(0, 0, br * 0.18, 0, Math.PI * 2); ctx.fill();
-
-        } else if (el.kind === 'helium') {
-          // Pure symmetric twin-orbit helium atom (orthogonal ellipses + 2 opposing bright electrons)
-          ctx.strokeStyle = 'rgba(180,212,255,0.28)'; ctx.lineWidth = 1; ctx.setLineDash([4, 6]);
-          ctx.beginPath(); ctx.arc(0, 0, br * 0.90, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-
-          [Math.PI / 4, -Math.PI / 4].forEach((tilt, ti) => {
-            ctx.save();
-            ctx.rotate(tilt);
-            ctx.strokeStyle = 'rgba(220,238,255,0.68)'; ctx.lineWidth = 1.25;
-            ctx.beginPath(); ctx.ellipse(0, 0, br * 0.84, br * 0.36, 0, 0, Math.PI * 2); ctx.stroke();
-            const a = tSec * (ti === 0 ? 1.15 : -1.15) + ti * Math.PI * 0.5;
+          ctx.strokeStyle = 'rgba(225,242,255,0.68)'; ctx.lineWidth = 1.15;
+          for (let a = 0; a < 4; a++) {
+            for (let b = a + 1; b < 4; b++) {
+              ctx.beginPath();
+              ctx.moveTo(proj[a][0], proj[a][1]);
+              ctx.lineTo(proj[b][0], proj[b][1]);
+              ctx.stroke();
+            }
+          }
+          ctx.strokeStyle = 'rgba(130,210,255,0.92)'; ctx.lineWidth = 1.5;
+          proj.forEach(([px, py]) => {
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(px, py); ctx.stroke();
             ctx.fillStyle = '#ffffff';
-            ctx.beginPath(); ctx.arc(Math.cos(a) * br * 0.84, Math.sin(a) * br * 0.36, 3.2, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(px, py, 2.8, 0, Math.PI * 2); ctx.fill();
+          });
+          drawFourPointStar(ctx, 0, 0, br * 0.22, '#ffffff');
+
+          for (let e = 0; e < 4; e++) {
+            const ea = tSec * 0.42 + (e * Math.PI) / 2 + 0.4;
+            ctx.fillStyle = 'rgba(180,226,255,0.92)';
+            ctx.beginPath(); ctx.arc(Math.cos(ea) * bezelR, Math.sin(ea) * bezelR, 2.3, 0, Math.PI * 2); ctx.fill();
+          }
+
+        } else if (el.kind === 'neon') {
+          // 10 / Ne — 3D Orthogonal 2p_x / 2p_y / 2p_z Dumbbell Orbital Clouds + Full 2+8 Closed Shell
+          const innerR = br * 0.54;
+          const outerR = br * 0.96;
+
+          ctx.strokeStyle = 'rgba(200,226,255,0.24)'; ctx.lineWidth = 0.9;
+          ctx.setLineDash([3, 5]);
+          ctx.beginPath(); ctx.arc(0, 0, innerR, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.strokeStyle = 'rgba(215,234,255,0.34)'; ctx.lineWidth = 1.05;
+          ctx.beginPath(); ctx.arc(0, 0, outerR, 0, Math.PI * 2); ctx.stroke();
+
+          const lobeAngles = [0, Math.PI / 3, (2 * Math.PI) / 3];
+          lobeAngles.forEach((ang, li) => {
+            ctx.save();
+            ctx.rotate(ang + tSec * 0.14);
+            const lobeL = br * 0.84;
+            const lobeW = br * 0.27;
+            ctx.strokeStyle = li === 0 ? 'rgba(255,162,124,0.62)' : 'rgba(188,220,255,0.48)';
+            ctx.lineWidth = 1.05;
+            for (const dir of [-1, 1]) {
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.bezierCurveTo(dir * lobeL * 0.45, -lobeW, dir * lobeL, -lobeW * 0.72, dir * lobeL, 0);
+              ctx.bezierCurveTo(dir * lobeL, lobeW * 0.72, dir * lobeL * 0.45, lobeW, 0, 0);
+              ctx.stroke();
+
+              ctx.strokeStyle = li === 0 ? 'rgba(255,190,152,0.28)' : 'rgba(210,234,255,0.22)';
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.bezierCurveTo(dir * lobeL * 0.34, -lobeW * 0.56, dir * lobeL * 0.74, -lobeW * 0.42, dir * lobeL * 0.74, 0);
+              ctx.bezierCurveTo(dir * lobeL * 0.74, lobeW * 0.42, dir * lobeL * 0.34, lobeW * 0.56, 0, 0);
+              ctx.stroke();
+
+              for (let s = 0; s < 16; s++) {
+                const u = hash01(li * 100 + (dir > 0 ? 50 : 0) + s * 3 + 1);
+                const v = (hash01(li * 100 + (dir > 0 ? 50 : 0) + s * 3 + 2) - 0.5) * 2;
+                const px = dir * (0.20 + u * 0.72) * lobeL;
+                const env = Math.sin(u * Math.PI) * lobeW * 0.78;
+                const py = v * env;
+                ctx.fillStyle = li === 0 ? 'rgba(255,186,148,0.58)' : 'rgba(215,236,255,0.52)';
+                ctx.beginPath(); ctx.arc(px, py, 1.15, 0, Math.PI * 2); ctx.fill();
+              }
+            }
             ctx.restore();
           });
-          // Twin tightly bound nucleon dots
-          ctx.fillStyle = 'rgba(240,248,255,0.92)';
-          ctx.beginPath(); ctx.arc(-4.2, -2, 4.5, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = 'rgba(165,204,255,0.85)';
-          ctx.beginPath(); ctx.arc(4.2, 2, 4.5, 0, Math.PI * 2); ctx.fill();
 
-        } else if (el.kind === 'hydrogen') {
-          // Minimalist probability wave rings + single orbiting electron + radiant proton core
-          [0.38, 0.64, 0.90].forEach((rf, ri) => {
-            ctx.strokeStyle = ri === 2 ? 'rgba(220,236,255,0.52)' : `rgba(165,204,255,${0.42 - ri * 0.08})`;
-            ctx.lineWidth = ri === 2 ? 1.25 : 1;
-            if (ri < 2) ctx.setLineDash([4, 6]); else ctx.setLineDash([]);
+          for (let e = 0; e < 8; e++) {
+            const ea = tSec * 0.36 + (e * Math.PI) / 4;
+            const ex = Math.cos(ea) * outerR, ey = Math.sin(ea) * outerR;
+            ctx.fillStyle = e % 2 === 0 ? '#ffffff' : 'rgba(255,176,138,0.95)';
+            ctx.beginPath(); ctx.arc(ex, ey, 2.5, 0, Math.PI * 2); ctx.fill();
+          }
+          for (let e = 0; e < 2; e++) {
+            const ea = -tSec * 0.72 + e * Math.PI;
+            ctx.fillStyle = 'rgba(205,230,255,0.88)';
+            ctx.beginPath(); ctx.arc(Math.cos(ea) * innerR, Math.sin(ea) * innerR, 2.0, 0, Math.PI * 2); ctx.fill();
+          }
+          const ng = ctx.createRadialGradient(0, 0, 1, 0, 0, br * 0.16);
+          ng.addColorStop(0, '#ffffff'); ng.addColorStop(0.65, '#ffd8c2'); ng.addColorStop(1, 'rgba(255,130,90,0)');
+          ctx.fillStyle = ng; ctx.beginPath(); ctx.arc(0, 0, br * 0.16, 0, Math.PI * 2); ctx.fill();
+
+        } else if (el.kind === 'helium') {
+          // 02 / He — Superfluid He-II Quantum Vortex Field + Standing-Wave 1s2 Spin Pair + Alpha-Particle Core
+          for (let v = 0; v < 10; v++) {
+            const baseA = (v * Math.PI * 2) / 10 + tSec * 0.22;
+            ctx.strokeStyle = v % 2 === 0 ? 'rgba(245,226,174,0.22)' : 'rgba(182,216,255,0.20)';
+            ctx.lineWidth = 0.9;
+            ctx.beginPath();
+            for (let step = 0; step <= 26; step++) {
+              const frac = step / 26;
+              const r = br * (0.20 + frac * 0.92);
+              const a = baseA + frac * 1.45;
+              const px = Math.cos(a) * r, py = Math.sin(a) * r;
+              if (step === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          }
+
+          const waveR = br * 0.74;
+          ctx.strokeStyle = 'rgba(248,232,188,0.62)'; ctx.lineWidth = 1.15;
+          ctx.beginPath();
+          for (let s = 0; s <= 96; s++) {
+            const a = (s / 96) * Math.PI * 2;
+            const r = waveR + Math.sin(a * 6 - tSec * 2.4) * (br * 0.065);
+            const px = Math.cos(a) * r, py = Math.sin(a) * r;
+            if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath(); ctx.stroke();
+
+          [0.52, -0.52].forEach((rot, oi) => {
+            ctx.save(); ctx.rotate(rot);
+            ctx.strokeStyle = 'rgba(205,230,255,0.44)'; ctx.lineWidth = 1.05;
+            ctx.beginPath(); ctx.ellipse(0, 0, br * 0.96, br * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
+            const ea = tSec * (oi === 0 ? 1.15 : -1.15) + oi * Math.PI;
+            const ex = Math.cos(ea) * br * 0.96, ey = Math.sin(ea) * br * 0.42;
+            ctx.fillStyle = oi === 0 ? '#ffffff' : '#ffe394';
+            ctx.beginPath(); ctx.arc(ex, ey, 3.1, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = oi === 0 ? 'rgba(255,255,255,0.85)' : 'rgba(255,227,148,0.90)';
+            ctx.lineWidth = 1.1;
+            const dir = oi === 0 ? -1 : 1;
+            ctx.beginPath(); ctx.moveTo(ex, ey + dir * 2); ctx.lineTo(ex, ey + dir * 11); ctx.stroke();
+            ctx.restore();
+          });
+
+          const nuc = [
+            [-4.2, -3.2, '#ffffff'],
+            [4.4, 2.8, '#ffe69e'],
+            [3.6, -4.0, 'rgba(155,195,245,0.92)'],
+            [-3.8, 3.8, 'rgba(155,195,245,0.92)']
+          ];
+          nuc.forEach(([nx, ny, col]) => {
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(nx, ny, mobile ? 3.5 : 4.6, 0, Math.PI * 2); ctx.fill();
+          });
+
+        } else {
+          // 01 / H — Schrodinger 3d_z2 Wavefunction Probability Density Cloud |psi|^2 + Bohr Polar Reticle
+          ctx.strokeStyle = 'rgba(165,212,255,0.16)'; ctx.lineWidth = 0.8;
+          for (let a = 0; a < 6; a++) {
+            const ang = (a * Math.PI) / 6;
+            ctx.beginPath();
+            ctx.moveTo(-Math.cos(ang) * br * 1.05, -Math.sin(ang) * br * 1.05);
+            ctx.lineTo(Math.cos(ang) * br * 1.05, Math.sin(ang) * br * 1.05);
+            ctx.stroke();
+          }
+          [0.34, 0.68, 1.0].forEach((rf, ri) => {
+            ctx.strokeStyle = `rgba(188,224,255,${0.26 - ri * 0.05})`;
+            ctx.setLineDash(ri < 2 ? [3, 5] : []);
             ctx.beginPath(); ctx.arc(0, 0, br * rf, 0, Math.PI * 2); ctx.stroke();
           });
           ctx.setLineDash([]);
-          const ea = tSec * 0.95 - 0.6;
+
+          ctx.save();
+          ctx.rotate(Math.sin(tSec * 0.45) * 0.08);
+          ctx.strokeStyle = 'rgba(115,222,255,0.52)'; ctx.lineWidth = 1.1;
+          ctx.beginPath(); ctx.ellipse(0, 0, br * 0.68, br * 0.22, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(190,235,255,0.28)'; ctx.lineWidth = 0.9;
+          ctx.beginPath(); ctx.ellipse(0, 0, br * 0.46, br * 0.14, 0, 0, Math.PI * 2); ctx.stroke();
+
+          for (const dir of [-1, 1]) {
+            ctx.strokeStyle = 'rgba(205,234,255,0.58)'; ctx.lineWidth = 1.15;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(-br * 0.44, dir * br * 0.42, -br * 0.36, dir * br * 0.98, 0, dir * br * 0.98);
+            ctx.bezierCurveTo(br * 0.36, dir * br * 0.98, br * 0.44, dir * br * 0.42, 0, 0);
+            ctx.stroke();
+          }
+
+          const nPts = mobile ? 95 : 175;
+          for (let k = 0; k < nPts; k++) {
+            const u1 = hash01(k * 7 + 11);
+            const u2 = hash01(k * 7 + 23);
+            const u3 = hash01(k * 7 + 37);
+            let px, py, col;
+            if (u1 < 0.66) {
+              const dir = u2 < 0.5 ? -1 : 1;
+              const t = 0.16 + hash01(k * 7 + 53) * 0.80;
+              const spread = Math.sin(t * Math.PI) * br * 0.34;
+              px = (u3 - 0.5) * 2 * spread;
+              py = dir * t * br * 0.96;
+              col = `rgba(215,238,255,${0.32 + 0.52 * Math.sin(t * Math.PI)})`;
+            } else {
+              const ang = u2 * Math.PI * 2 + tSec * 0.18;
+              const rad = br * (0.42 + u3 * 0.28);
+              px = Math.cos(ang) * rad;
+              py = Math.sin(ang) * rad * 0.32;
+              col = 'rgba(110,224,255,0.62)';
+            }
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(px, py, 1.15, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+
+          const ea = tSec * 0.85 - 0.6;
+          const ex = Math.cos(ea) * br * 1.0, ey = Math.sin(ea) * br * 1.0;
           ctx.fillStyle = '#ffffff';
-          ctx.beginPath(); ctx.arc(Math.cos(ea) * br * 0.90, Math.sin(ea) * br * 0.90, 3.6, 0, Math.PI * 2); ctx.fill();
-          // Single radiant proton
-          ctx.fillStyle = 'rgba(245,250,255,0.96)';
-          ctx.beginPath(); ctx.arc(0, 0, br * 0.16, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(ex, ey, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(0, 0, mobile ? 4.2 : 5.5, 0, Math.PI * 2); ctx.fill();
         }
         ctx.restore();
 
-        // Lower serif title + crisp atomic metadata line (identical balance to GPT!)
+        // Compact physical spec readout beneath emblem on desktop
+        if (!mobile) {
+          ctx.fillStyle = 'rgba(176,208,248,0.52)';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.font = `500 9.5px ${uiFont}`;
+          ctx.fillText(el.spec, cx, by + br * 1.34);
+        }
+
+        // Lower section: Authentic Atomic Emission Spectrum Barcode + Serif Title + Mass
         if (!mobile || i >= 2) {
           const nameY = mobile ? c.y + c.h - 68 : H * 0.77;
-          ctx.fillStyle = 'rgba(240,246,255,0.95)';
+
+          const spW = mobile ? Math.min(c.w - 34, 126) : Math.min(c.w * 0.56, 178);
+          const spH = mobile ? 4 : 5;
+          const spX = cx - spW * 0.5;
+          const spY = nameY - (mobile ? 26 : 38);
+          ctx.fillStyle = 'rgba(2,5,12,0.78)';
+          ctx.fillRect(spX, spY, spW, spH);
+          ctx.strokeStyle = 'rgba(190,218,255,0.22)'; ctx.lineWidth = 0.75;
+          ctx.strokeRect(spX, spY, spW, spH);
+          el.lines.forEach(ln => {
+            const frac = clamp((ln.nm - 380) / 320, 0.03, 0.97);
+            const lx = spX + frac * spW;
+            ctx.save();
+            ctx.globalAlpha = colP * ln.a;
+            ctx.fillStyle = ln.col;
+            ctx.fillRect(lx - 0.9, spY + 0.5, 1.8, spH - 1);
+            ctx.globalAlpha = colP * ln.a * 0.28;
+            ctx.fillRect(lx - 2.4, spY - 1.5, 4.8, spH + 3);
+            ctx.restore();
+          });
+
+          ctx.fillStyle = 'rgba(240,246,255,0.96)';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.font = `500 ${mobile ? 20 : clamp(c.w * 0.12, 28, 44)}px "EB Garamond", "Instrument Serif", Georgia, serif`;
+          ctx.font = `500 ${mobile ? 20 : clamp(c.w * 0.12, 28, 44)}px ${serifFont}`;
           ctx.fillText(el.name, cx, nameY);
 
           ctx.fillStyle = 'rgba(186,214,255,0.72)';
-          ctx.font = `500 ${mobile ? 8.5 : 10.5}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "LXGW WenKai", sans-serif`;
+          ctx.font = `500 ${mobile ? 8.5 : 10.5}px ${uiFont}`;
           ctx.fillText(el.mass, cx, nameY + (mobile ? 17 : 28));
         }
 
         ctx.restore();
       }
 
-      // Diagonal liquid-silver sheen
-      const sweepX = lerp(-W * 0.35, W * 1.35, easeInOutCubic(clamp(tSec / 1.15, 0, 1)));
-      const sg = ctx.createLinearGradient(sweepX - 180, 0, sweepX + 180, H * 0.4);
+      // Diagonal liquid-silver sheen slowly sweeping across the chrome plates
+      const sweepPhase = (tSec * 0.28) % 1.4;
+      const sweepX = lerp(-W * 0.35, W * 1.35, easeInOutCubic(clamp(sweepPhase, 0, 1)));
+      const sg = ctx.createLinearGradient(sweepX - 180, 0, sweepX + 180, H * 0.42);
       sg.addColorStop(0, 'rgba(255,255,255,0)');
-      sg.addColorStop(0.45, 'rgba(205,226,255,0.09)');
-      sg.addColorStop(0.52, 'rgba(255,255,255,0.20)');
-      sg.addColorStop(0.60, 'rgba(155,196,255,0.08)');
+      sg.addColorStop(0.45, 'rgba(205,226,255,0.08)');
+      sg.addColorStop(0.52, 'rgba(255,255,255,0.18)');
+      sg.addColorStop(0.60, 'rgba(155,196,255,0.07)');
       sg.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
 
@@ -875,8 +1157,8 @@
         const pt = parts[i];
         pt.x += pt.vx; pt.y += pt.vy;
         const pulse = 0.7 + 0.3 * Math.sin(tSec * 3.5 + pt.ph);
-        ctx.fillStyle = `rgba(220,236,255,${0.44 * pulse})`;
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r * 0.48, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(220,236,255,${0.42 * pulse})`;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r * 0.46, 0, Math.PI * 2); ctx.fill();
       }
 
     } else if (world === 'stars') {
