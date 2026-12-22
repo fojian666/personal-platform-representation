@@ -3336,6 +3336,244 @@ html.reduced .wipe-copy{gap:6px}
 }
 .jump-veil.is-cover .jump-bar{transform:scaleX(1)}
 .jump-veil.is-reveal .jump-bar{transform:scaleX(0);opacity:0;transition:transform 220ms ease,opacity 200ms ease}
+
+/* --- Bespoke Per-World Fancy Transit Stages (.jump-fx) --- */
+.jump-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.jump-fx i{position:absolute;display:block;font-style:normal;pointer-events:none}
+
+/* 00 PAPER DESK: architectural drafting grid + editorial crop marks + vermilion seal stamp */
+.jump-veil[data-to="paper"] .jfx-a{
+  inset:0;
+  background-image:
+    linear-gradient(to right,rgba(22,22,21,.045) 1px,transparent 1px),
+    linear-gradient(to bottom,rgba(22,22,21,.045) 1px,transparent 1px);
+  background-size:48px 48px;
+  mask-image:radial-gradient(68% 68% at 50% 50%,#000 30%,transparent 100%);
+  -webkit-mask-image:radial-gradient(68% 68% at 50% 50%,#000 30%,transparent 100%);
+}
+.jump-veil[data-to="paper"] .jfx-b{
+  inset:clamp(22px,4vw,44px);
+  border:1px solid rgba(22,22,21,.13);
+  transform:scale(.96);opacity:0;
+  transition:transform 540ms var(--ease) 80ms,opacity 420ms ease 80ms;
+}
+.jump-veil[data-to="paper"].is-cover .jfx-b{transform:scale(1);opacity:1}
+.jump-veil[data-to="paper"] .jfx-c{
+  right:clamp(38px,7vw,92px);bottom:clamp(34px,6vw,74px);
+  width:42px;height:42px;border:1.5px solid rgba(196,42,42,.58);border-radius:3px;
+  background:radial-gradient(circle at 35% 35%,rgba(196,42,42,.12),rgba(196,42,42,.04));
+  box-shadow:inset 0 0 0 2px rgba(241,238,229,.85),inset 0 0 0 3px rgba(196,42,42,.42);
+  transform:scale(1.22) rotate(-7deg);opacity:0;
+  transition:transform 460ms cubic-bezier(.2,.9,.3,1) 200ms,opacity 320ms ease 200ms;
+}
+.jump-veil[data-to="paper"].is-cover .jfx-c{transform:scale(1) rotate(-4deg);opacity:.88}
+.jump-veil[data-to="paper"] .jfx-d{
+  left:50%;top:50%;width:min(680px,84vw);height:1px;
+  background:linear-gradient(90deg,transparent,rgba(0,132,168,.22),transparent);
+  transform:translate(-50%,-50%) translateY(-88px) scaleX(0);
+  transition:transform 640ms var(--ease) 140ms;
+}
+.jump-veil[data-to="paper"].is-cover .jfx-d{transform:translate(-50%,-50%) translateY(-88px) scaleX(1)}
+
+/* 01 LIQUID CHROME: mercury specular sweep + rotating concentric silver rings */
+@keyframes jfxChromeSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes jfxChromeSweep{
+  0%{transform:translate3d(-75%,0,0) skewX(-24deg);opacity:0}
+  30%{opacity:.55}
+  100%{transform:translate3d(135%,0,0) skewX(-24deg);opacity:0}
+}
+.jump-veil[data-to="chrome"] .jfx-a{
+  left:50%;top:50%;width:min(540px,78vw);height:min(540px,78vw);border-radius:50%;
+  transform:translate(-50%,-50%) scale(.84);opacity:0;
+  background:conic-gradient(from 0deg,transparent 0%,rgba(235,244,255,.55) 14%,transparent 30%,rgba(130,175,245,.42) 56%,transparent 74%,rgba(255,255,255,.45) 88%,transparent 100%);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1px));
+  transition:opacity 440ms ease 80ms,transform 620ms var(--ease) 60ms;
+}
+.jump-veil[data-to="chrome"].is-cover .jfx-a{opacity:.85;transform:translate(-50%,-50%) scale(1);animation:jfxChromeSpin 9s linear infinite}
+.jump-veil[data-to="chrome"] .jfx-b{
+  left:50%;top:50%;width:min(360px,54vw);height:min(360px,54vw);border-radius:50%;
+  border:1px solid rgba(196,218,255,.22);
+  box-shadow:inset 0 0 42px rgba(155,190,255,.12),0 0 48px rgba(130,175,255,.12);
+  transform:translate(-50%,-50%) scale(1.16);opacity:0;
+  transition:opacity 460ms ease 120ms,transform 680ms var(--ease) 100ms;
+}
+.jump-veil[data-to="chrome"].is-cover .jfx-b{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.jump-veil[data-to="chrome"] .jfx-c{
+  top:-15%;bottom:-15%;left:0;width:36vw;
+  background:linear-gradient(90deg,transparent 0%,rgba(220,236,255,.14) 45%,rgba(255,255,255,.24) 52%,rgba(170,206,255,.10) 60%,transparent 100%);
+  opacity:0;
+}
+.jump-veil[data-to="chrome"].is-cover .jfx-c{animation:jfxChromeSweep 1150ms cubic-bezier(.35,.05,.25,1) 120ms forwards}
+.jump-veil[data-to="chrome"] .jump-verse{text-shadow:0 0 28px rgba(185,212,255,.32)}
+
+/* 02 CONSTELLATION: deep-space starfield + dual counter-rotating dashed orbital compass */
+@keyframes jfxOrbitCW{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes jfxOrbitCCW{to{transform:translate(-50%,-50%) rotate(-360deg)}}
+@keyframes jfxTwinkle{0%,100%{opacity:.55}50%{opacity:1}}
+.jump-veil[data-to="stars"] .jfx-a{
+  inset:0;
+  background-image:
+    radial-gradient(1.5px 1.5px at 14% 22%,#eef5ff 60%,transparent 100%),
+    radial-gradient(1.2px 1.2px at 28% 76%,#bfd6ff 60%,transparent 100%),
+    radial-gradient(2px 2px at 78% 24%,#ffffff 55%,transparent 100%),
+    radial-gradient(1.3px 1.3px at 86% 68%,#a7c7ff 60%,transparent 100%),
+    radial-gradient(1.6px 1.6px at 62% 18%,#ddeaff 60%,transparent 100%),
+    radial-gradient(1.2px 1.2px at 38% 30%,#9fbfff 60%,transparent 100%),
+    radial-gradient(1.8px 1.8px at 20% 56%,#ffffff 55%,transparent 100%),
+    radial-gradient(1.4px 1.4px at 72% 82%,#cfe0ff 60%,transparent 100%);
+  animation:jfxTwinkle 2.8s ease-in-out infinite;
+}
+.jump-veil[data-to="stars"] .jfx-b{
+  left:50%;top:50%;width:min(560px,80vw);height:min(560px,80vw);border-radius:50%;
+  border:1px dashed rgba(150,188,255,.34);
+  transform:translate(-50%,-50%) scale(.82);opacity:0;
+  transition:opacity 480ms ease 80ms,transform 680ms var(--ease) 60ms;
+}
+.jump-veil[data-to="stars"].is-cover .jfx-b{opacity:1;transform:translate(-50%,-50%) scale(1);animation:jfxOrbitCW 28s linear infinite}
+.jump-veil[data-to="stars"] .jfx-b::before{
+  content:"";position:absolute;left:50%;top:-3.5px;width:7px;height:7px;border-radius:50%;
+  background:#ffffff;box-shadow:0 0 14px #9ec2ff,0 0 28px rgba(120,165,255,.8);
+}
+.jump-veil[data-to="stars"] .jfx-c{
+  left:50%;top:50%;width:min(380px,56vw);height:min(380px,56vw);border-radius:50%;
+  border:1px solid rgba(130,170,255,.22);
+  transform:translate(-50%,-50%) scale(1.15);opacity:0;
+  transition:opacity 480ms ease 140ms,transform 680ms var(--ease) 100ms;
+}
+.jump-veil[data-to="stars"].is-cover .jfx-c{opacity:1;transform:translate(-50%,-50%) scale(1);animation:jfxOrbitCCW 20s linear infinite}
+.jump-veil[data-to="stars"] .jfx-c::after{
+  content:"";position:absolute;right:-3px;top:50%;width:5px;height:5px;border-radius:50%;
+  background:#b8d4ff;box-shadow:0 0 12px #7aa6ff;
+}
+.jump-veil[data-to="stars"] .jfx-d{
+  left:50%;top:50%;width:min(680px,90vw);height:1px;
+  background:linear-gradient(90deg,transparent,rgba(155,195,255,.22) 25%,transparent 48%,transparent 52%,rgba(155,195,255,.22) 75%,transparent);
+  transform:translate(-50%,-50%);opacity:.7;
+}
+.jump-veil[data-to="stars"] .jump-verse{text-shadow:0 0 26px rgba(125,168,255,.38)}
+
+/* 03 HOLO CARD: iridescent rotating prism aurora + diagonal glass refraction beam */
+@keyframes jfxHoloSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes jfxHoloBeam{
+  0%{transform:translate3d(-65%,0,0) rotate(-18deg);opacity:0}
+  35%{opacity:.5}
+  100%{transform:translate3d(130%,0,0) rotate(-18deg);opacity:0}
+}
+.jump-veil[data-to="holo"] .jfx-a{
+  left:50%;top:50%;width:min(760px,110vw);height:min(760px,110vw);border-radius:50%;
+  background:conic-gradient(from 40deg,rgba(255,122,217,.26),rgba(255,233,138,.20),rgba(125,255,208,.24),rgba(119,168,255,.26),rgba(201,139,255,.26),rgba(255,122,217,.26));
+  filter:blur(54px);
+  transform:translate(-50%,-50%) scale(.75);opacity:0;
+  transition:opacity 480ms ease 60ms,transform 680ms var(--ease) 60ms;
+}
+.jump-veil[data-to="holo"].is-cover .jfx-a{opacity:.95;transform:translate(-50%,-50%) scale(1);animation:jfxHoloSpin 12s linear infinite}
+.jump-veil[data-to="holo"] .jfx-b{
+  left:50%;top:50%;width:min(520px,78vw);height:min(320px,48vh);border-radius:18px;
+  border:1px solid rgba(255,255,255,.18);
+  background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(255,122,217,.05) 45%,rgba(125,255,208,.06));
+  box-shadow:0 0 60px rgba(200,140,255,.18),inset 0 0 32px rgba(255,255,255,.08);
+  transform:translate(-50%,-50%) perspective(900px) rotateX(10deg) scale(.92);opacity:0;
+  transition:opacity 460ms ease 100ms,transform 620ms var(--ease) 100ms;
+}
+.jump-veil[data-to="holo"].is-cover .jfx-b{opacity:1;transform:translate(-50%,-50%) perspective(900px) rotateX(0deg) scale(1)}
+.jump-veil[data-to="holo"] .jfx-c{
+  top:-20%;bottom:-20%;left:0;width:28vw;
+  background:linear-gradient(90deg,transparent,rgba(255,122,217,.22) 30%,rgba(255,233,138,.26) 50%,rgba(125,255,208,.22) 70%,transparent);
+  filter:blur(10px);opacity:0;
+}
+.jump-veil[data-to="holo"].is-cover .jfx-c{animation:jfxHoloBeam 1150ms cubic-bezier(.35,.05,.25,1) 100ms forwards}
+.jump-veil[data-to="holo"] .jump-verse{text-shadow:0 0 26px rgba(225,165,255,.42)}
+
+/* 04 CYBERPUNK: CRT scanlines + perspective neon floor grid + HUD corner brackets + laser scan */
+@keyframes jfxCyberScan{
+  0%{transform:translate3d(0,-10vh,0);opacity:0}
+  15%{opacity:.85}
+  85%{opacity:.85}
+  100%{transform:translate3d(0,110vh,0);opacity:0}
+}
+@keyframes jfxCyberGlitch{
+  0%{text-shadow:-3px 0 rgba(0,229,255,.85),3px 0 rgba(255,46,136,.85)}
+  45%{text-shadow:2px 0 rgba(0,229,255,.55),-2px 0 rgba(255,46,136,.55)}
+  100%{text-shadow:0 0 22px rgba(0,229,255,.32)}
+}
+.jump-veil[data-to="cyber"] .jfx-a{
+  inset:0;
+  background:repeating-linear-gradient(to bottom,rgba(0,229,255,.045) 0 1px,transparent 1px 4px);
+}
+.jump-veil[data-to="cyber"] .jfx-b{
+  left:-20%;right:-20%;bottom:-8%;height:46vh;
+  background-image:
+    linear-gradient(to right,rgba(0,229,255,.20) 1px,transparent 1px),
+    linear-gradient(to bottom,rgba(255,46,136,.18) 1px,transparent 1px);
+  background-size:46px 32px;
+  transform:perspective(420px) rotateX(64deg);transform-origin:50% 100%;
+  mask-image:linear-gradient(to top,#000 10%,transparent 92%);
+  -webkit-mask-image:linear-gradient(to top,#000 10%,transparent 92%);
+  opacity:.72;
+}
+.jump-veil[data-to="cyber"] .jfx-c{
+  inset:clamp(22px,5vw,56px);
+  background:
+    linear-gradient(to right,#00e5ff 2px,transparent 2px) 0 0/22px 22px no-repeat,
+    linear-gradient(to bottom,#00e5ff 2px,transparent 2px) 0 0/22px 22px no-repeat,
+    linear-gradient(to left,#ff2e88 2px,transparent 2px) 100% 0/22px 22px no-repeat,
+    linear-gradient(to bottom,#ff2e88 2px,transparent 2px) 100% 0/22px 22px no-repeat,
+    linear-gradient(to right,#ff2e88 2px,transparent 2px) 0 100%/22px 22px no-repeat,
+    linear-gradient(to top,#ff2e88 2px,transparent 2px) 0 100%/22px 22px no-repeat,
+    linear-gradient(to left,#00e5ff 2px,transparent 2px) 100% 100%/22px 22px no-repeat,
+    linear-gradient(to top,#00e5ff 2px,transparent 2px) 100% 100%/22px 22px no-repeat;
+  opacity:0;transform:scale(1.04);
+  transition:opacity 360ms ease 100ms,transform 480ms var(--ease) 100ms;
+}
+.jump-veil[data-to="cyber"].is-cover .jfx-c{opacity:.78;transform:scale(1)}
+.jump-veil[data-to="cyber"] .jfx-d{
+  left:0;right:0;top:0;height:2px;
+  background:linear-gradient(90deg,transparent,#00e5ff 30%,#ffffff 50%,#ff2e88 70%,transparent);
+  box-shadow:0 0 18px rgba(0,229,255,.75);opacity:0;
+}
+.jump-veil[data-to="cyber"].is-cover .jfx-d{animation:jfxCyberScan 1050ms linear 80ms forwards}
+.jump-veil[data-to="cyber"].is-cover .jump-verse{animation:jfxCyberGlitch 460ms ease-out 140ms forwards}
+
+/* 05 VAPORWAVE: iconic striped sunset sun rising behind perspective synthwave grid */
+.jump-veil[data-to="vapor"] .jfx-a{
+  left:50%;top:50%;width:min(340px,56vw);height:min(340px,56vw);border-radius:50%;
+  background:linear-gradient(180deg,#fff29c 0%,#ffb067 28%,#ff5da2 64%,#a62892 100%);
+  box-shadow:0 0 80px rgba(255,93,162,.45),0 0 140px rgba(255,176,103,.25);
+  -webkit-mask-image:linear-gradient(to bottom,
+    #000 0%,#000 54%,
+    transparent 54%,transparent 57.5%,#000 57.5%,#000 65%,
+    transparent 65%,transparent 69.5%,#000 69.5%,#000 76%,
+    transparent 76%,transparent 81.5%,#000 81.5%,#000 87%,
+    transparent 87%,transparent 93.5%,#000 93.5%,#000 100%);
+  mask-image:linear-gradient(to bottom,
+    #000 0%,#000 54%,
+    transparent 54%,transparent 57.5%,#000 57.5%,#000 65%,
+    transparent 65%,transparent 69.5%,#000 69.5%,#000 76%,
+    transparent 76%,transparent 81.5%,#000 81.5%,#000 87%,
+    transparent 87%,transparent 93.5%,#000 93.5%,#000 100%);
+  transform:translate(-50%,-42%) scale(.88);opacity:0;
+  transition:transform 680ms cubic-bezier(.2,.9,.28,1) 60ms,opacity 480ms ease 60ms;
+}
+.jump-veil[data-to="vapor"].is-cover .jfx-a{transform:translate(-50%,-52%) scale(1);opacity:.62}
+.jump-veil[data-to="vapor"] .jfx-b{
+  left:-24%;right:-24%;bottom:-6%;height:42vh;
+  background-image:
+    linear-gradient(to right,rgba(143,240,255,.28) 1px,transparent 1px),
+    linear-gradient(to bottom,rgba(255,93,162,.32) 1px,transparent 1px);
+  background-size:44px 28px;
+  transform:perspective(380px) rotateX(66deg);transform-origin:50% 100%;
+  mask-image:linear-gradient(to top,#000 12%,transparent 95%);
+  -webkit-mask-image:linear-gradient(to top,#000 12%,transparent 95%);
+  opacity:.82;
+}
+.jump-veil[data-to="vapor"] .jfx-c{
+  left:0;right:0;top:58%;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,150,210,.55) 25%,rgba(143,240,255,.65) 50%,rgba(255,150,210,.55) 75%,transparent);
+  box-shadow:0 0 22px rgba(255,93,162,.65);opacity:.78;
+}
+.jump-veil[data-to="vapor"] .jump-verse{text-shadow:0 2px 26px rgba(40,8,60,.85),0 0 32px rgba(255,110,190,.42)}
+
 html.is-jumping .nav,
 html.is-jumping .progress span,
 html.is-jumping .mini-hud,

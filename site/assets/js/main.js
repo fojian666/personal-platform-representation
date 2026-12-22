@@ -3068,6 +3068,9 @@
     jumpVeilEl.setAttribute('aria-hidden', 'true');
     jumpVeilEl.innerHTML =
       '<div class="jump-curtain">' +
+        '<div class="jump-fx" aria-hidden="true">' +
+          '<i class="jfx-a"></i><i class="jfx-b"></i><i class="jfx-c"></i><i class="jfx-d"></i>' +
+        '</div>' +
         '<div class="jump-plate">' +
           '<div class="jump-route"><span class="jump-from">00 PAPER</span><span class="jump-arrow">⟶</span><span class="jump-to">05 VAPOR</span></div>' +
           '<p class="jump-verse"></p>' +
