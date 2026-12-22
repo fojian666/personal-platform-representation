@@ -566,6 +566,7 @@
     function loop(now) {
       if (!running) return;
       rafId = requestAnimationFrame(loop);
+      if (document.documentElement.classList.contains('is-jumping')) return;
       draw(now);
     }
 

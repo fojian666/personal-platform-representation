@@ -4491,7 +4491,7 @@ html.reduced .dossier-row::after,html.reduced .hero-landmark-bar::after{display:
   --wt-accent: #9a3412;
   --wt-glow: rgba(154, 52, 18, 0.16);
   --wt-wm: rgba(27, 23, 18, 0.055);
-  --wt-plate-bg: rgba(247, 242, 232, 0.56);
+  --wt-plate-bg: rgba(247, 242, 232, 0.78);
   --wt-plate-border: rgba(154, 52, 18, 0.22);
 }
 .wt-stage[data-to="chrome"] {
@@ -4500,7 +4500,7 @@ html.reduced .dossier-row::after,html.reduced .hero-landmark-bar::after{display:
   --wt-accent: #dce8f8;
   --wt-glow: rgba(190, 215, 255, 0.34);
   --wt-wm: rgba(215, 230, 255, 0.055);
-  --wt-plate-bg: rgba(10, 14, 22, 0.42);
+  --wt-plate-bg: rgba(10, 14, 22, 0.62);
   --wt-plate-border: rgba(210, 226, 248, 0.22);
 }
 .wt-stage[data-to="stars"] {
@@ -4509,7 +4509,7 @@ html.reduced .dossier-row::after,html.reduced .hero-landmark-bar::after{display:
   --wt-accent: #f3d28c;
   --wt-glow: rgba(243, 210, 140, 0.34);
   --wt-wm: rgba(243, 210, 140, 0.055);
-  --wt-plate-bg: rgba(6, 9, 20, 0.40);
+  --wt-plate-bg: rgba(6, 9, 20, 0.60);
   --wt-plate-border: rgba(243, 210, 140, 0.24);
 }
 .wt-stage[data-to="holo"] {
@@ -4518,7 +4518,7 @@ html.reduced .dossier-row::after,html.reduced .hero-landmark-bar::after{display:
   --wt-accent: #7dffd0;
   --wt-glow: rgba(196, 138, 255, 0.34);
   --wt-wm: rgba(216, 180, 254, 0.065);
-  --wt-plate-bg: rgba(16, 8, 36, 0.38);
+  --wt-plate-bg: rgba(16, 8, 36, 0.58);
   --wt-plate-border: rgba(216, 180, 254, 0.24);
 }
 .wt-stage[data-to="cyber"] {
@@ -4527,7 +4527,7 @@ html.reduced .dossier-row::after,html.reduced .hero-landmark-bar::after{display:
   --wt-accent: #22d3ee;
   --wt-glow: rgba(34, 211, 238, 0.42);
   --wt-wm: rgba(34, 211, 238, 0.075);
-  --wt-plate-bg: rgba(6, 10, 18, 0.56);
+  --wt-plate-bg: rgba(6, 10, 18, 0.72);
   --wt-plate-border: rgba(34, 211, 238, 0.34);
 }
 .wt-stage[data-to="vapor"] {
@@ -4536,7 +4536,7 @@ html.reduced .dossier-row::after,html.reduced .hero-landmark-bar::after{display:
   --wt-accent: #ff77c8;
   --wt-glow: rgba(255, 119, 200, 0.42);
   --wt-wm: rgba(255, 174, 222, 0.07);
-  --wt-plate-bg: rgba(26, 10, 42, 0.44);
+  --wt-plate-bg: rgba(26, 10, 42, 0.62);
   --wt-plate-border: rgba(255, 146, 208, 0.30);
 }
 
@@ -4582,9 +4582,7 @@ html.reduced .dossier-row::after,html.reduced .hero-landmark-bar::after{display:
   border-radius: 20px;
   background: var(--wt-plate-bg);
   border: 1px solid var(--wt-plate-border);
-  backdrop-filter: blur(14px) saturate(1.25);
-  -webkit-backdrop-filter: blur(14px) saturate(1.25);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.22), 0 0 42px var(--wt-glow);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28), 0 0 42px var(--wt-glow), inset 0 1px 0 rgba(255, 255, 255, 0.10);
   text-align: center;
   color: var(--wt-ink);
   opacity: 0;
@@ -4654,75 +4652,63 @@ html.reduced .dossier-row::after,html.reduced .hero-landmark-bar::after{display:
 .wt-ch {
   display: inline-block;
   opacity: 0;
-  will-change: transform, opacity, filter;
+  will-change: transform, opacity;
 }
 
-/* 00 PAPER: ink-wash settle from vertical brush drop */
+/* 00 PAPER: ink-wash settle from vertical brush drop (pure GPU transform+opacity) */
 .wt-stage[data-to="paper"] .wt-ch {
-  transform: translateY(-10px) scale(1.06);
-  filter: blur(5px);
-  transition: opacity 420ms cubic-bezier(.22, 1, .36, 1),
-              transform 460ms cubic-bezier(.22, 1, .36, 1),
-              filter 440ms ease;
-  transition-delay: calc(90ms + var(--i, 0) * 24ms);
+  transform: translate3d(0, -10px, 0) scale(1.05);
+  transition: opacity 380ms cubic-bezier(.22, 1, .36, 1),
+              transform 420ms cubic-bezier(.22, 1, .36, 1);
+  transition-delay: calc(80ms + var(--i, 0) * 22ms);
 }
 .wt-stage[data-to="paper"].is-enter .wt-ch,
 .wt-stage[data-to="paper"].is-hold .wt-ch,
 .wt-stage[data-to="paper"].is-exit .wt-ch {
   opacity: 1;
-  transform: translateY(0) scale(1);
-  filter: blur(0);
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
-/* 01 CHROME: liquid metallic slide & specular sharpen */
+/* 01 CHROME: liquid metallic slide & skew snap */
 .wt-stage[data-to="chrome"] .wt-ch {
-  transform: translateX(-14px) skewX(-10deg);
-  filter: blur(4px) brightness(1.4);
-  transition: opacity 380ms cubic-bezier(.16, 1, .3, 1),
-              transform 440ms cubic-bezier(.16, 1, .3, 1),
-              filter 420ms ease;
-  transition-delay: calc(80ms + var(--i, 0) * 20ms);
+  transform: translate3d(-14px, 0, 0) skewX(-10deg);
+  transition: opacity 360ms cubic-bezier(.16, 1, .3, 1),
+              transform 420ms cubic-bezier(.16, 1, .3, 1);
+  transition-delay: calc(70ms + var(--i, 0) * 18ms);
 }
 .wt-stage[data-to="chrome"].is-enter .wt-ch,
 .wt-stage[data-to="chrome"].is-hold .wt-ch,
 .wt-stage[data-to="chrome"].is-exit .wt-ch {
   opacity: 1;
-  transform: translateX(0) skewX(0deg);
-  filter: blur(0) brightness(1);
+  transform: translate3d(0, 0, 0) skewX(0deg);
 }
 
 /* 02 STARS: celestial focus-in from deep parallax */
 .wt-stage[data-to="stars"] .wt-ch {
-  transform: scale(0.84) translateY(8px);
-  filter: blur(6px);
-  transition: opacity 460ms cubic-bezier(.22, 1, .36, 1),
-              transform 520ms cubic-bezier(.22, 1, .36, 1),
-              filter 480ms ease;
-  transition-delay: calc(100ms + var(--i, 0) * 22ms);
+  transform: translate3d(0, 8px, 0) scale(0.86);
+  transition: opacity 420ms cubic-bezier(.22, 1, .36, 1),
+              transform 460ms cubic-bezier(.22, 1, .36, 1);
+  transition-delay: calc(85ms + var(--i, 0) * 20ms);
 }
 .wt-stage[data-to="stars"].is-enter .wt-ch,
 .wt-stage[data-to="stars"].is-hold .wt-ch,
 .wt-stage[data-to="stars"].is-exit .wt-ch {
   opacity: 1;
-  transform: scale(1) translateY(0);
-  filter: blur(0);
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 /* 03 HOLO: iridescent prism flip-in */
 .wt-stage[data-to="holo"] .wt-ch {
-  transform: perspective(500px) rotateY(-48deg) translateY(6px);
-  filter: hue-rotate(38deg) blur(3px);
-  transition: opacity 400ms cubic-bezier(.22, 1, .36, 1),
-              transform 480ms cubic-bezier(.22, 1, .36, 1),
-              filter 460ms ease;
-  transition-delay: calc(80ms + var(--i, 0) * 22ms);
+  transform: perspective(500px) rotateY(-46deg) translate3d(0, 6px, 0);
+  transition: opacity 380ms cubic-bezier(.22, 1, .36, 1),
+              transform 440ms cubic-bezier(.22, 1, .36, 1);
+  transition-delay: calc(75ms + var(--i, 0) * 20ms);
 }
 .wt-stage[data-to="holo"].is-enter .wt-ch,
 .wt-stage[data-to="holo"].is-hold .wt-ch,
 .wt-stage[data-to="holo"].is-exit .wt-ch {
   opacity: 1;
-  transform: perspective(500px) rotateY(0deg) translateY(0);
-  filter: hue-rotate(0deg) blur(0);
+  transform: perspective(500px) rotateY(0deg) translate3d(0, 0, 0);
 }
 
 /* 04 CYBER: scramble-decode lock-in with cyan glitch pulse */
@@ -4742,21 +4728,18 @@ html.reduced .dossier-row::after,html.reduced .hero-landmark-bar::after{display:
   text-shadow: 0 0 18px rgba(34, 211, 238, 0.55);
 }
 
-/* 05 VAPOR: retro sunset glide-up with magenta-gold bloom */
+/* 05 VAPOR: retro sunset glide-up */
 .wt-stage[data-to="vapor"] .wt-ch {
-  transform: translateY(16px) scale(0.95);
-  filter: blur(4px);
-  transition: opacity 420ms cubic-bezier(.22, 1, .36, 1),
-              transform 480ms cubic-bezier(.22, 1, .36, 1),
-              filter 440ms ease;
-  transition-delay: calc(90ms + var(--i, 0) * 22ms);
+  transform: translate3d(0, 16px, 0) scale(0.95);
+  transition: opacity 380ms cubic-bezier(.22, 1, .36, 1),
+              transform 440ms cubic-bezier(.22, 1, .36, 1);
+  transition-delay: calc(80ms + var(--i, 0) * 20ms);
 }
 .wt-stage[data-to="vapor"].is-enter .wt-ch,
 .wt-stage[data-to="vapor"].is-hold .wt-ch,
 .wt-stage[data-to="vapor"].is-exit .wt-ch {
   opacity: 1;
-  transform: translateY(0) scale(1);
-  filter: blur(0);
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 /* Attribution & progress bar */

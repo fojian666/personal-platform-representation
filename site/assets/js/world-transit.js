@@ -141,18 +141,22 @@
     return stageEl;
   }
 
+  let cachedDims = { W: 1280, H: 720, dpr: 1 };
   function resizeCanvas() {
-    if (!canvas) return { W: 1, H: 1, dpr: 1 };
+    if (!canvas) return cachedDims;
     const W = window.innerWidth || 1280;
     const H = window.innerHeight || 720;
-    const dpr = Math.min(window.devicePixelRatio || 1, W < 768 ? 1.5 : 2);
-    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
-      canvas.width = Math.round(W * dpr);
-      canvas.height = Math.round(H * dpr);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+    if (canvas.width !== cw || canvas.height !== ch) {
+      canvas.width = cw;
+      canvas.height = ch;
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    return { W, H, dpr };
+    cachedDims = { W, H, dpr };
+    return cachedDims;
   }
+  window.addEventListener('resize', () => { if (active) resizeCanvas(); }, { passive: true });
 
   function buildParticles(world, W, H) {
     const list = [];
@@ -486,17 +490,16 @@
       ctx.fillStyle = sg;
       ctx.fillRect(0, 0, W, H);
 
-      // Floating mercury beads
-      parts.forEach(pt => {
+      // Floating mercury beads (zero per-frame gradient allocation)
+      for (let i = 0; i < parts.length; i++) {
+        const pt = parts[i];
         pt.x += pt.vx; pt.y += pt.vy;
         const pulse = 0.75 + 0.25 * Math.sin(tSec * 3.5 + pt.ph);
-        const bg = ctx.createRadialGradient(pt.x - pt.r * 0.3, pt.y - pt.r * 0.3, 0.5, pt.x, pt.y, pt.r);
-        bg.addColorStop(0, `rgba(255,255,255,${0.85 * pulse})`);
-        bg.addColorStop(0.55, `rgba(175,205,245,${0.42 * pulse})`);
-        bg.addColorStop(1, 'rgba(100,140,210,0)');
-        ctx.fillStyle = bg;
+        ctx.fillStyle = `rgba(175,205,245,${0.32 * pulse})`;
         ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
-      });
+        ctx.fillStyle = `rgba(255,255,255,${0.82 * pulse})`;
+        ctx.beginPath(); ctx.arc(pt.x - pt.r * 0.28, pt.y - pt.r * 0.28, pt.r * 0.38, 0, Math.PI * 2); ctx.fill();
+      }
     } else if (world === 'stars') {
       const g = ctx.createRadialGradient(W * 0.5, H * 0.5, 10, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
       g.addColorStop(0, '#0f1f4a'); g.addColorStop(0.55, '#070e24'); g.addColorStop(1, '#02040b');
@@ -640,18 +643,17 @@
       }
       ctx.restore();
 
-      // Cascading cyan & magenta cyber star-rain (东风夜放花千树，更吹落、星如雨)
-      parts.forEach(dr => {
+      // Cascading cyan & magenta cyber star-rain (fast zero-gradient strokes)
+      ctx.lineWidth = 1.6;
+      for (let i = 0; i < parts.length; i++) {
+        const dr = parts[i];
         dr.y += dr.vy;
-        if (dr.y - dr.len > H) { dr.y = -20; }
-        const lg = ctx.createLinearGradient(dr.x, dr.y - dr.len, dr.x, dr.y);
-        lg.addColorStop(0, dr.pink ? 'rgba(255,46,136,0)' : 'rgba(0,229,255,0)');
-        lg.addColorStop(0.8, dr.pink ? `rgba(255,46,136,${dr.a * 0.7})` : `rgba(0,229,255,${dr.a * 0.7})`);
-        lg.addColorStop(1, '#ffffff');
-        ctx.strokeStyle = lg;
-        ctx.lineWidth = 1.6;
+        if (dr.y - dr.len > H) dr.y = -20;
+        ctx.strokeStyle = dr.pink ? `rgba(255,46,136,${dr.a * 0.55})` : `rgba(0,229,255,${dr.a * 0.55})`;
         ctx.beginPath(); ctx.moveTo(dr.x, dr.y - dr.len); ctx.lineTo(dr.x, dr.y); ctx.stroke();
-      });
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(dr.x - 1, dr.y - 3, 2, 4);
+      }
 
       // Live signal oscilloscope waveform bars at top & bottom
       ctx.strokeStyle = 'rgba(0,229,255,0.38)';
@@ -842,7 +844,7 @@
       const st = active;
       const elapsed = now - st.t0;
       const tSec = elapsed * 0.001;
-      const dims = resizeCanvas();
+      const dims = cachedDims;
       ctx.clearRect(0, 0, dims.W, dims.H);
 
       let phase = 'enter', p = 0;
@@ -855,7 +857,10 @@
         if (!st.midFired) {
           st.midFired = true;
           stageEl.classList.add('is-hold');
-          if (typeof st.onMidpoint === 'function') st.onMidpoint();
+          if (typeof st.onMidpoint === 'function') {
+            const midFn = st.onMidpoint;
+            setTimeout(() => { midFn(); }, 28);
+          }
         }
       } else if (elapsed < st.enterMs + st.holdMs + st.exitMs) {
         phase = 'exit';
