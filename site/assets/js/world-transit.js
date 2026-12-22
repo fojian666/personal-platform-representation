@@ -411,10 +411,10 @@
       const mobile = W <= 640;
       const colTones = ['#F8F4EC', '#F4EFE4', '#EFE8DA', '#EAE2D2'];
       const forms = [
-        { code: '01', label: 'FABLE', ver: '5.2', kind: 'fable', meta: 'AESOP · PROSE / 寓言', right: 'v5.2' },
-        { code: '02', label: 'OPUS', ver: '5.6', kind: 'opus', meta: 'HOMER · EPIC / 宏篇', right: 'v5.6' },
-        { code: '03', label: 'SONNET', ver: '5.6', kind: 'sonnet', meta: 'SHAKESPEARE · XVIII / 十四行', right: 'v5.6' },
-        { code: '04', label: 'HAIKU', ver: '5.5', kind: 'haiku', meta: 'BASHŌ · 5-7-5 / 俳句', right: 'v5.5' }
+        { code: '01', label: 'FABLE', ver: '5.2', kind: 'fable', meta: 'Aesop · c. 6th c. BC', right: 'v5.2' },
+        { code: '02', label: 'OPUS', ver: '5.6', kind: 'opus', meta: 'Homer · Odyssey I', right: 'v5.6' },
+        { code: '03', label: 'SONNET', ver: '5.6', kind: 'sonnet', meta: 'Shakespeare · 1609', right: 'v5.6' },
+        { code: '04', label: 'HAIKU', ver: '5.5', kind: 'haiku', meta: 'Matsuo Bashō · 1686', right: 'v5.5' }
       ];
 
       for (let i = 0; i < 4; i++) {
@@ -653,7 +653,9 @@
           ctx.font = `500 ${mobile ? 20 : clamp(c.w * 0.12, 28, 44)}px ${serifFont}`;
           ctx.fillText(`${f.label} ${f.ver}`, cx, nameY);
 
-
+          ctx.fillStyle = 'rgba(27,23,18,0.54)';
+          ctx.font = `italic 400 ${mobile ? 10.5 : 14}px ${serifFont}`;
+          ctx.fillText(f.meta, cx, nameY + (mobile ? 17 : 27));
         }
 
         ctx.restore();
