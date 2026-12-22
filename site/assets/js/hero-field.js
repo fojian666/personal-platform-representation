@@ -19,11 +19,11 @@
   const LANDMARKS = {
     gate: { url: 'assets/data/njupt-p1.bin?v=' + CACHE_VER, yaw: -0.06, pitch: 0.14, camDist: 5.65, yOff: 0.09 },
     b1:   { url: 'assets/data/njupt-lib.bin?v=20261222b2',  yaw: -0.26, pitch: 0.12, camDist: 5.35, yOff: 0.00 },
-    b2:   { url: 'assets/data/njupt-p2.bin?v=' + CACHE_VER, yaw: -0.05, pitch: 0.22, camDist: 5.65, yOff: 0.06 },
-    b3:   { url: 'assets/data/njupt-p3.bin?v=' + CACHE_VER, yaw: -0.04, pitch: 0.11, camDist: 5.55, yOff: 0.15 },
-    b4:   { url: 'assets/data/njupt-p4.bin?v=' + CACHE_VER, yaw: -0.46, pitch: 0.44, camDist: 5.95, yOff: 0.01 },
+    b2:   { url: 'assets/data/njupt-p2.bin?v=' + CACHE_VER, yaw: -0.05, pitch: 0.22, camDist: 4.80, yOff: 0.06 },
+    b3:   { url: 'assets/data/njupt-p3.bin?v=' + CACHE_VER, yaw: -0.04, pitch: 0.11, camDist: 4.70, yOff: 0.13 },
+    b4:   { url: 'assets/data/njupt-p4.bin?v=' + CACHE_VER, yaw: -0.46, pitch: 0.44, camDist: 4.95, yOff: 0.01 },
     b5:   { url: 'assets/data/njupt-p5.bin?v=' + CACHE_VER, yaw:  0.00, pitch: 0.19, camDist: 5.15, yOff: 0.06 },
-    b6:   { url: 'assets/data/njupt-p6.bin?v=' + CACHE_VER, yaw:  0.00, pitch: 0.38, camDist: 5.75, yOff: 0.03 }
+    b6:   { url: 'assets/data/njupt-p6.bin?v=' + CACHE_VER, yaw:  0.00, pitch: 0.38, camDist: 4.85, yOff: 0.03 }
   };
   const PRELOAD_ORDER = ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'];
 

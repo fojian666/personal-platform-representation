@@ -1863,6 +1863,7 @@
       currentLabIdx = null;
     }
     modalPanel.classList.remove('is-lab-modal');
+    body.classList.remove('lab-open');
   }
 
   function openMethodLab(idx, trigger, evt, opts) {
@@ -1876,6 +1877,8 @@
     currentLabIdx = nextIdx;
     modalScroll.scrollTop = 0;
     modalPanel.classList.add('is-lab-modal');
+    body.classList.add('lab-open');
+    resetCursorHover();
     if (!modalOpen) {
       const rect = modalPanel.getBoundingClientRect();
       let ox = rect.width / 2, oy = rect.height / 2;
@@ -1916,6 +1919,7 @@
     currentSysId = null;
     currentLandmarkId = null;
     currentIdeaId = id;
+    resetCursorHover();
     qsa('.m-anim', modalScroll).forEach((el, i) => el.style.setProperty('--i', i));
     wireIdeaModal(id);
     if (!modalOpen) {
@@ -1951,6 +1955,7 @@
     currentIdeaId = null;
     currentLandmarkId = null;
     currentSysId = id;
+    resetCursorHover();
     qsa('.m-anim', modalScroll).forEach((el, i) => el.style.setProperty('--i', i));
     wireSystemModal(id);
     if (!modalOpen) {
@@ -1986,6 +1991,7 @@
     currentIdeaId = null;
     currentLandmarkId = null;
     currentPaperId = id;
+    resetCursorHover();
     qsa('.m-anim', modalScroll).forEach((el, i) => el.style.setProperty('--i', i));
     wireModalInteractive(id);
     if (!modalOpen) {
@@ -2394,6 +2400,7 @@
     currentSysId = null;
     currentIdeaId = null;
     currentLandmarkId = id;
+    resetCursorHover();
     qsa('.m-anim', modalScroll).forEach((el, i) => el.style.setProperty('--i', i));
     wireLandmarkModal(id);
     if (!modalOpen) {
@@ -2431,6 +2438,7 @@
     currentSysId = null;
     currentIdeaId = null;
     currentLandmarkId = null;
+    resetCursorHover();
     SFX.close();
     if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus({ preventScroll: true });
     resetAutoplay();
@@ -3108,6 +3116,7 @@
     }
     syncIdeasFilterLang();
     document.documentElement.classList.add('i18n-ready');
+    resetCursorHover();
     try { window.dispatchEvent(new CustomEvent('archive:lang', { detail: { lang: l } })); } catch (_) {}
     if (!isInitial) {
       const targetY = prevY;
@@ -3253,17 +3262,37 @@
   let worldDefs = [];
   let worldWipes = [];
 
+  function resetCursorHover() {
+    if (!cursor) return;
+    cur.down = false;
+    cursor.classList.remove('is-open', 'is-link', 'is-down');
+  }
+
   function initCursor() {
     if (!finePointer || !cursor) return;
     html.classList.add('has-cursor');
-    let shown = false;
-    document.addEventListener('mousemove', e => {
+    const syncPointer = e => {
+      if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
       cur.x = e.clientX; cur.y = e.clientY;
       cursor.style.setProperty('--x', cur.x + 'px');
       cursor.style.setProperty('--y', cur.y + 'px');
-      if (!shown) { shown = true; cur.rx = cur.x; cur.ry = cur.y; cursor.style.setProperty('--rx', cur.x + 'px'); cursor.style.setProperty('--ry', cur.y + 'px'); cursor.classList.add('visible'); }
-    }, { passive: true });
+      if (!cursor.classList.contains('visible')) {
+        cur.rx = cur.x; cur.ry = cur.y;
+        cursor.style.setProperty('--rx', cur.x + 'px');
+        cursor.style.setProperty('--ry', cur.y + 'px');
+        cursor.classList.add('visible');
+      }
+    };
+    document.addEventListener('mousemove', syncPointer, { passive: true });
+    window.addEventListener('pointermove', syncPointer, { passive: true, capture: true });
     document.addEventListener('mouseover', e => {
+      if (modalOpen) {
+        cursor.classList.remove('is-open');
+        const t = e.target && typeof e.target.closest === 'function' ? e.target : null;
+        const linkEl = t ? t.closest('a, button, [role="button"]') : null;
+        cursor.classList.toggle('is-link', !!linkEl);
+        return;
+      }
       const t = e.target && typeof e.target.closest === 'function' ? e.target : null;
       const openEl = t ? t.closest('[data-cursor]') : null;
       const linkEl = t ? t.closest('a, button, .paper') : null;
@@ -3273,6 +3302,7 @@
     }, { passive: true });
     document.addEventListener('mousedown', () => { cur.down = true; cursor.classList.add('is-down'); });
     window.addEventListener('mouseup', () => { cur.down = false; cursor.classList.remove('is-down'); });
+    window.addEventListener('pointerup', () => { cur.down = false; cursor.classList.remove('is-down'); }, { passive: true });
     window.addEventListener('blur', () => { cur.down = false; cursor.classList.remove('is-down', 'visible'); });
     document.addEventListener('mouseleave', () => { cursor.classList.remove('visible'); });
     document.addEventListener('mouseenter', () => { cursor.classList.add('visible'); });

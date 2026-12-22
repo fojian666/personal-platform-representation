@@ -95,9 +95,12 @@ html[lang="zh-CN"] .brand-name{font-weight:500}
 body.lb-open .cursor-dot{background:#00E5FF !important;box-shadow:0 0 12px rgba(0,229,255,.95) !important}
 body.lb-open .cursor-ring{border-color:rgba(0,229,255,.88) !important;box-shadow:0 0 18px rgba(0,229,255,.35) !important}
 body.lb-open .cursor-ring::before,body.lb-open .cursor-ring::after{background:rgba(0,229,255,.9) !important}
-body.modal-open:not(.lb-open) .cursor-dot{background:#C81E6E !important;box-shadow:0 0 10px rgba(200,30,110,.6) !important;animation:none !important}
-body.modal-open:not(.lb-open) .cursor-ring{border-color:rgba(22,22,21,.72) !important;border-style:solid !important;box-shadow:none !important;background:transparent !important}
+body.modal-open:not(.lb-open) .cursor-dot{opacity:1 !important;background:#C81E6E !important;box-shadow:0 0 10px rgba(200,30,110,.65) !important;animation:none !important}
+body.modal-open:not(.lb-open) .cursor-ring{border-color:rgba(22,22,21,.72) !important;border-style:solid !important;box-shadow:0 0 0 1px rgba(241,238,229,.55) !important;background:transparent !important}
+body.modal-open:not(.lb-open) .cursor-label{opacity:0 !important}
 body.modal-open:not(.lb-open) .cursor-ring::before,body.modal-open:not(.lb-open) .cursor-ring::after{display:none !important}
+body.lab-open:not(.lb-open) .cursor-dot{opacity:1 !important;background:#FF2E88 !important;box-shadow:0 0 0 1.5px rgba(255,255,255,.85),0 0 12px rgba(255,46,136,.9) !important}
+body.lab-open:not(.lb-open) .cursor-ring{border-color:rgba(0,229,255,.88) !important;box-shadow:0 0 0 1px rgba(15,23,42,.55),0 0 16px rgba(0,229,255,.35) !important}
 html[data-world="paper"] body.cmd-open .cursor-dot,html:not([data-world]) body.cmd-open .cursor-dot{background:#C81E6E;box-shadow:0 0 10px rgba(200,30,110,.65)}
 html[data-world="paper"] body.cmd-open .cursor-ring,html:not([data-world]) body.cmd-open .cursor-ring{border-color:rgba(0,110,134,.82)}
 html[data-world="paper"] body.cmd-open .cursor-ring::before,html[data-world="paper"] body.cmd-open .cursor-ring::after,html:not([data-world]) body.cmd-open .cursor-ring::before,html:not([data-world]) body.cmd-open .cursor-ring::after{background:rgba(0,110,134,.85)}
