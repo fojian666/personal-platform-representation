@@ -3107,10 +3107,29 @@
       window.scrollTo({ top: targetY, behavior: 'smooth' });
       return;
     }
-    const veil = ensureJumpVeil();
     const fromWorld = activeWorld || 'paper';
     const toWorld = JUMP_TARGET_WORLD[el.id] || 'chrome';
     const dir = targetY >= startY ? 'down' : 'up';
+    if (window.WorldTransit && typeof window.WorldTransit.run === 'function') {
+      html.classList.add('is-jumping');
+      window.WorldTransit.run({
+        fromWorld,
+        toWorld,
+        dir,
+        lang,
+        onMidpoint: () => {
+          jumpToY(targetY);
+          if (typeof scrollFrame === 'function') scrollFrame();
+          else syncWorldState();
+        },
+        onComplete: () => {
+          if (typeof scrollFrame === 'function') scrollFrame();
+          html.classList.remove('is-jumping');
+        }
+      });
+      return;
+    }
+    const veil = ensureJumpVeil();
     const fromMeta = JUMP_WORLD_META[fromWorld] || JUMP_WORLD_META.paper;
     const toMeta = JUMP_WORLD_META[toWorld] || JUMP_WORLD_META.chrome;
     const isEn = lang === 'en';

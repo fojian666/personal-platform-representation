@@ -4450,3 +4450,400 @@ html[data-cyber="b"] .dossier-row::after{background:linear-gradient(90deg,var(--
 html.hero-auto-running .hero-landmark-bar.is-ticking::after{opacity:.75;animation:heroAutoProgress 3000ms linear forwards}
 html[data-cyber="b"] .hero-landmark-bar::after{background:linear-gradient(90deg,var(--cyber-cyan),var(--cyber-magenta))}
 html.reduced .dossier-row::after,html.reduced .hero-landmark-bar::after{display:none}
+/* === Six-World Bespoke Canvas Cinema Transit Engine (.wt-stage) === */
+.wt-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 1125;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  --wt-ink: #f6f4ef;
+  --wt-muted: rgba(246, 244, 239, 0.72);
+  --wt-accent: #ffffff;
+  --wt-glow: rgba(255, 255, 255, 0.28);
+  --wt-wm: rgba(255, 255, 255, 0.055);
+  --wt-plate-bg: rgba(8, 10, 18, 0.24);
+  --wt-plate-border: rgba(255, 255, 255, 0.14);
+}
+.wt-stage.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.wt-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Per-world palette tokens */
+.wt-stage[data-to="paper"] {
+  --wt-ink: #1b1712;
+  --wt-muted: rgba(34, 28, 22, 0.66);
+  --wt-accent: #9a3412;
+  --wt-glow: rgba(154, 52, 18, 0.16);
+  --wt-wm: rgba(27, 23, 18, 0.055);
+  --wt-plate-bg: rgba(247, 242, 232, 0.56);
+  --wt-plate-border: rgba(154, 52, 18, 0.22);
+}
+.wt-stage[data-to="chrome"] {
+  --wt-ink: #f2f6fb;
+  --wt-muted: rgba(206, 218, 235, 0.74);
+  --wt-accent: #dce8f8;
+  --wt-glow: rgba(190, 215, 255, 0.34);
+  --wt-wm: rgba(215, 230, 255, 0.055);
+  --wt-plate-bg: rgba(10, 14, 22, 0.42);
+  --wt-plate-border: rgba(210, 226, 248, 0.22);
+}
+.wt-stage[data-to="stars"] {
+  --wt-ink: #f4efe4;
+  --wt-muted: rgba(226, 212, 184, 0.72);
+  --wt-accent: #f3d28c;
+  --wt-glow: rgba(243, 210, 140, 0.34);
+  --wt-wm: rgba(243, 210, 140, 0.055);
+  --wt-plate-bg: rgba(6, 9, 20, 0.40);
+  --wt-plate-border: rgba(243, 210, 140, 0.24);
+}
+.wt-stage[data-to="holo"] {
+  --wt-ink: #171226;
+  --wt-muted: rgba(36, 28, 60, 0.68);
+  --wt-accent: #7c3aed;
+  --wt-glow: rgba(168, 85, 247, 0.24);
+  --wt-wm: rgba(91, 33, 182, 0.06);
+  --wt-plate-bg: rgba(255, 255, 255, 0.54);
+  --wt-plate-border: rgba(124, 58, 237, 0.26);
+}
+.wt-stage[data-to="cyber"] {
+  --wt-ink: #e2fef8;
+  --wt-muted: rgba(103, 232, 249, 0.78);
+  --wt-accent: #22d3ee;
+  --wt-glow: rgba(34, 211, 238, 0.42);
+  --wt-wm: rgba(34, 211, 238, 0.075);
+  --wt-plate-bg: rgba(6, 10, 18, 0.56);
+  --wt-plate-border: rgba(34, 211, 238, 0.34);
+}
+.wt-stage[data-to="vapor"] {
+  --wt-ink: #fff4fa;
+  --wt-muted: rgba(255, 214, 238, 0.80);
+  --wt-accent: #ff77c8;
+  --wt-glow: rgba(255, 119, 200, 0.42);
+  --wt-wm: rgba(255, 174, 222, 0.07);
+  --wt-plate-bg: rgba(26, 10, 42, 0.44);
+  --wt-plate-border: rgba(255, 146, 208, 0.30);
+}
+
+/* Giant architectural world numeral watermark */
+.wt-watermark {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--serif, "Instrument Serif", Georgia, serif);
+  font-size: clamp(14rem, 36vw, 34rem);
+  font-weight: 700;
+  line-height: 0.86;
+  letter-spacing: -0.05em;
+  color: var(--wt-wm);
+  user-select: none;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(1.12);
+  transition: opacity 480ms cubic-bezier(.22, 1, .36, 1),
+              transform 680ms cubic-bezier(.22, 1, .36, 1);
+}
+.wt-stage.is-enter .wt-watermark {
+  opacity: 0.7;
+  transform: scale(1.03);
+}
+.wt-stage.is-hold .wt-watermark {
+  opacity: 1;
+  transform: scale(1);
+}
+.wt-stage.is-exit .wt-watermark {
+  opacity: 0;
+  transform: scale(0.94);
+  transition-duration: 320ms;
+}
+
+/* Center typography plate */
+.wt-plate {
+  position: relative;
+  z-index: 2;
+  width: min(860px, calc(100vw - 44px));
+  padding: clamp(26px, 4vw, 42px) clamp(24px, 4.2vw, 48px);
+  border-radius: 20px;
+  background: var(--wt-plate-bg);
+  border: 1px solid var(--wt-plate-border);
+  backdrop-filter: blur(14px) saturate(1.25);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.22), 0 0 42px var(--wt-glow);
+  text-align: center;
+  color: var(--wt-ink);
+  opacity: 0;
+  transform: translateY(16px) scale(0.975);
+  transition: opacity 340ms cubic-bezier(.22, 1, .36, 1),
+              transform 460ms cubic-bezier(.22, 1, .36, 1);
+}
+.wt-stage[data-dir="up"] .wt-plate {
+  transform: translateY(-16px) scale(0.975);
+}
+.wt-stage.is-enter .wt-plate,
+.wt-stage.is-hold .wt-plate {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+.wt-stage.is-exit .wt-plate {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.985);
+  transition-duration: 280ms;
+}
+.wt-stage[data-dir="up"].is-exit .wt-plate {
+  transform: translateY(10px) scale(0.985);
+}
+
+/* Route pill: 00 PAPER DESK -> 05 VAPORWAVE */
+.wt-route {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 11.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--wt-muted);
+  margin-bottom: 18px;
+}
+.wt-to {
+  color: var(--wt-accent);
+  font-weight: 600;
+}
+.wt-arrow {
+  opacity: 0.6;
+}
+
+/* Canonical bilingual poetry */
+.wt-verse {
+  margin: 0;
+  font-family: var(--cjk-serif, "Noto Serif SC", "Songti SC", Georgia, serif);
+  font-size: clamp(1.38rem, 2.9vw, 2.2rem);
+  font-weight: 500;
+  line-height: 1.52;
+  letter-spacing: 0.08em;
+  color: var(--wt-ink);
+  text-shadow: 0 2px 22px var(--wt-glow);
+}
+.wt-stage.is-en .wt-verse {
+  font-family: var(--serif, "Instrument Serif", Georgia, serif);
+  font-style: italic;
+  font-size: clamp(1.24rem, 2.35vw, 1.85rem);
+  line-height: 1.46;
+  letter-spacing: 0.015em;
+}
+
+/* Per-character / per-word kinetic spans */
+.wt-ch {
+  display: inline-block;
+  opacity: 0;
+  will-change: transform, opacity, filter;
+}
+
+/* 00 PAPER: ink-wash settle from vertical brush drop */
+.wt-stage[data-to="paper"] .wt-ch {
+  transform: translateY(-10px) scale(1.06);
+  filter: blur(5px);
+  transition: opacity 420ms cubic-bezier(.22, 1, .36, 1),
+              transform 460ms cubic-bezier(.22, 1, .36, 1),
+              filter 440ms ease;
+  transition-delay: calc(90ms + var(--i, 0) * 24ms);
+}
+.wt-stage[data-to="paper"].is-enter .wt-ch,
+.wt-stage[data-to="paper"].is-hold .wt-ch {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  filter: blur(0);
+}
+
+/* 01 CHROME: liquid metallic slide & specular sharpen */
+.wt-stage[data-to="chrome"] .wt-ch {
+  transform: translateX(-14px) skewX(-10deg);
+  filter: blur(4px) brightness(1.4);
+  transition: opacity 380ms cubic-bezier(.16, 1, .3, 1),
+              transform 440ms cubic-bezier(.16, 1, .3, 1),
+              filter 420ms ease;
+  transition-delay: calc(80ms + var(--i, 0) * 20ms);
+}
+.wt-stage[data-to="chrome"].is-enter .wt-ch,
+.wt-stage[data-to="chrome"].is-hold .wt-ch {
+  opacity: 1;
+  transform: translateX(0) skewX(0deg);
+  filter: blur(0) brightness(1);
+}
+
+/* 02 STARS: celestial focus-in from deep parallax */
+.wt-stage[data-to="stars"] .wt-ch {
+  transform: scale(0.84) translateY(8px);
+  filter: blur(6px);
+  transition: opacity 460ms cubic-bezier(.22, 1, .36, 1),
+              transform 520ms cubic-bezier(.22, 1, .36, 1),
+              filter 480ms ease;
+  transition-delay: calc(100ms + var(--i, 0) * 22ms);
+}
+.wt-stage[data-to="stars"].is-enter .wt-ch,
+.wt-stage[data-to="stars"].is-hold .wt-ch {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  filter: blur(0);
+}
+
+/* 03 HOLO: iridescent prism flip-in */
+.wt-stage[data-to="holo"] .wt-ch {
+  transform: perspective(500px) rotateY(-48deg) translateY(6px);
+  filter: hue-rotate(38deg) blur(3px);
+  transition: opacity 400ms cubic-bezier(.22, 1, .36, 1),
+              transform 480ms cubic-bezier(.22, 1, .36, 1),
+              filter 460ms ease;
+  transition-delay: calc(80ms + var(--i, 0) * 22ms);
+}
+.wt-stage[data-to="holo"].is-enter .wt-ch,
+.wt-stage[data-to="holo"].is-hold .wt-ch {
+  opacity: 1;
+  transform: perspective(500px) rotateY(0deg) translateY(0);
+  filter: hue-rotate(0deg) blur(0);
+}
+
+/* 04 CYBER: scramble-decode lock-in with cyan glitch pulse */
+.wt-stage[data-to="cyber"] .wt-verse {
+  font-family: var(--mono, ui-monospace, monospace), var(--cjk-serif, "Noto Serif SC", serif);
+  letter-spacing: 0.06em;
+}
+.wt-stage[data-to="cyber"] .wt-ch {
+  opacity: 0.55;
+  color: #67e8f9;
+  text-shadow: 2px 0 0 rgba(244, 63, 94, 0.72), -2px 0 0 rgba(34, 211, 238, 0.78);
+  transition: opacity 140ms ease, color 180ms ease, text-shadow 220ms ease;
+}
+.wt-stage[data-to="cyber"] .wt-ch.is-locked {
+  opacity: 1;
+  color: var(--wt-ink);
+  text-shadow: 0 0 18px rgba(34, 211, 238, 0.55);
+}
+
+/* 05 VAPOR: retro sunset glide-up with magenta-gold bloom */
+.wt-stage[data-to="vapor"] .wt-ch {
+  transform: translateY(16px) scale(0.95);
+  filter: blur(4px);
+  transition: opacity 420ms cubic-bezier(.22, 1, .36, 1),
+              transform 480ms cubic-bezier(.22, 1, .36, 1),
+              filter 440ms ease;
+  transition-delay: calc(90ms + var(--i, 0) * 22ms);
+}
+.wt-stage[data-to="vapor"].is-enter .wt-ch,
+.wt-stage[data-to="vapor"].is-hold .wt-ch {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  filter: blur(0);
+}
+
+/* Attribution & progress bar */
+.wt-cite {
+  margin-top: 16px;
+  font-family: var(--serif, "Instrument Serif", Georgia, serif);
+  font-size: 13.5px;
+  letter-spacing: 0.14em;
+  color: var(--wt-muted);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 380ms ease 220ms, transform 420ms cubic-bezier(.22, 1, .36, 1) 220ms;
+}
+.wt-stage.is-enter .wt-cite,
+.wt-stage.is-hold .wt-cite {
+  opacity: 1;
+  transform: translateY(0);
+}
+.wt-bar {
+  position: relative;
+  margin: 22px auto 0;
+  width: min(260px, 68%);
+  height: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--wt-ink) 16%, transparent);
+  overflow: hidden;
+}
+.wt-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--wt-accent), var(--wt-ink));
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 1180ms cubic-bezier(.22, 1, .36, 1);
+}
+.wt-stage.is-enter .wt-bar::after,
+.wt-stage.is-hold .wt-bar::after {
+  transform: scaleX(1);
+}
+.wt-stage.is-exit .wt-bar::after {
+  transform: scaleX(1);
+}
+
+/* Subtle bottom skip hint */
+.wt-hint {
+  position: absolute;
+  bottom: clamp(18px, 3.4vh, 32px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--wt-muted);
+  opacity: 0;
+  transition: opacity 320ms ease 260ms;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.wt-stage.is-hold .wt-hint {
+  opacity: 0.72;
+}
+.wt-stage.is-exit .wt-hint {
+  opacity: 0;
+  transition-delay: 0ms;
+  transition-duration: 180ms;
+}
+
+@media (max-width: 640px) {
+  .wt-plate {
+    width: calc(100vw - 28px);
+    padding: 22px 18px;
+    border-radius: 16px;
+  }
+  .wt-route {
+    font-size: 10px;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .wt-verse {
+    font-size: clamp(1.16rem, 5.2vw, 1.5rem);
+  }
+  .wt-stage.is-en .wt-verse {
+    font-size: clamp(1.06rem, 4.4vw, 1.32rem);
+  }
+  .wt-cite {
+    font-size: 12px;
+    margin-top: 12px;
+  }
+}
+
+html.reduced .wt-stage {
+  display: none !important;
+}
