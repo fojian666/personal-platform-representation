@@ -4921,6 +4921,7 @@ html[data-cyber="b"] #about .model-claude:hover {
     opacity: 1;
     font-weight: 600;
   }
+  body.loading .index,
   body.modal-open .index,
   body.lb-open .index {
     opacity: 0 !important;
