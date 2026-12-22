@@ -3010,19 +3010,56 @@
     contact: 'vapor'
   };
   const JUMP_WORLD_META = {
-    paper:  { code: '00 PAPER',  zh: '仙林序章 · 首屏',   en: 'Xianlin Prelude · Hero' },
-    chrome: { code: '01 CHROME', zh: '研究论文 · 液态铬', en: 'Research · Liquid Chrome' },
-    stars:  { code: '02 STARS',  zh: '系统工程 · 深空星图', en: 'Systems · Constellation' },
-    holo:   { code: '03 HOLO',   zh: '开放想法 · 全息棱镜', en: 'Ideas · Hologram' },
-    cyber:  { code: '04 CYBER',  zh: '研究方法 · 赛博终端', en: 'Methods · Cyber Matrix' },
-    vapor:  { code: '05 VAPOR',  zh: '关于与联系 · 蒸汽波', en: 'About & Contact · Vapor' }
+    paper:  {
+      code: '00 PAPER',
+      zh: '「纸上得来终觉浅，绝知此事要躬行。」',
+      zhCite: '— 陆游 · 冬夜读书示子聿',
+      en: '“To see a World in a Grain of Sand.”',
+      enCite: '— William Blake'
+    },
+    chrome: {
+      code: '01 CHROME',
+      zh: '「问渠那得清如许，为有源头活水来。」',
+      zhCite: '— 朱熹 · 观书有感',
+      en: '“Light is the first of painters.”',
+      enCite: '— Ralph Waldo Emerson'
+    },
+    stars:  {
+      code: '02 STARS',
+      zh: '「醉后不知天在水，满船清梦压星河。」',
+      zhCite: '— 唐温如 · 题龙阳县青草湖',
+      en: '“And thence we came forth to see again the stars.”',
+      enCite: '— Dante Alighieri'
+    },
+    holo:   {
+      code: '03 HOLO',
+      zh: '「庄生晓梦迷蝴蝶，望帝春心托杜鹃。」',
+      zhCite: '— 李商隐 · 锦瑟',
+      en: '“I dwell in Possibility — a fairer House than Prose.”',
+      enCite: '— Emily Dickinson'
+    },
+    cyber:  {
+      code: '04 CYBER',
+      zh: '「路漫漫其修远兮，吾将上下而求索。」',
+      zhCite: '— 屈原 · 离骚',
+      en: '“We shall not cease from exploration.”',
+      enCite: '— T. S. Eliot'
+    },
+    vapor:  {
+      code: '05 VAPOR',
+      zh: '「落霞与孤鹜齐飞，秋水共长天一色。」',
+      zhCite: '— 王勃 · 滕王阁序',
+      en: '“And miles to go before I sleep.”',
+      enCite: '— Robert Frost'
+    }
   };
   let jumpVeilEl = null;
   let jumpFromEl = null;
   let jumpToElRef = null;
-  let jumpSubEl = null;
-  let jumpKickerEl = null;
+  let jumpVerseEl = null;
+  let jumpCiteEl = null;
   let jumpTimer = 0;
+  let jumpRevealTimer = 0;
   let jumpEndTimer = 0;
   function ensureJumpVeil() {
     if (jumpVeilEl) return jumpVeilEl;
@@ -3032,18 +3069,18 @@
     jumpVeilEl.innerHTML =
       '<div class="jump-curtain">' +
         '<div class="jump-plate">' +
-          '<div class="jump-kicker">SECTOR TRANSIT</div>' +
           '<div class="jump-route"><span class="jump-from">00 PAPER</span><span class="jump-arrow">⟶</span><span class="jump-to">05 VAPOR</span></div>' +
-          '<div class="jump-sub"></div>' +
+          '<p class="jump-verse"></p>' +
+          '<div class="jump-cite"></div>' +
           '<div class="jump-bar"></div>' +
         '</div>' +
       '</div>' +
       '<div class="jump-blade"></div>';
     body.appendChild(jumpVeilEl);
-    jumpKickerEl = qs('.jump-kicker', jumpVeilEl);
     jumpFromEl = qs('.jump-from', jumpVeilEl);
     jumpToElRef = qs('.jump-to', jumpVeilEl);
-    jumpSubEl = qs('.jump-sub', jumpVeilEl);
+    jumpVerseEl = qs('.jump-verse', jumpVeilEl);
+    jumpCiteEl = qs('.jump-cite', jumpVeilEl);
     return jumpVeilEl;
   }
   function getTargetScrollY(el) {
@@ -3073,17 +3110,20 @@
     const dir = targetY >= startY ? 'down' : 'up';
     const fromMeta = JUMP_WORLD_META[fromWorld] || JUMP_WORLD_META.paper;
     const toMeta = JUMP_WORLD_META[toWorld] || JUMP_WORLD_META.chrome;
+    const isEn = lang === 'en';
 
-    if (jumpKickerEl) jumpKickerEl.textContent = lang === 'en' ? 'SECTOR TRANSIT' : '世界跃迁 · SECTOR TRANSIT';
     if (jumpFromEl) jumpFromEl.textContent = fromMeta.code;
     if (jumpToElRef) jumpToElRef.textContent = toMeta.code;
-    if (jumpSubEl) jumpSubEl.textContent = lang === 'en' ? toMeta.en : toMeta.zh;
+    if (jumpVerseEl) jumpVerseEl.textContent = isEn ? toMeta.en : toMeta.zh;
+    if (jumpCiteEl) jumpCiteEl.textContent = isEn ? toMeta.enCite : toMeta.zhCite;
 
     clearTimeout(jumpTimer);
+    clearTimeout(jumpRevealTimer);
     clearTimeout(jumpEndTimer);
 
     veil.dataset.to = toWorld;
     veil.dataset.dir = dir;
+    veil.classList.toggle('is-en', isEn);
     veil.classList.remove('is-cover', 'is-reveal');
     veil.classList.add('is-open', 'is-prep');
     html.classList.add('is-jumping');
@@ -3092,20 +3132,22 @@
     veil.classList.remove('is-prep');
     veil.classList.add('is-cover');
 
+    // Silently reposition right after curtain finishes covering (430ms)
     jumpTimer = setTimeout(() => {
       jumpToY(targetY);
       if (typeof scrollFrame === 'function') scrollFrame();
       else syncWorldState();
-      requestAnimationFrame(() => {
+      // Hold gracefully (~620ms) so the verse breathes, then glide curtain open
+      jumpRevealTimer = setTimeout(() => {
         if (typeof scrollFrame === 'function') scrollFrame();
         veil.classList.remove('is-cover');
         veil.classList.add('is-reveal');
         jumpEndTimer = setTimeout(() => {
           veil.classList.remove('is-open', 'is-reveal');
           html.classList.remove('is-jumping');
-        }, 285);
-      });
-    }, 245);
+        }, 480);
+      }, 620);
+    }, 430);
   }
   document.addEventListener('click', e => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
