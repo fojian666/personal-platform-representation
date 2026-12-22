@@ -2108,42 +2108,118 @@
     }
     lang = next === 'en' ? 'en' : 'zh';
     const l = lang;
-    i18nTargets.forEach(({ el, entry }) => {
-      const t = entry[l];
-      if (!t) return;
-      if (t.html != null) {
-        el.innerHTML = t.html;
-      } else if (t.text != null) {
-        el.textContent = t.text;
-      } else if (t.texts) {
-        const slots = t.texts;
-        // direct text node before the first child element (or at element start)
-        let lead = el.firstChild;
-        if (lead && lead.nodeType === 3) {
-          lead.nodeValue = slots[0] || '';
-        } else if (slots[0]) {
-          el.insertBefore(document.createTextNode(slots[0]), lead);
+    const patchHtmlInPlace = (el, htmlStr) => {
+      if (el.tagName === 'FIGURE' && el.classList.contains('paper-fig')) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = htmlStr;
+        const sImg = tmp.querySelector('img');
+        const dImg = el.querySelector('img');
+        if (sImg && dImg && sImg.hasAttribute('alt')) dImg.setAttribute('alt', sImg.getAttribute('alt'));
+        return;
+      }
+      if (el.id === 'systems') {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = htmlStr;
+        const syncText = sel => { const s = tmp.querySelector(sel), d = el.querySelector(sel); if (s && d) d.textContent = s.textContent; };
+        const syncAttr = (sel, attr) => { const s = tmp.querySelector(sel), d = el.querySelector(sel); if (s && d && s.hasAttribute(attr)) d.setAttribute(attr, s.getAttribute(attr)); };
+        syncText('.sec-title span');
+        syncText('.sec-lead');
+        if (l === 'en') {
+          const hint = el.querySelector('#sysHint'); if (hint) hint.textContent = 'Engineering Systems / 2026 / Auto-advance';
+          const prev = el.querySelector('#sysPrev'); if (prev) prev.setAttribute('aria-label', 'Previous system');
+          const next = el.querySelector('#sysNext'); if (next) next.setAttribute('aria-label', 'Next system');
+          const track = el.querySelector('#sysTrack'); if (track) track.setAttribute('aria-label', 'Engineering systems list');
+          const sysEn = (window.ARCHIVE_DATA && window.ARCHIVE_DATA.SYSTEM_DATA_EN) || {};
+          el.querySelectorAll('article.sys[data-sys]').forEach(dc => {
+            const id = dc.getAttribute('data-sys');
+            const sd = sysEn[id];
+            if (!sd) return;
+            dc.setAttribute('aria-label', 'Open system details: ' + sd.title);
+            const dImg = dc.querySelector('img'); if (dImg && sd.alt) dImg.setAttribute('alt', sd.alt);
+            const dCat = dc.querySelector('.sys-cat'); if (dCat && sd.kicker) dCat.textContent = sd.kicker;
+            const dTitle = dc.querySelector('.sys-title'); if (dTitle && sd.title) dTitle.textContent = sd.title;
+            const dP = dc.querySelector('.sys-body > p'); if (dP && sd.overview) dP.textContent = sd.overview;
+            const dTags = dc.querySelector('.sys-tags');
+            if (dTags && Array.isArray(sd.tags) && sd.tags.length) {
+              dTags.innerHTML = sd.tags.slice(0, 4).map(tag => '<li>' + tag + '</li>').join('');
+            }
+            const dRepo = dc.querySelector('.sys-repo-link'); if (dRepo) dRepo.textContent = 'GITHUB REPO ↗';
+            const dMore = dc.querySelector('.read-more'); if (dMore) dMore.innerHTML = 'DETAILS <i>↗</i>';
+          });
+        } else {
+          syncText('#sysHint');
+          syncAttr('#sysPrev', 'aria-label');
+          syncAttr('#sysNext', 'aria-label');
+          syncAttr('#sysTrack', 'aria-label');
+          tmp.querySelectorAll('article.sys[data-sys]').forEach(sc => {
+            const id = sc.getAttribute('data-sys');
+            const dc = el.querySelector('article.sys[data-sys="' + id + '"]');
+            if (!dc) return;
+            if (sc.hasAttribute('aria-label')) dc.setAttribute('aria-label', sc.getAttribute('aria-label'));
+            const sImg = sc.querySelector('img'), dImg = dc.querySelector('img');
+            if (sImg && dImg && sImg.hasAttribute('alt')) dImg.setAttribute('alt', sImg.getAttribute('alt'));
+            const sCat = sc.querySelector('.sys-cat'), dCat = dc.querySelector('.sys-cat');
+            if (sCat && dCat) dCat.textContent = sCat.textContent;
+            const sTitle = sc.querySelector('.sys-title'), dTitle = dc.querySelector('.sys-title');
+            if (sTitle && dTitle) dTitle.textContent = sTitle.textContent;
+            const sP = sc.querySelector('.sys-body > p'), dP = dc.querySelector('.sys-body > p');
+            if (sP && dP) dP.textContent = sP.textContent;
+            const sTags = sc.querySelector('.sys-tags'), dTags = dc.querySelector('.sys-tags');
+            if (sTags && dTags) dTags.innerHTML = sTags.innerHTML;
+            const sRepo = sc.querySelector('.sys-repo-link'), dRepo = dc.querySelector('.sys-repo-link');
+            if (sRepo && dRepo) dRepo.textContent = sRepo.textContent;
+            const sMore = sc.querySelector('.read-more'), dMore = dc.querySelector('.read-more');
+            if (sMore && dMore) dMore.innerHTML = sMore.innerHTML;
+          });
         }
-        // text node that follows each child element
-        const kids = Array.from(el.children);
-        for (let i = 0; i < kids.length; i++) {
-          const kid = kids[i];
-          const val = slots[i + 1] || '';
-          const next = kid.nextSibling;
-          if (next && next.nodeType === 3) {
-            next.nodeValue = val;
-          } else if (val) {
-            el.insertBefore(document.createTextNode(val), next);
+        return;
+      }
+      el.innerHTML = htmlStr;
+    };
+    if (!(isInitial && l === 'zh')) {
+      i18nTargets.forEach(({ el, entry }) => {
+        const t = entry[l];
+        if (!t) return;
+        if (t.html != null) {
+          patchHtmlInPlace(el, t.html);
+        } else if (t.text != null) {
+          el.textContent = t.text;
+        } else if (t.texts) {
+          const slots = t.texts;
+          // direct text node before the first child element (or at element start)
+          let lead = el.firstChild;
+          if (lead && lead.nodeType === 3) {
+            lead.nodeValue = slots[0] || '';
+          } else if (slots[0]) {
+            el.insertBefore(document.createTextNode(slots[0]), lead);
+          }
+          // text node that follows each child element
+          const kids = Array.from(el.children);
+          for (let i = 0; i < kids.length; i++) {
+            const kid = kids[i];
+            const val = slots[i + 1] || '';
+            const next = kid.nextSibling;
+            if (next && next.nodeType === 3) {
+              next.nodeValue = val;
+            } else if (val) {
+              el.insertBefore(document.createTextNode(val), next);
+            }
           }
         }
-      }
-      if (t.attrs) {
-        for (const k in t.attrs) {
-          const v = t.attrs[k];
-          if (v == null) el.removeAttribute(k); else el.setAttribute(k, v);
+        if (t.attrs) {
+          for (const k in t.attrs) {
+            const v = t.attrs[k];
+            if (v == null) el.removeAttribute(k); else el.setAttribute(k, v);
+          }
         }
-      }
-    });
+      });
+    }
+    if (typeof initImages === 'function') initImages();
+    if (typeof revealIO !== 'undefined' && revealIO) {
+      qsa('.reveal, .reveal-lines').forEach(node => {
+        if (!node.classList.contains('in')) revealIO.observe(node);
+      });
+    }
     document.documentElement.lang = l === 'en' ? 'en' : 'zh-CN';
     document.documentElement.dataset.lang = l;
     if (I18N && I18N.meta) {
