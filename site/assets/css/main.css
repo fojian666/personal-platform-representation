@@ -4730,6 +4730,12 @@ html.reduced .dossier-row::after,html.reduced .hero-landmark-bar::after{display:
 html.reduced .wt-stage {
   display: none !important;
 }
+body.wt-open .float-tab,
+body.wt-open .index {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.18s ease !important;
+}
 /* === Daily Models Brand Stack (05 About) === */
 .info-row.info-row-models {
   align-items: start;

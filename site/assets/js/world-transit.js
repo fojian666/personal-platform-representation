@@ -379,191 +379,675 @@
     ctx.clip();
   }
 
+  function drawFourPointStar(ctx, x, y, r, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    const inner = r * 0.22;
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4 - Math.PI / 2;
+      const rad = i % 2 === 0 ? r : inner;
+      const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function quadCell(idx, W, H) {
+    const mobile = W <= 640;
+    if (!mobile) {
+      const cw = W / 4;
+      return { x: idx * cw, y: 0, w: cw, h: H, mobile: false };
+    }
+    const cw = W / 2, ch = H / 2;
+    return { x: (idx % 2) * cw, y: Math.floor(idx / 2) * ch, w: cw, h: ch, mobile: true };
+  }
+
   function renderWorldScene(world, W, H, tSec, phase, p, parts) {
     if (world === 'paper') {
-      const g = ctx.createLinearGradient(0, 0, W, H);
-      g.addColorStop(0, '#F6F3EB'); g.addColorStop(0.55, '#F1EEE5'); g.addColorStop(1, '#E8E2D4');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, H);
+      const mobile = W <= 640;
+      const colTones = ['#F8F4EC', '#F4EFE4', '#EFE8DA', '#EAE2D2'];
+      const forms = [
+        { code: '01', label: 'FABLE', ver: '5.2', kind: 'fable', meta: 'AESOP · PROSE / 寓言', right: 'v5.2' },
+        { code: '02', label: 'OPUS', ver: '5.6', kind: 'opus', meta: 'HOMER · EPIC / 宏篇', right: 'v5.6' },
+        { code: '03', label: 'SONNET', ver: '5.6', kind: 'sonnet', meta: 'SHAKESPEARE · XVIII / 十四行', right: 'v5.6' },
+        { code: '04', label: 'HAIKU', ver: '5.5', kind: 'haiku', meta: 'BASHŌ · 5-7-5 / 俳句', right: 'v5.5' }
+      ];
 
-      // Subtle architectural drafting grid
-      ctx.strokeStyle = 'rgba(22,22,21,0.048)';
-      ctx.lineWidth = 1;
-      const step = 48;
-      ctx.beginPath();
-      for (let x = step; x < W; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
-      for (let y = step; y < H; y += step) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
-      ctx.stroke();
+      for (let i = 0; i < 4; i++) {
+        const c = quadCell(i, W, H);
+        const colP = easeOutCubic(clamp((tSec - i * 0.055) / 0.42, 0, 1));
+        const shiftY = (1 - colP) * (i % 2 === 0 ? 16 : -16);
+        const f = forms[i];
+        const cx = c.x + c.w * 0.5;
+        const padX = c.x + (mobile ? 14 : 28);
+        const rightX = c.x + c.w - (mobile ? 14 : 28);
 
-      // Dynamic ink-wash brush sweep arc across paper
-      const arcProg = clamp(tSec / 0.9, 0, 1);
-      ctx.save();
-      ctx.strokeStyle = 'rgba(0, 132, 168, 0.14)';
-      ctx.lineWidth = 22;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.arc(W * 0.5, H * 0.58, Math.min(W, H) * 0.38, Math.PI * 1.15, Math.PI * (1.15 + 0.72 * easeOutCubic(arcProg)));
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(22, 22, 21, 0.08)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(W * 0.5, H * 0.58, Math.min(W, H) * 0.42, Math.PI * 1.10, Math.PI * (1.10 + 0.80 * easeOutCubic(arcProg)));
-      ctx.stroke();
-      ctx.restore();
+        ctx.save();
+        ctx.beginPath(); ctx.rect(c.x, c.y, c.w + 0.5, c.h + 0.5); ctx.clip();
+
+        // Warm archival paper tone
+        ctx.fillStyle = colTones[i];
+        ctx.fillRect(c.x, c.y, c.w + 1, c.h + 1);
+
+        // Subtle ledger lines
+        ctx.strokeStyle = 'rgba(27,23,18,0.030)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        const step = mobile ? 34 : 44;
+        for (let y = c.y + step; y < c.y + c.h; y += step) {
+          ctx.moveTo(c.x, y); ctx.lineTo(c.x + c.w, y);
+        }
+        ctx.stroke();
+
+        // Hairline vertical divider + top ruler ticks
+        ctx.strokeStyle = 'rgba(154,52,18,0.18)';
+        ctx.lineWidth = 1;
+        if (!mobile && i > 0) {
+          ctx.beginPath();
+          ctx.moveTo(Math.round(c.x) + 0.5, 0); ctx.lineTo(Math.round(c.x) + 0.5, H);
+          ctx.stroke();
+        } else if (mobile) {
+          ctx.strokeRect(c.x + 0.5, c.y + 0.5, c.w - 1, c.h - 1);
+        }
+
+        if (!mobile) {
+          ctx.strokeStyle = 'rgba(154,52,18,0.18)';
+          ctx.beginPath();
+          for (let tx = c.x + 24; tx < c.x + c.w - 12; tx += 22) {
+            ctx.moveTo(tx, 16); ctx.lineTo(tx, tx % 66 === 0 ? 28 : 22);
+          }
+          ctx.stroke();
+        }
+
+        ctx.globalAlpha = colP;
+        ctx.translate(0, shiftY);
+
+        // Top folio header
+        if (!mobile || i < 2) {
+          const topY = c.y + (mobile ? 22 : 44);
+          ctx.fillStyle = 'rgba(154,52,18,0.88)';
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.font = `600 ${mobile ? 10 : 11.5}px "IBM Plex Mono", "SFMono-Regular", ui-monospace, monospace`;
+          ctx.fillText(`${f.code} / ${f.label}`, padX, topY);
+          ctx.fillStyle = 'rgba(27,23,18,0.46)';
+          ctx.textAlign = 'right';
+          ctx.fillText(f.right, rightX, topY);
+        }
+
+        // Upper focal band: real classic literary specimen typeset like a fine letterpress page
+        const textTop = mobile ? (i < 2 ? c.y + 52 : c.y + 114) : H * 0.115;
+        const serifFont = '"EB Garamond", "Instrument Serif", Georgia, serif';
+        const monoFont = '"IBM Plex Mono", "SFMono-Regular", ui-monospace, monospace';
+        const cjkFont = '"LXGW WenKai", "Noto Serif SC", "Songti SC", serif';
+
+        if (f.kind === 'fable') {
+          // Real Aesop prose block with terracotta drop-cap "T" + moral
+          const xL = padX + (mobile ? 2 : 8);
+          const lh = mobile ? 15 : 22;
+          const fs = mobile ? 11.5 : 15;
+          // Drop cap
+          ctx.fillStyle = 'rgba(154,52,18,0.92)';
+          ctx.font = `600 ${mobile ? 28 : 42}px ${serifFont}`;
+          ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+          ctx.fillText('T', xL, textTop - 2);
+
+          const dcW = mobile ? 20 : 30;
+          const lines = mobile ? [
+            'he North Wind and the',
+            'Sun disputed which was',
+            'the stronger, as a traveler',
+            'passed in a warm cloak.',
+            'Then the Sun shone gently,',
+            'and he cast it off.'
+          ] : [
+            'he North Wind and the Sun',
+            'disputed which was stronger,',
+            'when a traveler came along wrapped',
+            'in a warm cloak. The harder the Wind',
+            'blew, the tighter he drew it; then the',
+            'Sun shone gently, and he cast it off.'
+          ];
+          ctx.fillStyle = 'rgba(27,23,18,0.82)';
+          ctx.font = `400 ${fs}px ${serifFont}`;
+          lines.forEach((ln, li) => {
+            const lx = li < 2 ? xL + dcW : xL;
+            ctx.fillText(ln, lx, textTop + li * lh + 2);
+          });
+          // Hairline rule + italic moral
+          const ruleY = textTop + lines.length * lh + (mobile ? 8 : 14);
+          ctx.strokeStyle = 'rgba(154,52,18,0.34)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(xL, ruleY); ctx.lineTo(xL + (mobile ? 48 : 88), ruleY); ctx.stroke();
+          ctx.fillStyle = 'rgba(154,52,18,0.86)';
+          ctx.font = `italic 500 ${mobile ? 10.5 : 13.5}px ${serifFont}`;
+          ctx.fillText(mobile ? 'Warmth persuades where force fails.' : 'Moral — Warmth persuades where force fails.', xL, ruleY + (mobile ? 7 : 10));
+
+        } else if (f.kind === 'opus') {
+          // Real Homer Odyssey Book I opening with classical margin line numbers
+          const xL = padX + (mobile ? 2 : 8);
+          const lh = mobile ? 15 : 22;
+          const fs = mobile ? 11.5 : 15;
+          ctx.fillStyle = 'rgba(154,52,18,0.82)';
+          ctx.font = `600 ${mobile ? 8.5 : 10}px ${monoFont}`;
+          ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+          ctx.fillText('BOOK I · INVOCATION', xL, textTop);
+
+          const verse = mobile ? [
+            'Tell me, O Muse, of that',
+            'ingenious hero who travelled',
+            'far and wide after he had',
+            'sacked the town of Troy;',
+            'many cities did he visit,',
+            'and knew their minds.'
+          ] : [
+            'Tell me, O Muse, of that ingenious hero',
+            'who travelled far and wide after he had',
+            'sacked the famous town of Troy. Many',
+            'cities did he visit, and many were the',
+            'nations whose minds he came to know,',
+            'striving on the wine-dark sea to return.'
+          ];
+          const numOff = mobile ? 0 : 24;
+          verse.forEach((ln, li) => {
+            const yy = textTop + (mobile ? 16 : 22) + li * lh;
+            if (!mobile && (li === 0 || li === 4)) {
+              ctx.fillStyle = 'rgba(27,23,18,0.34)';
+              ctx.font = `500 9.5px ${monoFont}`;
+              ctx.fillText(li === 0 ? '01' : '05', xL, yy + 3);
+            }
+            ctx.fillStyle = 'rgba(27,23,18,0.84)';
+            ctx.font = `400 ${fs}px ${serifFont}`;
+            ctx.fillText(ln, xL + numOff, yy);
+          });
+          if (!mobile) {
+            ctx.fillStyle = 'rgba(27,23,18,0.46)';
+            ctx.font = `italic 400 13px ${serifFont}`;
+            ctx.fillText('— Homer, The Odyssey', xL + numOff, textTop + 22 + verse.length * lh + 10);
+          }
+
+        } else if (f.kind === 'sonnet') {
+          // Real Shakespeare Sonnet 18: quatrain + terracotta rhyming couplet
+          const xL = padX + (mobile ? 2 : 8);
+          const lh = mobile ? 15 : 21.5;
+          const fs = mobile ? 11.2 : 14.8;
+          ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+          const quatrain = mobile ? [
+            'Shall I compare thee to a',
+            'summer’s day? Thou art more',
+            'lovely and more temperate:',
+            'Rough winds do shake the'
+          ] : [
+            'Shall I compare thee to a summer’s day?',
+            'Thou art more lovely and more temperate:',
+            'Rough winds do shake the darling buds of May,',
+            'And summer’s lease hath all too short a date;'
+          ];
+          ctx.fillStyle = 'rgba(27,23,18,0.82)';
+          ctx.font = `400 ${fs}px ${serifFont}`;
+          quatrain.forEach((ln, li) => {
+            ctx.fillText(ln, xL, textTop + li * lh);
+          });
+
+          // Ellipsis divider + iconic indented couplet in warm terracotta
+          const cY = textTop + quatrain.length * lh + (mobile ? 8 : 14);
+          ctx.fillStyle = 'rgba(27,23,18,0.34)';
+          ctx.font = `500 ${mobile ? 9 : 10}px ${monoFont}`;
+          ctx.fillText('· · ·', xL, cY - (mobile ? 2 : 4));
+
+          const couplet = mobile ? [
+            'So long as men can breathe,',
+            'this gives life to thee.'
+          ] : [
+            'So long as men can breathe or eyes can see,',
+            'So long lives this, and this gives life to thee.'
+          ];
+          ctx.fillStyle = 'rgba(154,52,18,0.92)';
+          ctx.font = `italic 500 ${fs}px ${serifFont}`;
+          couplet.forEach((ln, li) => {
+            ctx.fillText(ln, xL + (mobile ? 8 : 14), cY + (mobile ? 12 : 16) + li * lh);
+          });
+
+        } else if (f.kind === 'haiku') {
+          // Real Matsuo Bashō haiku — generous zen whitespace + original Japanese + small seal
+          const baseY = mobile ? (i < 2 ? c.y + 84 : c.y + 132) : H * 0.165;
+          const lh = mobile ? 18 : 26;
+          const fs = mobile ? 12.5 : 17;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          const hLines = [
+            'An old silent pond —',
+            'A frog jumps into the pond,',
+            'splash! Silence again.'
+          ];
+          hLines.forEach((ln, li) => {
+            ctx.fillStyle = li === 1 ? 'rgba(27,23,18,0.94)' : 'rgba(27,23,18,0.74)';
+            ctx.font = `italic ${li === 1 ? 500 : 400} ${fs}px ${serifFont}`;
+            ctx.fillText(ln, cx, baseY + li * lh);
+          });
+
+          // Original Japanese line subtly below
+          ctx.fillStyle = 'rgba(27,23,18,0.46)';
+          ctx.font = `400 ${mobile ? 10.5 : 13.5}px ${cjkFont}`;
+          ctx.fillText('古池や　蛙飛びこむ　水の音', cx, baseY + 3 * lh + (mobile ? 6 : 12));
+
+          // Small crisp vermilion seal (below text on mobile, right of text on desktop)
+          const sx = mobile ? cx : cx + 114;
+          const sy = mobile ? baseY + 3 * lh + 28 : baseY + 3 * lh + 12;
+          ctx.save();
+          ctx.translate(sx, sy); ctx.rotate(-0.07);
+          ctx.strokeStyle = 'rgba(154,52,18,0.88)'; ctx.lineWidth = 1.4;
+          ctx.strokeRect(-10, -10, 20, 20);
+          ctx.fillStyle = 'rgba(154,52,18,0.92)';
+          ctx.font = '600 10.5px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('俳', 0, 1);
+          ctx.restore();
+        }
+
+        // Lower serif title + single crisp meta line (exact symmetry with Gemini & GPT)
+        if (!mobile || i >= 2) {
+          const nameY = mobile ? c.y + c.h - 68 : H * 0.77;
+          ctx.fillStyle = 'rgba(27,23,18,0.94)';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.font = `500 ${mobile ? 20 : clamp(c.w * 0.12, 28, 44)}px ${serifFont}`;
+          ctx.fillText(`${f.label} ${f.ver}`, cx, nameY);
+
+          ctx.fillStyle = 'rgba(154,52,18,0.78)';
+          ctx.font = `500 ${mobile ? 8.5 : 10.5}px ${monoFont}`;
+          ctx.fillText(f.meta, cx, nameY + (mobile ? 17 : 28));
+        }
+
+        ctx.restore();
+      }
 
       // Floating gold leaf & ink motes
       parts.forEach(pt => {
         pt.x += pt.vx; pt.y += pt.vy;
         if (pt.y < -10) pt.y = H + 10;
-        ctx.fillStyle = pt.gold ? `rgba(196,148,54,${pt.a})` : `rgba(22,22,21,${pt.a * 0.45})`;
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = pt.gold ? `rgba(196,148,54,${pt.a})` : `rgba(22,22,21,${pt.a * 0.30})`;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
       });
 
-      // Editorial border frame + vermilion seal stamp
-      const pad = Math.min(42, W * 0.045);
-      ctx.strokeStyle = 'rgba(22,22,21,0.14)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(pad, pad, W - pad * 2, H - pad * 2);
-
-      const stampP = easeOutCubic(clamp((tSec - 0.22) / 0.36, 0, 1));
-      if (stampP > 0.01) {
-        ctx.save();
-        ctx.translate(W - pad - 44, H - pad - 44);
-        ctx.rotate(-0.07);
-        ctx.scale(1.25 - 0.25 * stampP, 1.25 - 0.25 * stampP);
-        ctx.globalAlpha = 0.82 * stampP;
-        ctx.strokeStyle = '#b92b27';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(-22, -22, 44, 44);
-        ctx.strokeRect(-17, -17, 34, 34);
-        ctx.fillStyle = '#b92b27';
-        ctx.font = '600 18px serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('印', 0, 1);
-        ctx.restore();
-      }
     } else if (world === 'chrome') {
-      const g = ctx.createRadialGradient(W * 0.5, H * 0.42, 20, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
-      g.addColorStop(0, '#1e2b45'); g.addColorStop(0.45, '#0e1524'); g.addColorStop(1, '#060912');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, H);
+      const mobile = W <= 640;
+      const g = ctx.createRadialGradient(W * 0.5, H * 0.42, 20, W * 0.5, H * 0.5, Math.max(W, H) * 0.78);
+      g.addColorStop(0, '#18243a'); g.addColorStop(0.55, '#0b1220'); g.addColorStop(1, '#04070e');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
-      // Liquid mercury moonlit wave ribbons
-      for (let k = 0; k < 7; k++) {
-        const yBase = H * (0.22 + k * 0.105);
+      // Subtle liquid-silver wave lines across entire backdrop
+      ctx.strokeStyle = 'rgba(195,220,255,0.08)'; ctx.lineWidth = 1;
+      for (let k = 0; k < 5; k++) {
+        const yBase = H * (0.28 + k * 0.12);
         ctx.beginPath();
-        for (let x = 0; x <= W; x += 20) {
-          const y = yBase + Math.sin(x * 0.008 + tSec * (1.8 + k * 0.25) + k) * (14 + k * 2.5);
-          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        for (let x = 0; x <= W; x += 24) {
+          const yy = yBase + Math.sin(x * 0.009 + tSec * 1.4 + k * 0.9) * 12;
+          if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
         }
-        ctx.strokeStyle = k % 2 === 0 ? 'rgba(218,234,255,0.22)' : 'rgba(130,175,245,0.14)';
-        ctx.lineWidth = k === 3 ? 2.2 : 1.2;
         ctx.stroke();
       }
 
-      // Rotating concentric liquid silver rings
-      const r0 = Math.min(W, H) * 0.34;
-      ctx.save();
-      ctx.translate(W * 0.5, H * 0.5);
-      ctx.rotate(tSec * 0.45);
-      ctx.strokeStyle = 'rgba(214,230,255,0.28)';
-      ctx.lineWidth = 1.4;
-      ctx.setLineDash([48, 22, 12, 22]);
-      ctx.beginPath(); ctx.arc(0, 0, r0, 0, Math.PI * 2); ctx.stroke();
-      ctx.rotate(-tSec * 0.85);
-      ctx.setLineDash([28, 34]);
-      ctx.strokeStyle = 'rgba(148,190,255,0.22)';
-      ctx.beginPath(); ctx.arc(0, 0, r0 * 0.72, 0, Math.PI * 2); ctx.stroke();
-      ctx.restore();
+      const elems = [
+        { z: '06', sym: 'C', name: 'CARBON', mass: 'Z=06 · 12.011 u', kind: 'carbon', tier: 'v4' },
+        { z: '10', sym: 'Ne', name: 'NEON', mass: 'Z=10 · 20.180 u', kind: 'neon', tier: 'v4' },
+        { z: '02', sym: 'He', name: 'HELIUM', mass: 'Z=02 · 4.0026 u', kind: 'helium', tier: 'std' },
+        { z: '01', sym: 'H', name: 'HYDROGEN', mass: 'Z=01 · 1.008 u', kind: 'hydrogen', tier: 'v4' }
+      ];
 
-      // Specular metallic sheen sweeping diagonally
+      for (let i = 0; i < 4; i++) {
+        const c = quadCell(i, W, H);
+        const colP = easeOutCubic(clamp((tSec - i * 0.055) / 0.42, 0, 1));
+        const el = elems[i];
+        const cx = c.x + c.w * 0.5;
+        const padX = c.x + (mobile ? 14 : 26);
+        const rightX = c.x + c.w - (mobile ? 14 : 26);
+
+        ctx.save();
+        ctx.beginPath(); ctx.rect(c.x, c.y, c.w + 0.5, c.h + 0.5); ctx.clip();
+
+        // Subtle alternating depth tint
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(10,18,34,0.34)' : 'rgba(16,28,50,0.18)';
+        ctx.fillRect(c.x, c.y, c.w + 1, c.h + 1);
+
+        // Crisp silver meridian divider + ruler ticks
+        ctx.strokeStyle = 'rgba(200,224,255,0.20)'; ctx.lineWidth = 1;
+        if (!mobile && i > 0) {
+          ctx.beginPath();
+          ctx.moveTo(Math.round(c.x) + 0.5, 0); ctx.lineTo(Math.round(c.x) + 0.5, H);
+          ctx.stroke();
+        } else if (mobile) {
+          ctx.strokeRect(c.x + 0.5, c.y + 0.5, c.w - 1, c.h - 1);
+        }
+
+        if (!mobile) {
+          ctx.strokeStyle = 'rgba(200,224,255,0.15)';
+          ctx.beginPath();
+          for (let tx = c.x + 24; tx < c.x + c.w - 12; tx += 22) {
+            ctx.moveTo(tx, 16); ctx.lineTo(tx, tx % 66 === 0 ? 28 : 22);
+          }
+          ctx.stroke();
+        }
+
+        ctx.globalAlpha = colP;
+
+        // Top metadata row (skip inner seam on mobile)
+        if (!mobile || i < 2) {
+          const topY = c.y + (mobile ? 22 : 44);
+          ctx.fillStyle = 'rgba(218,234,255,0.86)';
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.font = `600 ${mobile ? 10 : 11.5}px "IBM Plex Mono", "SFMono-Regular", ui-monospace, monospace`;
+          ctx.fillText(`${el.z} / ${el.sym}`, padX, topY);
+          drawFourPointStar(ctx, rightX - 6, topY, mobile ? 7 : 9, 'rgba(215,234,255,0.78)');
+        }
+
+        // Upper focal band: glowing atomic / crystalline emblem (GPT-grade precision!)
+        const by = mobile ? (i < 2 ? c.y + c.h * 0.44 : c.y + c.h * 0.62) : H * 0.225;
+        const br = mobile ? 36 : Math.min(c.w * 0.21, 70);
+
+        ctx.save();
+        ctx.translate(cx, by);
+
+        // Soft ice-silver atomic glow
+        const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, br * 1.25);
+        glow.addColorStop(0, 'rgba(220,238,255,0.44)');
+        glow.addColorStop(0.32, 'rgba(130,180,255,0.16)');
+        glow.addColorStop(1, 'rgba(130,180,255,0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(0, 0, br * 1.25, 0, Math.PI * 2); ctx.fill();
+
+        if (el.kind === 'carbon') {
+          // Crystalline graphene hexagon + outer orbital + glowing valence nodes + crisp 'C'
+          ctx.strokeStyle = 'rgba(186,214,255,0.30)'; ctx.lineWidth = 1; ctx.setLineDash([4, 6]);
+          ctx.beginPath(); ctx.arc(0, 0, br * 0.94, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+
+          ctx.rotate(tSec * 0.12);
+          // Outer & inner hexagons
+          [0.72, 0.48].forEach((rf, hi) => {
+            ctx.strokeStyle = hi === 0 ? 'rgba(226,240,255,0.82)' : 'rgba(155,198,255,0.42)';
+            ctx.lineWidth = hi === 0 ? 1.35 : 1;
+            ctx.beginPath();
+            for (let k = 0; k < 6; k++) {
+              const a = (k / 6) * Math.PI * 2 - Math.PI / 6;
+              const px = Math.cos(a) * br * rf, py = Math.sin(a) * br * rf;
+              if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.closePath(); ctx.stroke();
+            if (hi === 0) {
+              for (let k = 0; k < 6; k++) {
+                const a = (k / 6) * Math.PI * 2 - Math.PI / 6;
+                ctx.fillStyle = '#eef6ff';
+                ctx.beginPath(); ctx.arc(Math.cos(a) * br * rf, Math.sin(a) * br * rf, 2.8, 0, Math.PI * 2); ctx.fill();
+              }
+            }
+          });
+          drawFourPointStar(ctx, 0, 0, br * 0.30, '#f4f9ff');
+
+        } else if (el.kind === 'neon') {
+          // Glowing noble-gas triple tilted orbital shells + 8 bright electrons
+          ctx.strokeStyle = 'rgba(180,212,255,0.28)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(0, 0, br * 0.90, 0, Math.PI * 2); ctx.stroke();
+
+          [0, Math.PI / 3, -Math.PI / 3].forEach((tilt, ti) => {
+            ctx.save();
+            ctx.rotate(tilt + tSec * 0.14);
+            ctx.strokeStyle = ti === 0 ? 'rgba(232,244,255,0.72)' : 'rgba(155,198,255,0.48)';
+            ctx.lineWidth = 1.15;
+            ctx.beginPath(); ctx.ellipse(0, 0, br * 0.88, br * 0.32, 0, 0, Math.PI * 2); ctx.stroke();
+            // 2 electrons per ellipse + 2 on inner core
+            const speed = ti % 2 === 0 ? 0.9 : -0.75;
+            [0, Math.PI].forEach(off => {
+              const a = tSec * speed + off + ti * 1.1;
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath(); ctx.arc(Math.cos(a) * br * 0.88, Math.sin(a) * br * 0.32, 2.8, 0, Math.PI * 2); ctx.fill();
+            });
+            ctx.restore();
+          });
+          // Luminous core
+          ctx.fillStyle = 'rgba(240,248,255,0.95)';
+          ctx.beginPath(); ctx.arc(0, 0, br * 0.18, 0, Math.PI * 2); ctx.fill();
+
+        } else if (el.kind === 'helium') {
+          // Pure symmetric twin-orbit helium atom (orthogonal ellipses + 2 opposing bright electrons)
+          ctx.strokeStyle = 'rgba(180,212,255,0.28)'; ctx.lineWidth = 1; ctx.setLineDash([4, 6]);
+          ctx.beginPath(); ctx.arc(0, 0, br * 0.90, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+
+          [Math.PI / 4, -Math.PI / 4].forEach((tilt, ti) => {
+            ctx.save();
+            ctx.rotate(tilt);
+            ctx.strokeStyle = 'rgba(220,238,255,0.68)'; ctx.lineWidth = 1.25;
+            ctx.beginPath(); ctx.ellipse(0, 0, br * 0.84, br * 0.36, 0, 0, Math.PI * 2); ctx.stroke();
+            const a = tSec * (ti === 0 ? 1.15 : -1.15) + ti * Math.PI * 0.5;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(Math.cos(a) * br * 0.84, Math.sin(a) * br * 0.36, 3.2, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          });
+          // Twin tightly bound nucleon dots
+          ctx.fillStyle = 'rgba(240,248,255,0.92)';
+          ctx.beginPath(); ctx.arc(-4.2, -2, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(165,204,255,0.85)';
+          ctx.beginPath(); ctx.arc(4.2, 2, 4.5, 0, Math.PI * 2); ctx.fill();
+
+        } else if (el.kind === 'hydrogen') {
+          // Minimalist probability wave rings + single orbiting electron + radiant proton core
+          [0.38, 0.64, 0.90].forEach((rf, ri) => {
+            ctx.strokeStyle = ri === 2 ? 'rgba(220,236,255,0.52)' : `rgba(165,204,255,${0.42 - ri * 0.08})`;
+            ctx.lineWidth = ri === 2 ? 1.25 : 1;
+            if (ri < 2) ctx.setLineDash([4, 6]); else ctx.setLineDash([]);
+            ctx.beginPath(); ctx.arc(0, 0, br * rf, 0, Math.PI * 2); ctx.stroke();
+          });
+          ctx.setLineDash([]);
+          const ea = tSec * 0.95 - 0.6;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(Math.cos(ea) * br * 0.90, Math.sin(ea) * br * 0.90, 3.6, 0, Math.PI * 2); ctx.fill();
+          // Single radiant proton
+          ctx.fillStyle = 'rgba(245,250,255,0.96)';
+          ctx.beginPath(); ctx.arc(0, 0, br * 0.16, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+
+        // Lower serif title + crisp atomic metadata line (identical balance to GPT!)
+        if (!mobile || i >= 2) {
+          const nameY = mobile ? c.y + c.h - 68 : H * 0.77;
+          ctx.fillStyle = 'rgba(240,246,255,0.95)';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.font = `500 ${mobile ? 20 : clamp(c.w * 0.12, 28, 44)}px "EB Garamond", "Instrument Serif", Georgia, serif`;
+          ctx.fillText(el.name, cx, nameY);
+
+          ctx.fillStyle = 'rgba(186,214,255,0.72)';
+          ctx.font = `500 ${mobile ? 8.5 : 10.5}px "IBM Plex Mono", "SFMono-Regular", ui-monospace, monospace`;
+          ctx.fillText(el.mass, cx, nameY + (mobile ? 17 : 28));
+        }
+
+        ctx.restore();
+      }
+
+      // Diagonal liquid-silver sheen
       const sweepX = lerp(-W * 0.35, W * 1.35, easeInOutCubic(clamp(tSec / 1.15, 0, 1)));
       const sg = ctx.createLinearGradient(sweepX - 180, 0, sweepX + 180, H * 0.4);
       sg.addColorStop(0, 'rgba(255,255,255,0)');
-      sg.addColorStop(0.45, 'rgba(205,226,255,0.12)');
-      sg.addColorStop(0.52, 'rgba(255,255,255,0.26)');
-      sg.addColorStop(0.60, 'rgba(155,196,255,0.10)');
+      sg.addColorStop(0.45, 'rgba(205,226,255,0.09)');
+      sg.addColorStop(0.52, 'rgba(255,255,255,0.20)');
+      sg.addColorStop(0.60, 'rgba(155,196,255,0.08)');
       sg.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = sg;
-      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
 
-      // Floating mercury beads (zero per-frame gradient allocation)
-      for (let i = 0; i < parts.length; i++) {
+      for (let i = 0; i < Math.min(28, parts.length); i++) {
         const pt = parts[i];
         pt.x += pt.vx; pt.y += pt.vy;
-        const pulse = 0.75 + 0.25 * Math.sin(tSec * 3.5 + pt.ph);
-        ctx.fillStyle = `rgba(175,205,245,${0.32 * pulse})`;
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = `rgba(255,255,255,${0.82 * pulse})`;
-        ctx.beginPath(); ctx.arc(pt.x - pt.r * 0.28, pt.y - pt.r * 0.28, pt.r * 0.38, 0, Math.PI * 2); ctx.fill();
+        const pulse = 0.7 + 0.3 * Math.sin(tSec * 3.5 + pt.ph);
+        ctx.fillStyle = `rgba(220,236,255,${0.44 * pulse})`;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r * 0.48, 0, Math.PI * 2); ctx.fill();
       }
+
     } else if (world === 'stars') {
+      const mobile = W <= 640;
       const g = ctx.createRadialGradient(W * 0.5, H * 0.5, 10, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
       g.addColorStop(0, '#0f1f4a'); g.addColorStop(0.55, '#070e24'); g.addColorStop(1, '#02040b');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
-      const cx = W * 0.5, cy = H * 0.5;
+      const cxAll = W * 0.5, cyAll = H * 0.5;
       const warpFactor = phase === 'enter' ? (1 - p * 0.65) : (phase === 'exit' ? 0.35 + p * 0.9 : 0.22);
       const anchors = [];
 
       parts.forEach(st => {
-        st.z -= st.speed * 0.012 * (0.6 + warpFactor * 2.2);
+        st.z -= st.speed * 0.011 * (0.6 + warpFactor * 1.9);
         if (st.z <= 0.08) st.z = 1.0;
         const rNow = (st.dist / st.z) * Math.min(W, H) * 0.42;
-        const rPrev = (st.dist / Math.min(1.05, st.z + 0.045 * (0.4 + warpFactor * 2.4))) * Math.min(W, H) * 0.42;
-        const x = cx + Math.cos(st.ang) * rNow;
-        const y = cy + Math.sin(st.ang) * rNow;
-        const px = cx + Math.cos(st.ang) * rPrev;
-        const py = cy + Math.sin(st.ang) * rPrev;
-        const alpha = clamp(1.15 - st.z, 0.15, 0.95);
+        const rPrev = (st.dist / Math.min(1.05, st.z + 0.04 * (0.4 + warpFactor * 2.1))) * Math.min(W, H) * 0.42;
+        const x = cxAll + Math.cos(st.ang) * rNow, y = cyAll + Math.sin(st.ang) * rNow;
+        const px = cxAll + Math.cos(st.ang) * rPrev, py = cyAll + Math.sin(st.ang) * rPrev;
+        const alpha = clamp(1.0 - st.z, 0.12, 0.72);
 
-        ctx.strokeStyle = `hsla(${st.hue}, 90%, 86%, ${alpha * 0.65})`;
-        ctx.lineWidth = st.r * (0.7 + (1 - st.z) * 0.8);
+        ctx.strokeStyle = `hsla(${st.hue}, 88%, 86%, ${alpha * 0.48})`;
+        ctx.lineWidth = st.r * (0.6 + (1 - st.z) * 0.65);
         ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
 
         ctx.fillStyle = `rgba(240,247,255,${alpha})`;
-        ctx.beginPath(); ctx.arc(x, y, st.r, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, st.r * 0.9, 0, Math.PI * 2); ctx.fill();
 
-        if (st.anchor && x > 40 && x < W - 40 && y > 40 && y < H - 40) {
-          anchors.push({ x, y, a: alpha });
-        }
+        if (st.anchor && x > 40 && x < W - 40 && y > 40 && y < H - 40) anchors.push({ x, y, a: alpha });
       });
 
-      // Constellation connecting lines
-      ctx.lineWidth = 0.85;
+      ctx.lineWidth = 0.75;
       for (let i = 0; i < anchors.length; i++) {
         for (let j = i + 1; j < anchors.length; j++) {
           const d = Math.hypot(anchors[i].x - anchors[j].x, anchors[i].y - anchors[j].y);
-          if (d < Math.min(W, H) * 0.24) {
-            ctx.strokeStyle = `rgba(155,195,255,${(1 - d / (Math.min(W, H) * 0.24)) * 0.32})`;
-            ctx.beginPath();
-            ctx.moveTo(anchors[i].x, anchors[i].y);
-            ctx.lineTo(anchors[j].x, anchors[j].y);
-            ctx.stroke();
+          if (d < Math.min(W, H) * 0.22) {
+            ctx.strokeStyle = `rgba(155,195,255,${(1 - d / (Math.min(W, H) * 0.22)) * 0.24})`;
+            ctx.beginPath(); ctx.moveTo(anchors[i].x, anchors[i].y); ctx.lineTo(anchors[j].x, anchors[j].y); ctx.stroke();
           }
         }
       }
 
-      // Dual counter-rotating celestial astrolabe rings
-      const rad = Math.min(W, H) * 0.34;
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(tSec * 0.22);
-      ctx.strokeStyle = 'rgba(165,202,255,0.26)';
-      ctx.lineWidth = 1;
-      ctx.setLineDash([6, 8]);
-      ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(rad, 0, 3.2, 0, Math.PI * 2); ctx.fill();
-      ctx.rotate(-tSec * 0.55);
-      ctx.setLineDash([]);
-      ctx.strokeStyle = 'rgba(130,175,255,0.18)';
-      ctx.beginPath(); ctx.arc(0, 0, rad * 0.68, 0, Math.PI * 2); ctx.stroke();
-      ctx.restore();
+      const bodies = [
+        { code: '01', name: 'ASTRA', ver: '6.3', meta: 'MAG −1.5 · STAR', ra: '00h 00m', kind: 'astra' },
+        { code: '02', name: 'SOL', ver: '6.2', meta: 'G2V · HELIOS', ra: '06h 00m', kind: 'sol' },
+        { code: '03', name: 'TERRA', ver: '6.1', meta: '23.5° · PLANET', ra: '12h 00m', kind: 'terra' },
+        { code: '04', name: 'LUNA', ver: '6', meta: 'PHASE 0.25 · MOON', ra: '18h 00m', kind: 'luna' }
+      ];
+
+      for (let i = 0; i < 4; i++) {
+        const c = quadCell(i, W, H);
+        const colP = easeOutCubic(clamp((tSec - i * 0.055) / 0.42, 0, 1));
+        const b = bodies[i];
+        const cx = c.x + c.w * 0.5;
+        const padX = c.x + (mobile ? 14 : 26);
+        const rightX = c.x + c.w - (mobile ? 14 : 26);
+
+        ctx.save();
+        ctx.beginPath(); ctx.rect(c.x, c.y, c.w + 0.5, c.h + 0.5); ctx.clip();
+
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(5,10,24,0.34)' : 'rgba(9,16,36,0.22)';
+        ctx.fillRect(c.x, c.y, c.w + 1, c.h + 1);
+
+        ctx.strokeStyle = 'rgba(243,210,140,0.22)'; ctx.lineWidth = 1;
+        if (!mobile && i > 0) {
+          ctx.beginPath();
+          ctx.moveTo(Math.round(c.x) + 0.5, 0); ctx.lineTo(Math.round(c.x) + 0.5, H);
+          ctx.stroke();
+        } else if (mobile) {
+          ctx.strokeRect(c.x + 0.5, c.y + 0.5, c.w - 1, c.h - 1);
+        }
+
+        if (!mobile) {
+          ctx.strokeStyle = 'rgba(243,210,140,0.16)';
+          ctx.beginPath();
+          for (let tx = c.x + 24; tx < c.x + c.w - 12; tx += 22) {
+            ctx.moveTo(tx, 16); ctx.lineTo(tx, tx % 66 === 0 ? 28 : 22);
+          }
+          ctx.stroke();
+        }
+
+        ctx.globalAlpha = colP;
+        const topY = c.y + (mobile ? 22 : 44);
+        ctx.fillStyle = 'rgba(243,210,140,0.84)'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.font = `600 ${mobile ? 10 : 11.5}px "IBM Plex Mono", "SFMono-Regular", ui-monospace, monospace`;
+        ctx.fillText(`${b.code} / ${b.ra}`, padX, topY);
+        ctx.fillStyle = 'rgba(220,232,255,0.48)'; ctx.textAlign = 'right';
+        ctx.fillText(`v${b.ver}`, rightX, topY);
+
+        const by = mobile ? c.y + c.h * 0.44 : H * 0.22;
+        const br = mobile ? 34 : Math.min(c.w * 0.21, 68);
+        ctx.save(); ctx.translate(cx, by);
+
+        if (b.kind === 'astra') {
+          const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, br * 1.15);
+          glow.addColorStop(0, 'rgba(255,250,235,0.88)');
+          glow.addColorStop(0.25, 'rgba(243,210,140,0.34)');
+          glow.addColorStop(1, 'rgba(243,210,140,0)');
+          ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, br * 1.15, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(243,210,140,0.34)'; ctx.lineWidth = 1; ctx.setLineDash([4, 6]);
+          ctx.beginPath(); ctx.arc(0, 0, br * 0.92, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+          ctx.strokeStyle = 'rgba(255,248,230,0.88)'; ctx.lineWidth = 1.4;
+          ctx.rotate(tSec * 0.12);
+          for (let s = 0; s < 4; s++) {
+            const len = s % 2 === 0 ? br * 1.05 : br * 0.62;
+            const ang = (s * Math.PI) / 4;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ang) * -len, Math.sin(ang) * -len);
+            ctx.lineTo(Math.cos(ang) * len, Math.sin(ang) * len);
+            ctx.stroke();
+          }
+          drawFourPointStar(ctx, 0, 0, br * 0.42, '#fff9eb');
+        } else if (b.kind === 'sol') {
+          const glow = ctx.createRadialGradient(0, 0, br * 0.18, 0, 0, br * 1.12);
+          glow.addColorStop(0, 'rgba(255,238,195,0.68)');
+          glow.addColorStop(0.55, 'rgba(243,210,140,0.16)');
+          glow.addColorStop(1, 'rgba(243,210,140,0)');
+          ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, br * 1.12, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(255,244,214,0.92)'; ctx.beginPath(); ctx.arc(0, 0, br * 0.36, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(243,210,140,0.42)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(0, 0, br * 0.62, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 0, br * 0.88, 0, Math.PI * 2); ctx.stroke();
+          ctx.rotate(tSec * 0.18);
+          for (let t = 0; t < 24; t++) {
+            const ang = (t / 24) * Math.PI * 2;
+            const r1 = t % 2 === 0 ? br * 0.72 : br * 0.79, r2 = br * 0.88;
+            ctx.strokeStyle = t % 6 === 0 ? 'rgba(255,236,188,0.82)' : 'rgba(243,210,140,0.38)';
+            ctx.beginPath(); ctx.moveTo(Math.cos(ang) * r1, Math.sin(ang) * r1); ctx.lineTo(Math.cos(ang) * r2, Math.sin(ang) * r2); ctx.stroke();
+          }
+        } else if (b.kind === 'terra') {
+          ctx.rotate(-0.41);
+          ctx.strokeStyle = 'rgba(182,216,255,0.68)'; ctx.lineWidth = 1.15;
+          ctx.beginPath(); ctx.arc(0, 0, br * 0.66, 0, Math.PI * 2); ctx.stroke();
+          [-0.45, 0, 0.45].forEach(lat => {
+            const y = br * 0.66 * lat, w = Math.sqrt(Math.max(0, 1 - lat * lat)) * br * 0.66;
+            ctx.strokeStyle = lat === 0 ? 'rgba(243,210,140,0.52)' : 'rgba(182,216,255,0.32)';
+            ctx.beginPath(); ctx.ellipse(0, y, w, w * 0.22, 0, 0, Math.PI * 2); ctx.stroke();
+          });
+          [0.32, 0.72].forEach(sc => {
+            ctx.strokeStyle = 'rgba(182,216,255,0.34)';
+            ctx.beginPath(); ctx.ellipse(0, 0, br * 0.66 * sc, br * 0.66, 0, 0, Math.PI * 2); ctx.stroke();
+          });
+          ctx.strokeStyle = 'rgba(243,210,140,0.44)';
+          ctx.beginPath(); ctx.moveTo(0, -br * 0.94); ctx.lineTo(0, br * 0.94); ctx.stroke();
+          ctx.strokeStyle = 'rgba(243,210,140,0.55)';
+          ctx.beginPath(); ctx.ellipse(0, 0, br * 1.08, br * 0.28, 0.16, 0, Math.PI * 2); ctx.stroke();
+          const satA = tSec * 0.9;
+          ctx.fillStyle = '#fff9eb';
+          ctx.beginPath(); ctx.arc(Math.cos(satA) * br * 1.08, Math.sin(satA) * br * 0.28, 2.8, 0, Math.PI * 2); ctx.fill();
+        } else if (b.kind === 'luna') {
+          ctx.strokeStyle = 'rgba(205,222,250,0.30)'; ctx.setLineDash([4, 6]); ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(0, 0, br * 0.94, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+          ctx.strokeStyle = 'rgba(220,234,255,0.34)';
+          ctx.beginPath(); ctx.arc(0, 0, br * 0.62, 0, Math.PI * 2); ctx.stroke();
+          ctx.save(); ctx.beginPath(); ctx.arc(0, 0, br * 0.62, 0, Math.PI * 2); ctx.clip();
+          ctx.fillStyle = 'rgba(244,239,228,0.92)'; ctx.beginPath(); ctx.arc(0, 0, br * 0.62, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#091229'; ctx.beginPath(); ctx.arc(br * 0.28, -br * 0.12, br * 0.58, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        const nameY = mobile ? c.y + c.h - 32 : H * 0.77;
+        ctx.fillStyle = 'rgba(244,239,228,0.94)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = `500 ${mobile ? 20 : clamp(c.w * 0.12, 26, 44)}px "EB Garamond", "Instrument Serif", Georgia, serif`;
+        ctx.fillText(b.name + (b.kind === 'luna' ? ' 6' : ` ${b.ver}`), cx, nameY);
+        ctx.fillStyle = 'rgba(243,210,140,0.68)';
+        ctx.font = `500 ${mobile ? 8.5 : 10.5}px "IBM Plex Mono", "SFMono-Regular", ui-monospace, monospace`;
+        ctx.fillText(b.meta, cx, nameY + (mobile ? 17 : 28));
+
+        ctx.restore();
+      }
     } else if (world === 'holo') {
       const g = ctx.createLinearGradient(0, 0, W, H);
       g.addColorStop(0, '#120826'); g.addColorStop(0.5, '#211042'); g.addColorStop(1, '#0d071e');
@@ -814,8 +1298,9 @@
     stageEl.classList.toggle('is-en', isEn);
     stageEl.classList.remove('is-enter', 'is-hold', 'is-exit');
     stageEl.classList.add('is-open');
+    document.body.classList.add('wt-open');
 
-    if (wmEl) wmEl.textContent = toMeta.num;
+    if (wmEl) wmEl.textContent = (toWorld === 'paper' || toWorld === 'chrome' || toWorld === 'stars') ? '' : toMeta.num;
     if (routeFromEl) routeFromEl.textContent = fromMeta.code;
     if (routeToEl) routeToEl.textContent = toMeta.code;
     if (citeEl) citeEl.textContent = isEn ? toMeta.enCite : toMeta.zhCite;
@@ -876,6 +1361,7 @@
       } else {
         ctx.clearRect(0, 0, dims.W, dims.H);
         stageEl.classList.remove('is-open', 'is-enter', 'is-hold', 'is-exit');
+        document.body.classList.remove('wt-open');
         const done = st.onComplete;
         active = null;
         rafId = 0;
