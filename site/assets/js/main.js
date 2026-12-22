@@ -1472,16 +1472,14 @@
   let dossierHovering = false;
   let heroOrbiting = false;
 
-  const hlbBar = qs('#heroLandmarkBar');
-  const hlbBtn = qs('#heroLandmarkBtn');
-  const hlbIdx = qs('#heroLandmarkIdx');
-  const hlbName = qs('#heroLandmarkName');
-  const hlbCta = qs('#heroLandmarkCta');
-  const hlbPrev = qs('#heroLandmarkPrev');
-  const hlbNext = qs('#heroLandmarkNext');
-
   function syncHeroLandmarkBar() {
+    const hlbBar = qs('#heroLandmarkBar');
     if (!hlbBar) return;
+    const hlbIdx = qs('#heroLandmarkIdx', hlbBar);
+    const hlbName = qs('#heroLandmarkName', hlbBar);
+    const hlbCta = qs('#heroLandmarkCta', hlbBar);
+    const hlbPrev = qs('#heroLandmarkPrev', hlbBar);
+    const hlbNext = qs('#heroLandmarkNext', hlbBar);
     if (heroLandmarkKey === 'gate') {
       if (hlbIdx) hlbIdx.textContent = '00 / 06';
       if (hlbName) hlbName.textContent = lang === 'en' ? 'Xianlin South Gate' : '仙林南大门';
@@ -1540,7 +1538,7 @@
     }, 170);
   }
   function restartHeroAutoBar() {
-    [dossierEl, hlbBar].forEach(el => {
+    [dossierEl, qs('#heroLandmarkBar')].forEach(el => {
       if (!el) return;
       el.classList.remove('is-ticking');
       void el.offsetWidth;
@@ -1551,7 +1549,7 @@
     if (heroLandmarkTimer) { clearInterval(heroLandmarkTimer); heroLandmarkTimer = 0; }
     html.classList.remove('hero-auto-running');
     if (dossierEl) dossierEl.classList.remove('is-ticking');
-    if (hlbBar) hlbBar.classList.remove('is-ticking');
+    const _hb = qs('#heroLandmarkBar'); if (_hb) _hb.classList.remove('is-ticking');
   }
   function startHeroLandmarkAuto() {
     stopHeroLandmarkAuto();
@@ -1619,21 +1617,23 @@
       openLandmark(row.dataset.landmark, row, e);
     });
   }
-  if (hlbBtn) {
-    hlbBtn.addEventListener('click', e => {
-      SFX.click();
-      stopHeroLandmarkAuto();
-      const targetId = heroLandmarkKey === 'gate' ? 'b1' : heroLandmarkKey;
-      showDossierPlate(targetId);
-      openLandmark(targetId, hlbBtn, e);
+  if (hero) {
+    hero.addEventListener('click', e => {
+      const prevBtn = e.target && e.target.closest && e.target.closest('#heroLandmarkPrev');
+      if (prevBtn) { SFX.click(); stepHeroLandmark(-1); return; }
+      const nextBtn = e.target && e.target.closest && e.target.closest('#heroLandmarkNext');
+      if (nextBtn) { SFX.click(); stepHeroLandmark(1); return; }
+      const openBtn = e.target && e.target.closest && e.target.closest('#heroLandmarkBtn');
+      if (openBtn) {
+        SFX.click();
+        stopHeroLandmarkAuto();
+        const targetId = heroLandmarkKey === 'gate' ? 'b1' : heroLandmarkKey;
+        showDossierPlate(targetId);
+        openLandmark(targetId, openBtn, e);
+      }
     });
   }
-  if (hlbPrev) {
-    hlbPrev.addEventListener('click', () => { SFX.click(); stepHeroLandmark(-1); });
-  }
-  if (hlbNext) {
-    hlbNext.addEventListener('click', () => { SFX.click(); stepHeroLandmark(1); });
-  }
+  window.addEventListener('archive:lang', syncHeroLandmarkBar);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stopHeroLandmarkAuto();
     else startHeroLandmarkAuto();
