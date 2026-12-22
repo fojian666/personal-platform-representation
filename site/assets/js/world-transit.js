@@ -471,7 +471,7 @@
           const topY = c.y + (mobile ? 22 : 44) + (c.y === 0 ? quadTopInset : 0);
           ctx.fillStyle = 'rgba(154,52,18,0.88)';
           ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-          ctx.font = `600 ${mobile ? 10 : 11.5}px "IBM Plex Mono", "SFMono-Regular", ui-monospace, monospace`;
+          ctx.font = `600 ${mobile ? 10 : 11.5}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "LXGW WenKai", sans-serif`;
           ctx.fillText(`${f.code} / ${f.label}`, padX, topY);
           ctx.fillStyle = 'rgba(27,23,18,0.46)';
           ctx.textAlign = 'right';
@@ -479,16 +479,16 @@
         }
 
         // Upper focal band: real classic literary specimen typeset like a fine letterpress page
-        const textTop = mobile ? (i < 2 ? c.y + 52 + quadTopInset : c.y + 114) : (H * 0.115 + quadTopInset * 0.65);
+        const textTop = mobile ? (i < 2 ? c.y + 46 + quadTopInset : c.y + 110) : (c.y + 44 + (c.y === 0 ? quadTopInset : 0) + 24);
         const serifFont = '"EB Garamond", "Instrument Serif", Georgia, serif';
-        const monoFont = '"IBM Plex Mono", "SFMono-Regular", ui-monospace, monospace';
+        const monoFont = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "LXGW WenKai", sans-serif';
         const cjkFont = '"LXGW WenKai", "Noto Serif SC", "Songti SC", serif';
 
         if (f.kind === 'fable') {
           // Real Aesop prose block with terracotta drop-cap "T" + moral
           const xL = padX + (mobile ? 2 : 8);
-          const lh = mobile ? 15 : 22;
-          const fs = mobile ? 11.5 : 15;
+          const lh = mobile ? 14.5 : 19.5;
+          const fs = mobile ? 11.5 : 14.2;
           // Drop cap
           ctx.fillStyle = 'rgba(154,52,18,0.92)';
           ctx.font = `600 ${mobile ? 28 : 42}px ${serifFont}`;
@@ -528,8 +528,8 @@
         } else if (f.kind === 'opus') {
           // Real Homer Odyssey Book I opening with classical margin line numbers
           const xL = padX + (mobile ? 2 : 8);
-          const lh = mobile ? 15 : 22;
-          const fs = mobile ? 11.5 : 15;
+          const lh = mobile ? 14.5 : 19.5;
+          const fs = mobile ? 11.5 : 14.2;
           ctx.fillStyle = 'rgba(154,52,18,0.82)';
           ctx.font = `600 ${mobile ? 8.5 : 10}px ${monoFont}`;
           ctx.textAlign = 'left'; ctx.textBaseline = 'top';
@@ -640,7 +640,7 @@
           ctx.strokeStyle = 'rgba(154,52,18,0.88)'; ctx.lineWidth = 1.4;
           ctx.strokeRect(-10, -10, 20, 20);
           ctx.fillStyle = 'rgba(154,52,18,0.92)';
-          ctx.font = '600 10.5px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.font = '600 10.5px "LXGW WenKai", "Hiragino Mincho ProN", "Songti SC", serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText('俳', 0, 1);
           ctx.restore();
         }
@@ -735,7 +735,7 @@
           const topY = c.y + (mobile ? 22 : 44) + (c.y === 0 ? quadTopInset : 0);
           ctx.fillStyle = 'rgba(218,234,255,0.86)';
           ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-          ctx.font = `600 ${mobile ? 10 : 11.5}px "IBM Plex Mono", "SFMono-Regular", ui-monospace, monospace`;
+          ctx.font = `600 ${mobile ? 10 : 11.5}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "LXGW WenKai", sans-serif`;
           ctx.fillText(`${el.z} / ${el.sym}`, padX, topY);
           drawFourPointStar(ctx, rightX - 6, topY, mobile ? 7 : 9, 'rgba(215,234,255,0.78)');
         }
@@ -854,7 +854,7 @@
           ctx.fillText(el.name, cx, nameY);
 
           ctx.fillStyle = 'rgba(186,214,255,0.72)';
-          ctx.font = `500 ${mobile ? 8.5 : 10.5}px "IBM Plex Mono", "SFMono-Regular", ui-monospace, monospace`;
+          ctx.font = `500 ${mobile ? 8.5 : 10.5}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "LXGW WenKai", sans-serif`;
           ctx.fillText(el.mass, cx, nameY + (mobile ? 17 : 28));
         }
 
@@ -961,7 +961,7 @@
         ctx.globalAlpha = colP;
         const topY = c.y + (mobile ? 22 : 44) + (c.y === 0 ? quadTopInset : 0);
         ctx.fillStyle = 'rgba(243,210,140,0.84)'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-        ctx.font = `600 ${mobile ? 10 : 11.5}px "IBM Plex Mono", "SFMono-Regular", ui-monospace, monospace`;
+        ctx.font = `600 ${mobile ? 10 : 11.5}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "LXGW WenKai", sans-serif`;
         ctx.fillText(`${b.code} / ${b.ra}`, padX, topY);
         ctx.fillStyle = 'rgba(220,232,255,0.48)'; ctx.textAlign = 'right';
         ctx.fillText(`v${b.ver}`, rightX, topY);
@@ -1043,7 +1043,7 @@
         ctx.font = `500 ${mobile ? 20 : clamp(c.w * 0.12, 26, 44)}px "EB Garamond", "Instrument Serif", Georgia, serif`;
         ctx.fillText(b.name + (b.kind === 'luna' ? ' 6' : ` ${b.ver}`), cx, nameY);
         ctx.fillStyle = 'rgba(243,210,140,0.68)';
-        ctx.font = `500 ${mobile ? 8.5 : 10.5}px "IBM Plex Mono", "SFMono-Regular", ui-monospace, monospace`;
+        ctx.font = `500 ${mobile ? 8.5 : 10.5}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "LXGW WenKai", sans-serif`;
         ctx.fillText(b.meta, cx, nameY + (mobile ? 17 : 28));
 
         ctx.restore();
@@ -1406,7 +1406,7 @@
     const prevCtx = ctx;
     const prevInset = quadTopInset;
     ctx = targetCtx;
-    quadTopInset = W <= 640 ? 44 : 46;
+    quadTopInset = W <= 640 ? 44 : 36;
     try {
       ctx.save();
       renderWorldScene(world, W, H, tSec, 'hold', 0.5, parts);
