@@ -2250,6 +2250,9 @@
       const row = e.target.closest && e.target.closest(dossierRowSel);
       if (row) showDossierPlate(row.dataset.paper);
     });
+    dossierEl.addEventListener('pointerleave', () => {
+      if (typeof Field !== 'undefined' && Field.setFocus) Field.setFocus('lib');
+    });
     dossierEl.addEventListener('focusin', e => {
       const row = e.target.closest && e.target.closest(dossierRowSel);
       if (row) showDossierPlate(row.dataset.paper);
@@ -2893,7 +2896,8 @@
   }
 
   /* ------------------------------------------------------------
-     8. Kinetic 3D Manifold & Astrolabe Hero Field (theme-adaptive)
+     8. 3D Particle NJUPT Library <-> Strange Attractors Engine
+        (2,400 3D spring-physics particles + architectural wireframe)
      ------------------------------------------------------------ */
   const Field = (() => {
     let ctx = null, W = 0, H = 0, dpr = 1;
@@ -2901,108 +2905,363 @@
     let visible = true, running = false, rafId = null, t0 = performance.now();
     let reduceDraw = false;
 
-    // Paper-distinct kinetic palettes & 3D manifold modes (synced with Dossier hover)
     const MODES = {
-      p1: { idx: 0, pri: [16, 185, 129],  sec: [245, 158, 11],  tag: 'GIS MANIFOLD · 0.95√s' },
-      p2: { idx: 1, pri: [37, 99, 235],   sec: [14, 165, 233],  tag: '3D OCCLUSION · FRUSTUM' },
-      p3: { idx: 2, pri: [13, 148, 136],  sec: [59, 130, 246],  tag: 'RAY ASYMMETRY · 4.50×' },
-      p4: { idx: 3, pri: [236, 72, 153],  sec: [0, 183, 214],   tag: 'CONCEPT ERASURE · T=1000' },
-      p5: { idx: 4, pri: [124, 58, 237],  sec: [56, 189, 248],  tag: 'SPARSE MLP · +45,530' },
-      p6: { idx: 5, pri: [225, 29, 72],   sec: [217, 119, 6],   tag: 'VALENCE PHASE · M1→M2' }
+      lib: { pri: [0, 152, 218],   sec: [217, 119, 6],   label: 'NJUPT XIANLIN LIBRARY · 3D POINT CLOUD' },
+      p1:  { pri: [16, 185, 129],  sec: [245, 158, 11],  label: 'HOPF FIBRATION · S³ → S² PARCEL LATTICE' },
+      p2:  { pri: [37, 99, 235],   sec: [14, 165, 233],  label: 'FIGURE-8 KLEIN BOTTLE · 3D IMMERSION' },
+      p3:  { pri: [13, 148, 136],  sec: [59, 130, 246],  label: 'LORENZ STRANGE ATTRACTOR · RK4 (σ=10, ρ=28)' },
+      p4:  { pri: [236, 72, 153],  sec: [0, 183, 214],   label: '4D CLIFFORD TORUS · ERASED CORE CAVITY' },
+      p5:  { pri: [124, 58, 237],  sec: [56, 189, 248],  label: 'AIZAWA STRANGE ATTRACTOR · RK4 SPINDLE' },
+      p6:  { pri: [225, 29, 72],   sec: [245, 158, 11],  label: 'THOMAS CYCLIC ATTRACTOR · b=0.19 PHASE' }
     };
-    let targetModeKey = 'p1';
-    let curPri = [16, 185, 129], curSec = [245, 158, 11];
-    let modeBlend = [1, 0, 0, 0, 0, 0];
-
-    // Click-triggered 3D shockwaves
+    let activeKey = 'lib';
+    let curPri = [0, 152, 218], curSec = [217, 119, 6];
+    let libWireAlpha = 1.0;
     const pulses = [];
 
-    // Curl-noise flow ribbon particles
-    let particles = [];
-    function initParticles() {
-      const count = W < 768 ? 56 : 132;
-      particles = [];
-      for (let i = 0; i < count; i++) {
-        particles.push({
-          x: Math.random() * W,
-          y: Math.random() * H,
-          vx: 0, vy: 0,
-          life: Math.random() * 140 + 40,
-          maxLife: 180,
-          size: Math.random() * 1.9 + 0.7,
-          accent: Math.random() > 0.42,
-          trail: []
-        });
-      }
+    // Deterministic PRNG so architectural facade stays crisp & symmetric
+    let seed = 421942;
+    function rnd() {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
     }
 
-    // Prebuilt 3D geodesic / icosahedron vertices & edges for focal sculpture
-    const PHI = (1 + Math.sqrt(5)) / 2;
-    const ICO_VERTS = [
-      [-1, PHI, 0], [1, PHI, 0], [-1, -PHI, 0], [1, -PHI, 0],
-      [0, -1, PHI], [0, 1, PHI], [0, -1, -PHI], [0, 1, -PHI],
-      [PHI, 0, -1], [PHI, 0, 1], [-PHI, 0, -1], [-PHI, 0, 1]
-    ].map(v => {
-      const l = Math.hypot(v[0], v[1], v[2]);
-      return [v[0] / l, v[1] / l, v[2] / l];
-    });
-    const ICO_EDGES = [];
-    for (let i = 0; i < ICO_VERTS.length; i++) {
-      for (let j = i + 1; j < ICO_VERTS.length; j++) {
-        const d = Math.hypot(
-          ICO_VERTS[i][0] - ICO_VERTS[j][0],
-          ICO_VERTS[i][1] - ICO_VERTS[j][1],
-          ICO_VERTS[i][2] - ICO_VERTS[j][2]
-        );
-        if (d < 1.15) ICO_EDGES.push([i, j]);
+    let N = 2200;
+    let px, py, pz, vx, vy, vz, roles, sizes;
+    let shapes = null;
+    let libEdges = [];
+
+    function addBoxEdge(edges, x0, y0, z0, x1, y1, z1, role) {
+      const c = [
+        [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
+        [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]
+      ];
+      const idx = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+      for (let i = 0; i < idx.length; i++) edges.push([c[idx[i][0]], c[idx[i][1]], role]);
+    }
+
+    // 1) NJUPT Xianlin Library 3D Architectural Point Cloud + Wireframe
+    //    Grand ceremonial staircase, cantilevered glass canopy, recessed
+    //    central curtain-wall atrium, twin stone piers, flanking wings & cornice.
+    function buildNjuptLibrary(count) {
+      seed = 20261942;
+      const arr = new Float32Array(count * 3);
+      const rArr = new Uint8Array(count);
+      let idx = 0;
+      const push = (x, y, z, r) => {
+        if (idx >= count) return;
+        arr[idx * 3] = x;
+        arr[idx * 3 + 1] = y;
+        arr[idx * 3 + 2] = z;
+        rArr[idx] = r;
+        idx++;
+      };
+
+      // A. Grand Ceremonial Front Staircase (14 wide ascending steps)
+      const steps = 14;
+      for (let s = 0; s < steps; s++) {
+        const u = s / (steps - 1);
+        const sy = -0.88 + u * 0.54;
+        const sz = 1.82 - u * 0.94;
+        const halfW = 0.84 - u * 0.06;
+        const ptsPerStep = 24;
+        for (let k = 0; k < ptsPerStep; k++) {
+          const sx = ((k / (ptsPerStep - 1)) * 2 - 1) * halfW;
+          push(sx, sy, sz, (k === 0 || k === ptsPerStep - 1) ? 2 : (s % 2 === 0 ? 2 : 0));
+        }
+      }
+      // Staircase flanking balustrades
+      for (let side of [-1, 1]) {
+        for (let k = 0; k < 24; k++) {
+          const u = k / 23;
+          push(side * (0.86 - u * 0.06), -0.78 + u * 0.56, 1.84 - u * 0.96, 2);
+        }
+      }
+
+      // B. Cantilevered Glass & Steel Entrance Canopy (above main doorway)
+      for (let ix = 0; ix < 22; ix++) {
+        const x = ((ix / 21) * 2 - 1) * 0.74;
+        for (let iz = 0; iz < 6; iz++) {
+          const z = 0.64 + (iz / 5) * 0.62;
+          if (ix === 0 || ix === 21 || iz === 0 || iz === 5 || ix % 3 === 0) {
+            push(x, -0.17, z, 2);
+          }
+        }
+      }
+
+      // C. Central Recessed Blue-Glass Curtain-Wall Atrium (tall mullion grid)
+      const mullCols = 17, mullRows = 16;
+      for (let c = 0; c < mullCols; c++) {
+        const x = ((c / (mullCols - 1)) * 2 - 1) * 0.76;
+        for (let r = 0; r < mullRows; r++) {
+          const y = -0.30 + (r / (mullRows - 1)) * 1.12;
+          push(x, y, 0.60, 1);
+        }
+      }
+      // Atrium luminous upper fascia band (LIBRARY signage plane)
+      for (let k = 0; k < 44; k++) {
+        const x = ((k / 43) * 2 - 1) * 0.58;
+        push(x, -0.05 + (k % 2) * 0.05, 0.64, 2);
+      }
+
+      // D. Twin Monumental Stepped Stone Piers framing the glass atrium
+      for (let side of [-1, 1]) {
+        const xMin = side > 0 ? 0.78 : -1.24;
+        const xMax = side > 0 ? 1.24 : -0.78;
+        // Front & back stone pier faces + vertical slit windows
+        for (let f = 0; f < 110; f++) {
+          const u = rnd(), v = rnd();
+          const x = xMin + u * (xMax - xMin);
+          const y = -0.88 + v * 1.78;
+          const isSlit = Math.abs(u - 0.5) < 0.14 && v > 0.12 && v < 0.88;
+          push(x, y, 0.86, isSlit ? 1 : 0);
+        }
+        // Outer side return & depth edges
+        for (let f = 0; f < 45; f++) {
+          const y = -0.88 + rnd() * 1.78;
+          const z = -0.52 + rnd() * 1.38;
+          push(side > 0 ? xMax : xMin, y, z, 0);
+        }
+      }
+
+      // E. Symmetrical Left & Right 5-Story Reading-Hall Wings
+      for (let side of [-1, 1]) {
+        const x0 = side > 0 ? 1.24 : -2.38;
+        const x1 = side > 0 ? 2.38 : -1.24;
+        // 5 horizontal story window bands on front facade
+        for (let floor = 0; floor < 6; floor++) {
+          const fy = -0.78 + floor * 0.29;
+          for (let k = 0; k < 22; k++) {
+            const fx = x0 + (k / 21) * (x1 - x0);
+            push(fx, fy, 0.56, floor > 0 && floor < 5 && k % 2 === 1 ? 1 : 0);
+          }
+        }
+        // Vertical structural ribs + side wing end-walls + back volume
+        for (let col = 0; col < 7; col++) {
+          const fx = x0 + (col / 6) * (x1 - x0);
+          for (let r = 0; r < 10; r++) {
+            push(fx, -0.88 + (r / 9) * 1.56, 0.56, 0);
+          }
+        }
+        for (let f = 0; f < 65; f++) {
+          const y = -0.88 + rnd() * 1.56;
+          const z = -0.58 + rnd() * 1.14;
+          push(side > 0 ? x1 : x0, y, z, 0);
+        }
+        for (let f = 0; f < 55; f++) {
+          const x = x0 + rnd() * (x1 - x0);
+          const y = -0.88 + rnd() * 1.56;
+          push(x, y, -0.58, 0);
+        }
+      }
+
+      // F. Monumental Cantilevered Crown Cornice & Roof Slab
+      for (let k = 0; k < 120; k++) {
+        const x = ((k / 119) * 2 - 1) * 2.48;
+        const y = Math.abs(x) < 1.28 ? 0.90 : 0.70;
+        push(x, y, 0.90, 2);
+        push(x, y, -0.60, 0);
+      }
+      for (let f = 0; f < 140; f++) {
+        const x = (rnd() * 2 - 1) * 2.44;
+        const y = Math.abs(x) < 1.28 ? 0.90 : 0.70;
+        const z = -0.58 + rnd() * 1.46;
+        push(x, y, z, 0);
+      }
+
+      // G. Plaza Ground Grid & Shimmering Reflection Mirror underneath
+      while (idx < count) {
+        const x = (rnd() * 2 - 1) * 2.85;
+        const z = -0.85 + rnd() * 3.15;
+        if (rnd() > 0.45) {
+          // Plaza architectural stone grid
+          push(x, -0.92, z, 3);
+        } else {
+          // Soft inverted facade reflection in plaza pool
+          const rx = (rnd() * 2 - 1) * 1.95;
+          const ry = -0.98 - rnd() * 0.48;
+          push(rx, ry, 1.35 + rnd() * 0.9, 3);
+        }
+      }
+
+      // Crisp architectural wireframe skeleton edges
+      libEdges = [];
+      addBoxEdge(libEdges, -1.24, -0.88, -0.52, -0.78, 0.90, 0.86, 0); // Left pier
+      addBoxEdge(libEdges,  0.78, -0.88, -0.52,  1.24, 0.90, 0.86, 0); // Right pier
+      addBoxEdge(libEdges, -0.78, -0.32, -0.52,  0.78, 0.86, 0.60, 1); // Central glass atrium
+      addBoxEdge(libEdges, -2.38, -0.88, -0.58, -1.24, 0.70, 0.56, 0); // Left wing
+      addBoxEdge(libEdges,  1.24, -0.88, -0.58,  2.38, 0.70, 0.56, 0); // Right wing
+      addBoxEdge(libEdges, -0.74, -0.17,  0.60,  0.74, -0.12, 1.26, 2); // Canopy
+      // Staircase silhouette rails
+      libEdges.push([[-0.84, -0.88, 1.82], [-0.78, -0.34, 0.88], 2]);
+      libEdges.push([[ 0.84, -0.88, 1.82], [ 0.78, -0.34, 0.88], 2]);
+      libEdges.push([[-0.84, -0.88, 1.82], [ 0.84, -0.88, 1.82], 2]);
+      return { pts: arr, roles: rArr };
+    }
+
+    // 2) Hopf Fibration S^3 -> S^2 + Urban Parcel Ring (p1)
+    function buildHopf(count) {
+      const arr = new Float32Array(count * 3);
+      const fibers = 28;
+      const per = Math.floor(count / fibers);
+      let idx = 0;
+      for (let f = 0; f < fibers; f++) {
+        const eta = 0.25 + (f / fibers) * 1.15;
+        const xi1 = (f * 2.39996) % (Math.PI * 2);
+        for (let k = 0; k < per && idx < count; k++) {
+          const xi2 = (k / per) * Math.PI * 2;
+          const x1 = Math.cos(xi1 + xi2) * Math.sin(eta);
+          const x2 = Math.sin(xi1 + xi2) * Math.sin(eta);
+          const x3 = Math.cos(xi1 - xi2) * Math.cos(eta);
+          const x4 = Math.sin(xi1 - xi2) * Math.cos(eta);
+          const denom = Math.max(0.28, 1.0 - x4);
+          arr[idx * 3]     = clamp(x1 / denom, -2.5, 2.5) * 0.92;
+          arr[idx * 3 + 1] = clamp(x2 / denom, -2.0, 2.0) * 0.78;
+          arr[idx * 3 + 2] = clamp(x3 / denom, -2.5, 2.5) * 0.92;
+          idx++;
+        }
+      }
+      while (idx < count) { arr[idx * 3] = 0; arr[idx * 3 + 1] = 0; arr[idx * 3 + 2] = 0; idx++; }
+      return arr;
+    }
+
+    // 3) Figure-8 Klein Bottle 3D Immersion (p2)
+    function buildKlein(count) {
+      const arr = new Float32Array(count * 3);
+      const r = 2.15;
+      for (let i = 0; i < count; i++) {
+        const u = (i / count) * Math.PI * 2;
+        const v = ((i * 73) % count) / count * Math.PI * 2;
+        const hu = u * 0.5;
+        const term = r + Math.cos(hu) * Math.sin(v) - Math.sin(hu) * Math.sin(2 * v);
+        arr[i * 3]     = term * Math.cos(u) * 0.62;
+        arr[i * 3 + 1] = (Math.sin(hu) * Math.sin(v) + Math.cos(hu) * Math.sin(2 * v)) * 0.85;
+        arr[i * 3 + 2] = term * Math.sin(u) * 0.62;
+      }
+      return arr;
+    }
+
+    // 4) Lorenz Strange Attractor via RK4 Integration (p3)
+    function buildLorenz(count) {
+      const arr = new Float32Array(count * 3);
+      let x = 0.1, y = 0, z = 0;
+      const s = 10, rho = 28, beta = 8 / 3, dt = 0.0065;
+      const step = () => {
+        const dx1 = s * (y - x), dy1 = x * (rho - z) - y, dz1 = x * y - beta * z;
+        const x2 = x + dx1 * dt * 0.5, y2 = y + dy1 * dt * 0.5, z2 = z + dz1 * dt * 0.5;
+        const dx2 = s * (y2 - x2), dy2 = x2 * (rho - z2) - y2, dz2 = x2 * y2 - beta * z2;
+        const x3 = x + dx2 * dt * 0.5, y3 = y + dy2 * dt * 0.5, z3 = z + dz2 * dt * 0.5;
+        const dx3 = s * (y3 - x3), dy3 = x3 * (rho - z3) - y3, dz3 = x3 * y3 - beta * z3;
+        const x4 = x + dx3 * dt, y4 = y + dy3 * dt, z4 = z + dz3 * dt;
+        const dx4 = s * (y4 - x4), dy4 = x4 * (rho - z4) - y4, dz4 = x4 * y4 - beta * z4;
+        x += (dx1 + 2 * dx2 + 2 * dx3 + dx4) * dt / 6;
+        y += (dy1 + 2 * dy2 + 2 * dy3 + dy4) * dt / 6;
+        z += (dz1 + 2 * dz2 + 2 * dz3 + dz4) * dt / 6;
+      };
+      for (let w = 0; w < 600; w++) step();
+      for (let i = 0; i < count; i++) {
+        step(); step();
+        arr[i * 3]     = x * 0.095;
+        arr[i * 3 + 1] = (z - 25) * 0.075;
+        arr[i * 3 + 2] = y * 0.095;
+      }
+      return arr;
+    }
+
+    // 5) Stereographic 4D Clifford Torus with Erased Core Cavity (p4)
+    function buildClifford(count) {
+      const arr = new Float32Array(count * 3);
+      const invS2 = 1 / Math.sqrt(2);
+      for (let i = 0; i < count; i++) {
+        const u = (i / count) * Math.PI * 2 * 19;
+        const v = (i / count) * Math.PI * 2;
+        const x1 = Math.cos(u) * invS2, x2 = Math.sin(u) * invS2;
+        const x3 = Math.cos(v) * invS2, x4 = Math.sin(v) * invS2;
+        const d = Math.max(0.35, 1.38 - x4);
+        arr[i * 3]     = (x1 / d) * 1.95;
+        arr[i * 3 + 1] = (x3 / d) * 1.45;
+        arr[i * 3 + 2] = (x2 / d) * 1.95;
+      }
+      return arr;
+    }
+
+    // 6) Aizawa Strange Attractor via RK4 Integration (p5)
+    function buildAizawa(count) {
+      const arr = new Float32Array(count * 3);
+      let x = 0.1, y = 0, z = 0;
+      const a = 0.95, b = 0.7, c = 0.6, d = 3.5, e = 0.25, f = 0.1, dt = 0.012;
+      const deriv = (px, py, pz) => [
+        (pz - b) * px - d * py,
+        d * px + (pz - b) * py,
+        c + a * pz - (pz * pz * pz) / 3 - (px * px + py * py) * (1 + e * pz) + f * pz * px * px * px
+      ];
+      const step = () => {
+        const k1 = deriv(x, y, z);
+        const k2 = deriv(x + k1[0] * dt * 0.5, y + k1[1] * dt * 0.5, z + k1[2] * dt * 0.5);
+        const k3 = deriv(x + k2[0] * dt * 0.5, y + k2[1] * dt * 0.5, z + k2[2] * dt * 0.5);
+        const k4 = deriv(x + k3[0] * dt, y + k3[1] * dt, z + k3[2] * dt);
+        x += (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]) * dt / 6;
+        y += (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]) * dt / 6;
+        z += (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]) * dt / 6;
+      };
+      for (let w = 0; w < 500; w++) step();
+      for (let i = 0; i < count; i++) {
+        step(); step();
+        arr[i * 3]     = x * 1.15;
+        arr[i * 3 + 1] = (z - 0.65) * 1.05;
+        arr[i * 3 + 2] = y * 1.15;
+      }
+      return arr;
+    }
+
+    // 7) Thomas Cyclically Symmetric Strange Attractor (p6)
+    function buildThomas(count) {
+      const arr = new Float32Array(count * 3);
+      let x = 1.1, y = 1.1, z = -0.01;
+      const b = 0.19, dt = 0.085;
+      const step = () => {
+        const dx = Math.sin(y) - b * x;
+        const dy = Math.sin(z) - b * y;
+        const dz = Math.sin(x) - b * z;
+        x += dx * dt; y += dy * dt; z += dz * dt;
+      };
+      for (let w = 0; w < 400; w++) step();
+      for (let i = 0; i < count; i++) {
+        step(); step();
+        arr[i * 3]     = x * 0.55;
+        arr[i * 3 + 1] = y * 0.48;
+        arr[i * 3 + 2] = z * 0.55;
+      }
+      return arr;
+    }
+
+    function initCloud() {
+      N = W < 768 ? 1150 : 2200;
+      const lib = buildNjuptLibrary(N);
+      shapes = {
+        lib: lib.pts,
+        p1: buildHopf(N),
+        p2: buildKlein(N),
+        p3: buildLorenz(N),
+        p4: buildClifford(N),
+        p5: buildAizawa(N),
+        p6: buildThomas(N)
+      };
+      roles = lib.roles;
+      px = new Float32Array(N); py = new Float32Array(N); pz = new Float32Array(N);
+      vx = new Float32Array(N); vy = new Float32Array(N); vz = new Float32Array(N);
+      sizes = new Float32Array(N);
+      const startPts = shapes[activeKey] || shapes.lib;
+      for (let i = 0; i < N; i++) {
+        px[i] = startPts[i * 3];
+        py[i] = startPts[i * 3 + 1];
+        pz[i] = startPts[i * 3 + 2];
+        sizes[i] = roles[i] === 2 ? 2.0 : (roles[i] === 1 ? 1.65 : (roles[i] === 3 ? 1.15 : 1.45));
       }
     }
 
     function rgba(rgb, a) {
       return `rgba(${rgb[0] | 0},${rgb[1] | 0},${rgb[2] | 0},${clamp(a, 0, 1).toFixed(3)})`;
-    }
-
-    function rot3(x, y, z, rx, ry, rz) {
-      const cy = Math.cos(rx), sy = Math.sin(rx);
-      const y1 = y * cy - z * sy;
-      const z1 = y * sy + z * cy;
-      const cx = Math.cos(ry), sx = Math.sin(ry);
-      const x2 = x * cx + z1 * sx;
-      const z2 = -x * sx + z1 * cx;
-      const cz = Math.cos(rz), sz = Math.sin(rz);
-      return [x2 * cz - y1 * sz, x2 * sz + y1 * cz, z2];
-    }
-
-    // Height field combining 6 paper-specific mathematical topologies
-    function manifoldHeight(u, v, time) {
-      const r = Math.hypot(u, v);
-      const ang = Math.atan2(v, u);
-      let h = Math.sin(u * 2.4 + time * 0.9) * Math.cos(v * 2.1 - time * 0.7) * 0.42;
-      if (modeBlend[0] > 0.01) {
-        const raw = Math.sin(u * 3.1 + time * 0.6) * Math.sin(v * 3.1 - time * 0.5);
-        h += modeBlend[0] * (Math.round(raw * 3) / 3 * 0.65 + Math.exp(-r * r * 0.45) * 0.45);
-      }
-      if (modeBlend[1] > 0.01) {
-        h += modeBlend[1] * (Math.cos(r * 3.6 - time * 1.4) * Math.exp(-r * 0.35) * 0.95);
-      }
-      if (modeBlend[2] > 0.01) {
-        const asym = Math.exp(-((u - 0.6) * (u - 0.6) * 0.25 + v * v * 1.8));
-        h += modeBlend[2] * (asym * 1.15 + Math.sin(u * 4.0 - time * 1.6) * 0.28);
-      }
-      if (modeBlend[3] > 0.01) {
-        const ring = Math.exp(-Math.pow(r - 1.55, 2) * 2.2) * Math.cos(ang * 4 + time * 1.3);
-        h += modeBlend[3] * (ring * 1.1 - Math.exp(-r * r * 1.8) * 0.65);
-      }
-      if (modeBlend[4] > 0.01) {
-        const sp = Math.pow(Math.max(0, Math.sin(u * 3.8 + time) * Math.cos(v * 3.8 - time * 0.8)), 4);
-        h += modeBlend[4] * (sp * 1.65 - 0.15);
-      }
-      if (modeBlend[5] > 0.01) {
-        const w1 = Math.sin(Math.hypot(u - 1.1, v) * 4.2 - time * 1.5);
-        const w2 = Math.sin(Math.hypot(u + 1.1, v) * 4.2 - time * 1.5);
-        h += modeBlend[5] * ((w1 - w2) * 0.55);
-      }
-      return h;
     }
 
     function resize() {
@@ -3013,285 +3272,196 @@
       fieldCanvas.width = Math.round(W * dpr);
       fieldCanvas.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      initParticles();
+      if (!shapes || (W < 768 ? 1150 : 2200) !== N) initCloud();
       if (reduceDraw) draw(0);
     }
 
     function draw(t) {
-      if (!ctx || !W || !H) return;
+      if (!ctx || !W || !H || !shapes) return;
       ctx.clearRect(0, 0, W, H);
       const cyber = html.dataset.cyber === 'b';
       const time = t * 0.001;
       const isMobile = W < 768;
+      const isLib = activeKey === 'lib';
 
-      const mObj = MODES[targetModeKey] || MODES.p1;
+      const mObj = MODES[activeKey] || MODES.lib;
       for (let i = 0; i < 3; i++) {
-        curPri[i] = lerp(curPri[i], mObj.pri[i], 0.06);
-        curSec[i] = lerp(curSec[i], mObj.sec[i], 0.06);
+        curPri[i] = lerp(curPri[i], mObj.pri[i], 0.065);
+        curSec[i] = lerp(curSec[i], mObj.sec[i], 0.065);
       }
-      for (let i = 0; i < 6; i++) {
-        modeBlend[i] = lerp(modeBlend[i], i === mObj.idx ? 1 : 0, 0.06);
-      }
+      libWireAlpha = lerp(libWireAlpha, isLib ? 1.0 : 0.0, 0.08);
 
-      const inkRgb = cyber ? [16, 24, 44] : [22, 22, 21];
-      const priRgb = cyber ? curPri : [lerp(curPri[0], 29, 0.25), lerp(curPri[1], 57, 0.25), lerp(curPri[2], 220, 0.25)];
+      const inkRgb = cyber ? [18, 28, 52] : [26, 28, 34];
+      const priRgb = cyber ? curPri : [lerp(curPri[0], 22, 0.18), lerp(curPri[1], 76, 0.18), lerp(curPri[2], 195, 0.18)];
       const secRgb = curSec;
 
-      const focalX = isMobile ? W * 0.54 : W * 0.62;
-      const focalY = isMobile ? H * 0.52 : H * 0.49;
+      // Center of the 3D sculpture (shifted right of Hero headline on desktop)
+      const cx = isMobile ? W * 0.52 : W * 0.59;
+      const cy = isMobile ? H * 0.56 : H * 0.53;
       const normMx = (mx / Math.max(1, W)) - 0.5;
       const normMy = (my / Math.max(1, H)) - 0.5;
 
-      /* ── LAYER 1: Volumetric Atmospheric Auras ── */
-      const g1 = ctx.createRadialGradient(
-        focalX + Math.sin(time * 0.45) * 38, focalY + Math.cos(time * 0.35) * 28, 12,
-        focalX, focalY, Math.max(W, H) * 0.58
-      );
-      g1.addColorStop(0, rgba(priRgb, cyber ? 0.19 : 0.14));
-      g1.addColorStop(0.45, rgba(secRgb, cyber ? 0.08 : 0.06));
+      // Ambient volumetric glow behind sculpture & cursor
+      const g1 = ctx.createRadialGradient(cx, cy, 18, cx, cy, Math.max(W, H) * 0.52);
+      g1.addColorStop(0, rgba(priRgb, cyber ? 0.18 : 0.12));
+      g1.addColorStop(0.5, rgba(secRgb, cyber ? 0.07 : 0.05));
       g1.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g1;
       ctx.fillRect(0, 0, W, H);
 
-      const g2 = ctx.createRadialGradient(mx, my, 4, mx, my, isMobile ? 180 : 310);
-      g2.addColorStop(0, rgba(secRgb, cyber ? 0.16 : 0.11));
-      g2.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g2;
-      ctx.fillRect(0, 0, W, H);
+      // Camera angles: NJUPT Library gently orbits around iconic 3/4 front view;
+      // mathematical attractors rotate continuously in full 3D!
+      const yaw = isLib
+        ? (-0.28 + normMx * 0.72 + Math.sin(time * 0.35) * 0.14)
+        : (time * 0.28 + normMx * 1.15);
+      const pitch = isLib
+        ? (0.16 + normMy * 0.36 + Math.cos(time * 0.28) * 0.04)
+        : (0.28 + normMy * 0.65 + Math.sin(time * 0.21) * 0.18);
 
-      /* ── LAYER 2: Real 3D Perspective Morphing Manifold Wireframe ── */
-      const nx = isMobile ? 20 : 34;
-      const ny = isMobile ? 14 : 22;
-      const camPitch = 0.92 + normMy * 0.22;
-      const camYaw = -0.28 + normMx * 0.32 + Math.sin(time * 0.22) * 0.08;
-      const fov = isMobile ? 460 : 680;
-      const camZ = 5.4;
-      const meshScaleX = isMobile ? 4.4 : 6.2;
-      const meshScaleY = isMobile ? 3.4 : 4.4;
-      const originX = isMobile ? W * 0.52 : W * 0.58;
-      const originY = isMobile ? H * 0.62 : H * 0.58;
+      const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+      const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+      const fov = isMobile ? 430 : 640;
+      const camDist = isMobile ? 5.6 : 5.15;
+      const scale3d = isMobile ? Math.min(W, H) * 0.33 : Math.min(W, H) * 0.37;
 
-      const proj = new Array(ny);
-      for (let j = 0; j < ny; j++) {
-        proj[j] = new Array(nx);
-        const vn = (j / (ny - 1) - 0.5) * 2;
-        const wy = vn * meshScaleY;
-        for (let i = 0; i < nx; i++) {
-          const un = (i / (nx - 1) - 0.5) * 2;
-          const wx = un * meshScaleX;
-          let wz = manifoldHeight(un * 2.2, vn * 2.2, time) * 0.68;
-
-          const approxX = originX + wx * (isMobile ? 75 : 108);
-          const approxY = originY + wy * (isMobile ? 55 : 74);
-          const dm = Math.hypot(approxX - mx, approxY - my);
-          wz += Math.exp(-(dm * dm) / (210 * 210)) * 0.72;
-          for (let p = 0; p < pulses.length; p++) {
-            const pl = pulses[p];
-            const dp = Math.hypot(approxX - pl.x, approxY - pl.y);
-            const wave = Math.exp(-Math.pow((dp - pl.r) / 48, 2)) * pl.amp;
-            wz += wave * 1.15;
-          }
-
-          const [rx, ry, rz] = rot3(wx, wy, wz, camPitch, camYaw, 0.08);
-          const denom = Math.max(0.8, camZ - rz);
-          const s = fov / denom;
-          const sx = originX + rx * s;
-          const sy = originY + ry * s;
-          const leftMask = isMobile ? 0.65 : (0.18 + 0.82 * clamp((sx / W - 0.14) / 0.36, 0, 1));
-          proj[j][i] = { x: sx, y: sy, z: wz, depth: clamp((rz + 3.2) / 6.4, 0, 1), fade: leftMask };
-        }
+      // Project helper (y-up in 3D -> y-down on screen)
+      function project(x, y, z) {
+        const x1 = x * cosY + z * sinY;
+        const z1 = -x * sinY + z * cosY;
+        const y2 = y * cosP - z1 * sinP;
+        const z2 = y * sinP + z1 * cosP;
+        const s = fov / Math.max(1.2, camDist - z2);
+        return [cx + x1 * s * (scale3d / 180), cy - y2 * s * (scale3d / 180), z2, s];
       }
 
-      ctx.lineWidth = 1.05;
-      for (let j = 0; j < ny; j++) {
-        for (let i = 0; i < nx - 1; i++) {
-          const a = proj[j][i], b = proj[j][i + 1];
-          const peak = clamp((a.z + b.z) * 0.55 + 0.35, 0, 1);
-          const fade = Math.min(a.fade, b.fade) * (0.28 + 0.72 * a.depth);
-          if (fade < 0.03) continue;
-          const isHot = peak > 0.62;
-          ctx.strokeStyle = isHot
-            ? rgba(priRgb, (cyber ? 0.48 : 0.38) * fade * peak)
-            : rgba(inkRgb, (cyber ? 0.18 : 0.15) * fade);
+      // 1) Draw crisp NJUPT Library architectural wireframe skeleton when in library mode
+      if (libWireAlpha > 0.03) {
+        for (let e = 0; e < libEdges.length; e++) {
+          const seg = libEdges[e];
+          const a = project(seg[0][0], seg[0][1], seg[0][2]);
+          const b = project(seg[1][0], seg[1][1], seg[1][2]);
+          const leftMask = isMobile ? 0.8 : (0.24 + 0.76 * clamp(((a[0] + b[0]) * 0.5 / W - 0.12) / 0.32, 0, 1));
+          const col = seg[2] === 1 ? priRgb : (seg[2] === 2 ? secRgb : inkRgb);
+          ctx.strokeStyle = rgba(col, (cyber ? 0.36 : 0.28) * libWireAlpha * leftMask);
+          ctx.lineWidth = seg[2] === 2 ? 1.25 : 0.9;
           ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-          ctx.stroke();
-        }
-      }
-      ctx.lineWidth = 0.75;
-      for (let i = 0; i < nx; i += 2) {
-        for (let j = 0; j < ny - 1; j++) {
-          const a = proj[j][i], b = proj[j + 1][i];
-          const fade = Math.min(a.fade, b.fade) * (0.22 + 0.78 * a.depth);
-          if (fade < 0.03) continue;
-          ctx.strokeStyle = rgba(inkRgb, (cyber ? 0.13 : 0.11) * fade);
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-          ctx.stroke();
-        }
-      }
-      for (let j = 1; j < ny - 1; j += 2) {
-        for (let i = 1; i < nx - 1; i += 2) {
-          const pt = proj[j][i];
-          if (pt.z > 0.38 && pt.fade > 0.2) {
-            const rDot = clamp(pt.z * 2.8, 1.1, 3.2);
-            ctx.fillStyle = rgba(pt.z > 0.68 ? secRgb : priRgb, (cyber ? 0.78 : 0.62) * pt.fade);
-            ctx.beginPath();
-            ctx.arc(pt.x, pt.y, rDot, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-      }
-
-      /* ── LAYER 3: 3D Orbital Astrolabe & Geodesic Focal Sculpture ── */
-      const scScale = isMobile ? Math.min(W, H) * 0.24 : Math.min(W, H) * 0.25;
-      const astX = focalX + normMx * 28;
-      const astY = focalY + normMy * 20;
-
-      const ringSpecs = [
-        { r: scScale * 1.18, rx: 0.95 + normMy * 0.4, ry: time * 0.26 + normMx * 0.5, rz: 0.22, col: priRgb, a: cyber ? 0.44 : 0.34, ticks: 36 },
-        { r: scScale * 0.92, rx: -0.65 + time * 0.18, ry: -time * 0.34, rz: 0.85, col: secRgb, a: cyber ? 0.38 : 0.28, ticks: 24 },
-        { r: scScale * 0.68, rx: 1.25, ry: time * 0.52, rz: -0.45, col: inkRgb, a: cyber ? 0.26 : 0.22, ticks: 0 }
-      ];
-      for (let k = 0; k < ringSpecs.length; k++) {
-        const rs = ringSpecs[k];
-        const segs = 64;
-        ctx.beginPath();
-        for (let s = 0; s <= segs; s++) {
-          const a = (s / segs) * Math.PI * 2;
-          const [rx, ry, rz] = rot3(Math.cos(a) * rs.r, Math.sin(a) * rs.r, 0, rs.rx, rs.ry, rs.rz);
-          const pf = 760 / (760 - rz);
-          const px = astX + rx * pf, py = astY + ry * pf;
-          if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        ctx.strokeStyle = rgba(rs.col, rs.a);
-        ctx.lineWidth = k === 0 ? 1.45 : 1.0;
-        ctx.stroke();
-
-        if (rs.ticks) {
-          ctx.strokeStyle = rgba(rs.col, rs.a * 0.85);
-          ctx.lineWidth = 1;
-          for (let ti = 0; ti < rs.ticks; ti++) {
-            const a = (ti / rs.ticks) * Math.PI * 2;
-            const len = ti % 3 === 0 ? 9 : 4;
-            const [x1, y1, z1] = rot3(Math.cos(a) * (rs.r - len), Math.sin(a) * (rs.r - len), 0, rs.rx, rs.ry, rs.rz);
-            const [x2, y2, z2] = rot3(Math.cos(a) * rs.r, Math.sin(a) * rs.r, 0, rs.rx, rs.ry, rs.rz);
-            const p1 = 760 / (760 - z1), p2 = 760 / (760 - z2);
-            ctx.beginPath();
-            ctx.moveTo(astX + x1 * p1, astY + y1 * p1);
-            ctx.lineTo(astX + x2 * p2, astY + y2 * p2);
-            ctx.stroke();
-          }
-        }
-      }
-
-      const icoR = scScale * (0.48 + Math.sin(time * 1.4) * 0.03);
-      const icoProj = ICO_VERTS.map(v => {
-        const [rx, ry, rz] = rot3(v[0] * icoR, v[1] * icoR, v[2] * icoR, time * 0.35 + normMy * 0.8, time * 0.48 + normMx * 0.9, time * 0.18);
-        const pf = 760 / (760 - rz);
-        return { x: astX + rx * pf, y: astY + ry * pf, z: rz / icoR };
-      });
-      for (let e = 0; e < ICO_EDGES.length; e++) {
-        const a = icoProj[ICO_EDGES[e][0]], b = icoProj[ICO_EDGES[e][1]];
-        const depth = clamp((a.z + b.z) * 0.25 + 0.55, 0.15, 1);
-        ctx.strokeStyle = rgba(depth > 0.65 ? priRgb : inkRgb, (cyber ? 0.52 : 0.42) * depth);
-        ctx.lineWidth = depth > 0.65 ? 1.35 : 0.85;
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
-        ctx.stroke();
-      }
-      for (let v = 0; v < icoProj.length; v++) {
-        const pt = icoProj[v];
-        const depth = clamp(pt.z * 0.5 + 0.55, 0.2, 1);
-        ctx.fillStyle = rgba(v % 3 === 0 ? secRgb : priRgb, (cyber ? 0.88 : 0.72) * depth);
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 1.8 + depth * 1.8, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      const sweepAng = time * 0.85;
-      ctx.strokeStyle = rgba(priRgb, cyber ? 0.34 : 0.24);
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(astX, astY);
-      ctx.lineTo(astX + Math.cos(sweepAng) * scScale * 1.12, astY + Math.sin(sweepAng) * scScale * 1.12);
-      ctx.stroke();
-
-      /* ── LAYER 4: Curl-Noise Vector Flow Ribbons & Energy Particles ── */
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-        const ang = Math.sin(p.x * 0.0042 + time * 0.42) * Math.cos(p.y * 0.0042 - time * 0.35) * Math.PI * 2.2;
-        let ax = Math.cos(ang) * 0.18;
-        let ay = Math.sin(ang) * 0.18;
-        const dx = p.x - mx, dy = p.y - my;
-        const d2 = dx * dx + dy * dy;
-        if (d2 < 36000 && d2 > 9) {
-          const inv = 1 / Math.sqrt(d2);
-          const f = (1 - Math.sqrt(d2) / 190) * 0.65;
-          ax += (dx * inv * 0.55 - dy * inv * 0.85) * f;
-          ay += (dy * inv * 0.55 + dx * inv * 0.85) * f;
-        }
-        for (let k = 0; k < pulses.length; k++) {
-          const pl = pulses[k];
-          const pdx = p.x - pl.x, pdy = p.y - pl.y;
-          const pd = Math.hypot(pdx, pdy) || 1;
-          if (Math.abs(pd - pl.r) < 38) {
-            ax += (pdx / pd) * pl.amp * 2.2;
-            ay += (pdy / pd) * pl.amp * 2.2;
-          }
-        }
-        p.vx = (p.vx + ax) * 0.92;
-        p.vy = (p.vy + ay) * 0.92;
-        p.x += p.vx;
-        p.y += p.vy;
-        p.life -= 1;
-        p.trail.push([p.x, p.y]);
-        if (p.trail.length > 9) p.trail.shift();
-
-        if (p.life <= 0 || p.x < -20 || p.x > W + 20 || p.y < -20 || p.y > H + 20) {
-          p.x = (isMobile ? 0.1 : 0.25) * W + Math.random() * W * (isMobile ? 0.85 : 0.72);
-          p.y = Math.random() * H;
-          p.vx = 0; p.vy = 0;
-          p.life = Math.random() * 140 + 60;
-          p.trail.length = 0;
-          continue;
-        }
-        const leftMask = isMobile ? 0.7 : (0.14 + 0.86 * clamp((p.x / W - 0.16) / 0.34, 0, 1));
-        const lifeAlpha = Math.sin(clamp(p.life / p.maxLife, 0, 1) * Math.PI);
-        const col = p.accent ? priRgb : secRgb;
-        if (p.trail.length > 2) {
-          ctx.beginPath();
-          ctx.moveTo(p.trail[0][0], p.trail[0][1]);
-          for (let ti = 1; ti < p.trail.length; ti++) ctx.lineTo(p.trail[ti][0], p.trail[ti][1]);
-          ctx.strokeStyle = rgba(col, (cyber ? 0.42 : 0.32) * lifeAlpha * leftMask);
-          ctx.lineWidth = p.size;
+          ctx.moveTo(a[0], a[1]);
+          ctx.lineTo(b[0], b[1]);
           ctx.stroke();
         }
       }
 
-      /* ── LAYER 5: Expanding Click Shockwave Rings & Telemetry Crosshair ── */
+      // 2) Spring-physics update + mouse curl-vortex repulsion + shockwave blast + render
+      const target = shapes[activeKey] || shapes.lib;
+      const hoverRad = isMobile ? 95 : 155;
+      const hoverRad2 = hoverRad * hoverRad;
+      const springK = reduceDraw ? 1.0 : 0.085;
+      const damp = 0.78;
+
+      // Subtle horizontal LiDAR scanline sweeping vertically up the library facade
+      const scanY = -0.95 + ((time * 0.42) % 2.1);
+
+      for (let i = 0; i < N; i++) {
+        const i3 = i * 3;
+        const tx = target[i3], ty = target[i3 + 1], tz = target[i3 + 2];
+        if (reduceDraw) {
+          px[i] = tx; py[i] = ty; pz[i] = tz;
+        } else {
+          vx[i] = (vx[i] + (tx - px[i]) * springK) * damp;
+          vy[i] = (vy[i] + (ty - py[i]) * springK) * damp;
+          vz[i] = (vz[i] + (tz - pz[i]) * springK) * damp;
+          px[i] += vx[i];
+          py[i] += vy[i];
+          pz[i] += vz[i];
+        }
+
+        // Subtle organic shimmer for plaza reflection & attractors
+        const rRole = roles[i];
+        let wx = px[i], wy = py[i], wz = pz[i];
+        if (!reduceDraw && isLib && rRole === 3) {
+          wy += Math.sin(time * 2.4 + wx * 4.5 + wz * 3.2) * 0.014;
+        }
+
+        const p = project(wx, wy, wz);
+        const sx = p[0], sy = p[1], rz = p[2];
+
+        // Interactive mouse hover vortex: lifts & swirls nearby 3D particles off facade!
+        if (!reduceDraw) {
+          const dx = sx - mx, dy = sy - my;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < hoverRad2 && d2 > 4) {
+            const dist = Math.sqrt(d2);
+            const force = (1 - dist / hoverRad) * 0.095;
+            const nx = dx / dist, ny = dy / dist;
+            // Radial push + tangential Lorentz swirl
+            vx[i] += (nx * 0.65 - ny * 0.75) * force;
+            vy[i] -= (ny * 0.65 + nx * 0.75) * force;
+            vz[i] += force * 1.15;
+          }
+          // Click spherical shockwaves
+          for (let k = 0; k < pulses.length; k++) {
+            const pl = pulses[k];
+            const pdx = sx - pl.x, pdy = sy - pl.y;
+            const pd = Math.hypot(pdx, pdy) || 1;
+            if (Math.abs(pd - pl.r) < 42) {
+              const pf = pl.amp * 0.18;
+              vx[i] += (pdx / pd) * pf;
+              vy[i] -= (pdy / pd) * pf;
+              vz[i] += pf * 1.4;
+            }
+          }
+        }
+
+        // Depth & left-side typography readability mask
+        const depth = clamp((rz + 2.6) / 5.2, 0.15, 1.0);
+        const leftMask = isMobile ? 0.85 : (0.18 + 0.82 * clamp((sx / W - 0.11) / 0.34, 0, 1));
+        const speed = Math.hypot(vx[i], vy[i], vz[i]);
+        const isScan = isLib && Math.abs(wy - scanY) < 0.065;
+
+        let col;
+        if (isScan || speed > 0.075) col = secRgb;
+        else if (!isLib) col = (i % 5 === 0) ? secRgb : priRgb;
+        else if (rRole === 1) col = priRgb;       // Central glass curtain wall
+        else if (rRole === 2) col = secRgb;       // Staircase, canopy, crown
+        else if (rRole === 3) col = priRgb;       // Plaza reflection
+        else col = inkRgb;                        // Stone piers & wings
+
+        const baseA = (rRole === 3 && isLib) ? 0.34 : (cyber ? 0.86 : 0.76);
+        const alpha = baseA * (0.35 + 0.65 * depth) * leftMask;
+        const rad = sizes[i] * (0.62 + 0.58 * depth) * (isScan ? 1.45 : 1.0);
+
+        ctx.fillStyle = rgba(col, alpha);
+        ctx.fillRect(sx - rad * 0.5, sy - rad * 0.5, rad, rad);
+
+        // Kinetic velocity streak when particle is disturbed by hover or morphing!
+        if (speed > 0.045 && leftMask > 0.25) {
+          ctx.strokeStyle = rgba(col, alpha * 0.55);
+          ctx.lineWidth = Math.max(0.7, rad * 0.55);
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx - vx[i] * 55, sy + vy[i] * 55);
+          ctx.stroke();
+        }
+      }
+
+      // 3) Expanding click shockwave rings
       for (let k = pulses.length - 1; k >= 0; k--) {
         const pl = pulses[k];
-        pl.r += 9.5;
-        pl.amp *= 0.945;
+        pl.r += 11.5;
+        pl.amp *= 0.94;
         if (pl.amp < 0.03) { pulses.splice(k, 1); continue; }
         ctx.strokeStyle = rgba(priRgb, pl.amp * (cyber ? 0.65 : 0.48));
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.arc(pl.x, pl.y, pl.r, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      if (!isMobile && mx > W * 0.26) {
-        ctx.strokeStyle = rgba(inkRgb, cyber ? 0.14 : 0.11);
-        ctx.lineWidth = 0.75;
-        ctx.beginPath();
-        ctx.moveTo(mx - 14, my); ctx.lineTo(mx + 14, my);
-        ctx.moveTo(mx, my - 14); ctx.lineTo(mx, my + 14);
-        ctx.stroke();
+      // 4) Minimal mono telemetry watermark at bottom-center-right
+      if (!isMobile) {
+        ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = rgba(inkRgb, cyber ? 0.42 : 0.36);
+        ctx.fillText(mObj.label + '  ·  ' + N + ' PTS', cx - 120, H - 24);
       }
     }
 
@@ -3302,7 +3472,7 @@
       if (now - lastDraw < 16) return;
       lastDraw = now;
       const t = now - t0;
-      if (tmx < -900) { tmx = W * 0.64; tmy = H * 0.46; mx = tmx; my = tmy; }
+      if (tmx < -900) { tmx = W * 0.60; tmy = H * 0.50; mx = tmx; my = tmy; }
       mx = lerp(mx, tmx, 0.08); my = lerp(my, tmy, 0.08);
       draw(t);
     }
@@ -3317,11 +3487,11 @@
       if (rafId) cancelAnimationFrame(rafId);
       rafId = null;
     }
-    function setFocus(paperId) {
-      if (paperId && MODES[paperId]) {
-        targetModeKey = paperId;
-        if (W && H) pulses.push({ x: W * 0.62, y: H * 0.49, r: 16, amp: 0.75 });
-      }
+    function setFocus(key) {
+      const next = (key && MODES[key]) ? key : 'lib';
+      if (next === activeKey) return;
+      activeKey = next;
+      if (W && H) pulses.push({ x: W * 0.59, y: H * 0.53, r: 14, amp: 0.72 });
     }
     function init() {
       if (!fieldCanvas) return;
@@ -3329,7 +3499,7 @@
       resize();
       if (!motionOn) {
         reduceDraw = true;
-        mx = W * 0.64; my = H * 0.46;
+        mx = W * 0.60; my = H * 0.50;
         draw(0);
         return;
       }
@@ -3354,7 +3524,7 @@
       }, { passive: true });
       start();
     }
-    function drawOnce() { if (ctx) { reduceDraw = true; mx = W * 0.64; my = H * 0.46; draw(0); } }
+    function drawOnce() { if (ctx) { reduceDraw = true; mx = W * 0.60; my = H * 0.50; draw(0); } }
     function setMotion(on) {
       if (!ctx) return;
       if (on) {
