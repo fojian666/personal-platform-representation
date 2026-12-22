@@ -1,14 +1,14 @@
 /* ============================================================================
    HERO-FIELD.JS — 45,000-Particle GPU WebGL2 NJUPT Landmarks Engine
-   - Default state ('lib'): NJUPT Xianlin Library (assets/data/njupt-lib.bin)
-   - Hovering paper index rows ('p1'..'p6'): GPU vertex-shader helical curl
+   - Default opening state ('gate'): NJUPT Xianlin South Gate (assets/data/njupt-p1.bin)
+   - Hovering landmark index rows ('b1'..'b6'): GPU vertex-shader helical curl
      morph into 6 NJUPT Xianlin Campus architectural landmarks:
-       p1: 仙林南大门 (South Gate)
-       p2: 仙林圆楼 (Rotunda & Lake)
-       p3: 战邮广场 (Zhanyou Square)
-       p4: 仙林体育馆 (Sports Center & Track)
-       p5: 安恒青春剧场 (Anheng Youth Theater)
-       p6: 鼎山全景 (Dingshan Campus Panorama)
+       b1: 仙林图书馆 (Xianlin Library)
+       b2: 仙林圆楼 (Xianlin Rotunda)
+       b3: 战邮广场 (Zhanyou Square)
+       b4: 仙林体育馆 (Xianlin Gymnasium)
+       b5: 安恒青春剧场 (Anheng Youth Theater)
+       b6: 鼎山 (Dingshan Hill)
    - On-demand lazy loading + idle background preloading. Zero external deps.
    - Calibrated for warm paper (#F1EEE5) Hero theme & MOTION ON/OFF.
    ============================================================================ */
@@ -17,15 +17,15 @@
 
   const CACHE_VER = '20261222c1';
   const LANDMARKS = {
-    lib: { url: 'assets/data/njupt-lib.bin?v=20261222b2', yaw: -0.26, pitch: 0.12, camDist: 5.35, yOff: 0.00 },
-    p1:  { url: 'assets/data/njupt-p1.bin?v=' + CACHE_VER, yaw: -0.06, pitch: 0.14, camDist: 5.65, yOff: 0.09 },
-    p2:  { url: 'assets/data/njupt-p2.bin?v=' + CACHE_VER, yaw: -0.05, pitch: 0.22, camDist: 5.65, yOff: 0.06 },
-    p3:  { url: 'assets/data/njupt-p3.bin?v=' + CACHE_VER, yaw: -0.04, pitch: 0.11, camDist: 5.55, yOff: 0.15 },
-    p4:  { url: 'assets/data/njupt-p4.bin?v=' + CACHE_VER, yaw: -0.46, pitch: 0.44, camDist: 5.95, yOff: 0.01 },
-    p5:  { url: 'assets/data/njupt-p5.bin?v=' + CACHE_VER, yaw:  0.00, pitch: 0.19, camDist: 5.15, yOff: 0.06 },
-    p6:  { url: 'assets/data/njupt-p6.bin?v=' + CACHE_VER, yaw:  0.00, pitch: 0.38, camDist: 5.75, yOff: 0.03 }
+    gate: { url: 'assets/data/njupt-p1.bin?v=' + CACHE_VER, yaw: -0.06, pitch: 0.14, camDist: 5.65, yOff: 0.09 },
+    b1:   { url: 'assets/data/njupt-lib.bin?v=20261222b2',  yaw: -0.26, pitch: 0.12, camDist: 5.35, yOff: 0.00 },
+    b2:   { url: 'assets/data/njupt-p2.bin?v=' + CACHE_VER, yaw: -0.05, pitch: 0.22, camDist: 5.65, yOff: 0.06 },
+    b3:   { url: 'assets/data/njupt-p3.bin?v=' + CACHE_VER, yaw: -0.04, pitch: 0.11, camDist: 5.55, yOff: 0.15 },
+    b4:   { url: 'assets/data/njupt-p4.bin?v=' + CACHE_VER, yaw: -0.46, pitch: 0.44, camDist: 5.95, yOff: 0.01 },
+    b5:   { url: 'assets/data/njupt-p5.bin?v=' + CACHE_VER, yaw:  0.00, pitch: 0.19, camDist: 5.15, yOff: 0.06 },
+    b6:   { url: 'assets/data/njupt-p6.bin?v=' + CACHE_VER, yaw:  0.00, pitch: 0.38, camDist: 5.75, yOff: 0.03 }
   };
-  const PRELOAD_ORDER = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+  const PRELOAD_ORDER = ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'];
 
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -270,7 +270,7 @@
     let ready = false;
     const shapes = {};
     const inflight = {};
-    let fromKey = 'lib', toKey = 'lib', desiredKey = 'lib';
+    let fromKey = 'gate', toKey = 'gate', desiredKey = 'gate';
     let morph = 1.0;
     let morphStart = 0;
     const MORPH_MS = 1050;
@@ -456,8 +456,8 @@
       const normMx = (mx / Math.max(1, W)) - 0.5;
       const normMy = (my / Math.max(1, H)) - 0.5;
 
-      const mA = LANDMARKS[fromKey] || LANDMARKS.lib;
-      const mB = LANDMARKS[toKey] || LANDMARKS.lib;
+      const mA = LANDMARKS[fromKey] || LANDMARKS.gate;
+      const mB = LANDMARKS[toKey] || LANDMARKS.gate;
       const camT = smoothstep01(morph);
 
       const baseYaw = lerp(mA.yaw, mB.yaw, camT);
@@ -466,7 +466,7 @@
       const baseYOff = lerp(mA.yOff, mB.yOff, camT);
 
       // Gentle architectural 3D parallax & breathing sway across all 7 NJUPT landmarks
-      const swayScale = toKey === 'p5' ? 0.55 : 1.0;
+      const swayScale = toKey === 'b5' ? 0.55 : 1.0;
       const yaw = baseYaw + normMx * (0.48 * swayScale) + Math.sin(time * 0.30) * (0.09 * swayScale);
       const pitch = basePitch + normMy * (0.20 * swayScale) + Math.cos(time * 0.24) * (0.028 * swayScale);
 
@@ -524,7 +524,7 @@
     }
 
     function setFocus(key) {
-      const next = (key && LANDMARKS[key]) ? key : 'lib';
+      const next = (key && LANDMARKS[key]) ? key : 'gate';
       desiredKey = next;
       if (!ready) return;
       if (shapes[next]) {
@@ -590,25 +590,25 @@
         addPulse(e.clientX - r.left, e.clientY - r.top, 1.0);
       }, { passive: true });
 
-      loadLandmark('lib').then(lib => {
-        if (!lib) return;
-        N = lib.count;
+      loadLandmark('gate').then(gate => {
+        if (!gate) return;
+        N = gate.count;
         const seeds = new Float32Array(N);
         for (let i = 0; i < N; i++) {
           seeds[i] = ((i * 2654435761) >>> 0) / 4294967296;
         }
         gl.bindBuffer(gl.ARRAY_BUFFER, bufSeed);
         gl.bufferData(gl.ARRAY_BUFFER, seeds, gl.STATIC_DRAW);
-        uploadSlotA(lib);
-        uploadSlotB(lib);
-        fromKey = 'lib';
-        toKey = 'lib';
+        uploadSlotA(gate);
+        uploadSlotB(gate);
+        fromKey = 'gate';
+        toKey = 'gate';
         morph = 1.0;
         ready = true;
         if (reduceDraw) draw(performance.now());
         else if (visible && !document.hidden) start();
         scheduleIdlePreload();
-        if (desiredKey !== 'lib') setFocus(desiredKey);
+        if (desiredKey !== 'gate') setFocus(desiredKey);
       });
     }
 

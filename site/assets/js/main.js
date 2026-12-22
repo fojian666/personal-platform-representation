@@ -816,9 +816,12 @@
   let currentSysId = null;
   let currentIdeaId = null;
   let currentLabIdx = null;
+  let currentLandmarkId = null;
   let lightboxOpen = false;
   let cmdOpen = false;
   const PAPER_ORDER = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+  const LANDMARK_ORDER = ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'];
+  const LANDMARK_IMG_DIMS = { b1: [1400, 820], b2: [1400, 820], b3: [1400, 820], b4: [1400, 820], b5: [1400, 820], b6: [1400, 820] };
   const SYS_ORDER = ['s1', 's2', 's3', 's4'];
   const IDEA_ORDER = ['i1', 'i2', 'i3', 'i4'];
   let syncIdeasFilterLang = () => {};
@@ -1869,6 +1872,7 @@
     currentPaperId = null;
     currentSysId = null;
     currentIdeaId = null;
+    currentLandmarkId = null;
     currentLabIdx = nextIdx;
     modalScroll.scrollTop = 0;
     modalPanel.classList.add('is-lab-modal');
@@ -1910,6 +1914,7 @@
     modalScroll.scrollTop = 0;
     currentPaperId = null;
     currentSysId = null;
+    currentLandmarkId = null;
     currentIdeaId = id;
     qsa('.m-anim', modalScroll).forEach((el, i) => el.style.setProperty('--i', i));
     wireIdeaModal(id);
@@ -1944,6 +1949,7 @@
     modalScroll.scrollTop = 0;
     currentPaperId = null;
     currentIdeaId = null;
+    currentLandmarkId = null;
     currentSysId = id;
     qsa('.m-anim', modalScroll).forEach((el, i) => el.style.setProperty('--i', i));
     wireSystemModal(id);
@@ -1978,9 +1984,418 @@
     modalScroll.scrollTop = 0;
     currentSysId = null;
     currentIdeaId = null;
+    currentLandmarkId = null;
     currentPaperId = id;
     qsa('.m-anim', modalScroll).forEach((el, i) => el.style.setProperty('--i', i));
     wireModalInteractive(id);
+    if (!modalOpen) {
+      const rect = modalPanel.getBoundingClientRect();
+      let ox = rect.width / 2, oy = rect.height / 2;
+      const sx = evt && evt.clientX ? evt.clientX : trigger ? trigger.getBoundingClientRect().left + trigger.getBoundingClientRect().width / 2 : window.innerWidth / 2;
+      const sy = evt && evt.clientY ? evt.clientY : trigger ? trigger.getBoundingClientRect().top + trigger.getBoundingClientRect().height / 2 : window.innerHeight / 2;
+      ox = clamp(sx - rect.left, 0, rect.width || window.innerWidth);
+      oy = clamp(sy - rect.top, 0, rect.height || window.innerHeight);
+      modalPanel.style.setProperty('--ox', ox + 'px');
+      modalPanel.style.setProperty('--oy', oy + 'px');
+      lastFocus = document.activeElement;
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+      body.classList.add('modal-open');
+      modalOpen = true;
+      clearAutoplay();
+      clearSysAutoplay();
+      SFX.open();
+      setTimeout(() => { const btn = qs('.modal-close'); if (btn) btn.focus({ preventScroll: true }); }, 60);
+    } else if (!(opts && opts.keepFocus)) {
+      const btn = qs('.modal-close'); if (btn) btn.focus({ preventScroll: true });
+    }
+  }
+
+
+  /* ------------------------------------------------------------
+     3.3b NJUPT Xianlin Campus Landmarks (Hero dossier modal)
+     ------------------------------------------------------------ */
+  const LANDMARK_DATA_ZH = {
+    b1: {
+      num: '01',
+      kicker: '彩虹台阶 / 核心学术地标',
+      title: '仙林图书馆',
+      subtitle: '南京邮电大学仙林校区主馆 · 信息通信藏书与自习中枢',
+      status: '南京邮电大学 · 仙林校区（文苑路 9 号）',
+      img: 'assets/img/landmark-b1.webp',
+      alt: '南京邮电大学仙林图书馆 3D 点云示意',
+      caption: '仙林图书馆 3D 点云重建：玻璃幕墙立面、彩虹台阶与中轴广场。',
+      overview: '南京邮电大学图书馆由仙林校区、三牌楼校区等分馆组成，馆藏以工科与信息通信学科为特色、多学科交融。仙林馆坐落于校园核心轴线之上，大面积通透玻璃幕墙与标志性的彩色台阶构成南邮人日常研读、备考与会合的精神坐标。',
+      highlights: [
+        '建筑体量开阔规整，玻璃幕墙随日光角度映出天空与绿荫，夜间暖色阅读灯光透出建筑立面。',
+        '馆前「彩虹台阶」串联下沉空间与主入口，是仙林校区辨识度最高的校园打卡与留影地标之一。',
+        '馆内覆盖纸电融合资源检索、研讨间与静谧阅览区，支撑信息通信、人工智能等多学科科研检索。',
+        '开屏默认展示仙林南大门，悬停或切换至本条时，3D 点云平滑形变为图书馆立面与彩虹台阶。'
+      ],
+      tags: ['彩虹台阶', '玻璃幕墙', '工科与信息通信藏书', '校园中轴'],
+      specs: [
+        ['主馆', '仙林校区核心馆舍'],
+        ['学科特色', '工科 · 信息通信'],
+        ['标志景观', '彩虹台阶 · 幕墙'],
+        ['点云角色', '01 / 06 地标']
+      ],
+      note: '仙林校区占地 2026 亩，图书馆与毗邻的鼎山、教学楼群共同构成日常研学动线；可点击上方大图放大查看点云细节，或按键盘 ← / → 浏览其余五处仙林地标。'
+    },
+    b2: {
+      num: '02',
+      kicker: '校史馆 · 通信展览馆 · 邮政馆',
+      title: '仙林圆楼',
+      subtitle: '湖畔环形展馆 · 承载南邮八秩红色通信文脉',
+      status: '2007 年建成 · 2022 年八十周年焕新',
+      img: 'assets/img/landmark-b2.webp',
+      alt: '南京邮电大学仙林圆楼 3D 点云示意',
+      caption: '仙林圆楼 3D 点云重建：环状鼓形体量、浅水倒影与滨湖步道。',
+      overview: '仙林校区圆楼依湖而建，是南京邮电大学校史馆、通信展览馆与邮政馆的所在地。建筑建成于 2007 年，展区面积约 2,200 平方米，2008 年底移交档案馆管理，并于 2022 年建校 80 周年之际完成全面焕新升级，是新生入学教育与校友返校必访的校史地标。',
+      highlights: [
+        '三馆合一：系统梳理学校自 1942 年山东抗日根据地战邮干训班起步的办学历程，以及通信技术与邮政文化演进。',
+        '环形建筑轮廓舒展通透，临水一侧形成清晰倒影，在四季湖景与绿树掩映下极具建筑辨识度。',
+        '2022 年八十周年焕新后引入更丰富的实物陈列与多媒体叙事，成为传承「信达天下，自强不息」南邮精神的重要窗口。'
+      ],
+      tags: ['2007 年建成', '2,200 ㎡ 展区', '校史 · 通信 · 邮政三馆', '滨湖倒影'],
+      specs: [
+        ['2007', '圆楼建成时间'],
+        ['~2,200 ㎡', '展区总面积'],
+        ['2022', '建校 80 周年焕新'],
+        ['三馆合一', '校史 · 通信 · 邮政']
+      ],
+      note: '圆楼既是一座临水公共建筑，也是南邮从战邮烽火走向信息时代的历史档案馆。'
+    },
+    b3: {
+      num: '03',
+      kicker: '红色基因纪念广场 / 樱花步道',
+      title: '战邮广场',
+      subtitle: '三维通信战邮广场 · 红色校史记忆与春日樱花长廊',
+      status: '八十华诞校友捐赠共建项目',
+      img: 'assets/img/landmark-b3.webp',
+      alt: '南京邮电大学战邮广场 3D 点云示意',
+      caption: '战邮广场 3D 点云重建：纪念碑雕塑主体、开阔铺装与周围绿植。',
+      overview: '仙林校区「三维通信战邮广场」为南京邮电大学建校八十华诞校友捐赠共建项目之一。广场以「战邮精神」红色基因纪念碑为视觉核心，将厚重的战时邮政通信历史与开阔的现代校园公共空间融为一体。',
+      highlights: [
+        '纪念碑与主题雕塑浓缩了南邮源自抗战时期战时邮务总局干训班的红色血脉与家国情怀。',
+        '每逢春季，广场周边樱花盛放，与纪念景观、铺装广场交相辉映，是仙林校区人气最高的赏樱与漫步节点之一。',
+        '平时承担校园升旗、主题团日、校史寻访与校友合影等集体仪式功能。'
+      ],
+      tags: ['三维通信战邮广场', '八十华诞校友共建', '战邮精神', '春日樱花'],
+      specs: [
+        ['80 周年', '校友捐赠共建节点'],
+        ['红色记忆', '战邮精神纪念碑'],
+        ['季节景观', '春日樱花大道'],
+        ['点云角色', '03 / 06 地标']
+      ],
+      note: '战邮广场把「厚德、弘毅、求是、笃行」的校训记忆落在日常穿行的校园广场之中。'
+    },
+    b4: {
+      num: '04',
+      kicker: '综合体育场馆 / 典礼主会场',
+      title: '仙林体育馆',
+      subtitle: '双曲大跨屋面体育综合体 · 运动竞技与开学毕业典礼主场',
+      status: '总建筑面积 17,321.63 ㎡ · 鼎山西路北侧',
+      img: 'assets/img/landmark-b4.webp',
+      alt: '南京邮电大学仙林体育馆 3D 点云示意',
+      caption: '仙林体育馆 3D 点云重建：大跨弧形金属屋面、主馆与毗邻田径操场。',
+      overview: '仙林体育馆坐落于青年教师公寓南侧、鼎山西路北侧，西北侧紧邻体育场主看台，东侧衔接风雨操场。建筑由南京大学建筑规划设计研究院有限公司设计，总建筑面积 17,321.63 平方米，是仙林校区体育教学、大型赛事与全校重要典礼的核心空间。',
+      highlights: [
+        '屋面紧密型金属系统总面积约 6,500 ㎡，其中体育馆主馆屋顶约 4,800 ㎡、羽毛球馆屋顶约 1,700 ㎡，流线轮廓舒展轻盈。',
+        '西北侧与室外标准田径场主看台形成动静呼应，东侧衔接风雨操场，构成完整的校园体育片区。',
+        '除日常球类与体测活动外，亦承担新生开学典礼、毕业典礼暨学位授予仪式等全校级大型集会。'
+      ],
+      tags: ['17,321.63 ㎡', '大跨弧形屋面', '田径场与风雨操场', '开学 / 毕业典礼'],
+      specs: [
+        ['17,321.63 ㎡', '总建筑面积'],
+        ['~4,800 ㎡', '主馆屋顶面积'],
+        ['~1,700 ㎡', '羽毛球馆屋顶'],
+        ['南大设计院', '建筑规划设计']
+      ],
+      note: '场馆兼具日常运动活力与全校大型典礼记忆，是每位南邮学子入学与毕业的重要见证。'
+    },
+    b5: {
+      num: '05',
+      kicker: '校园演艺中心 / 沉浸式思政堂',
+      title: '安恒青春剧场',
+      subtitle: '校友捐赠冠名剧场 · 校园文艺展演、表彰与大思政课舞台',
+      status: '八十华诞校友捐赠冠名项目',
+      img: 'assets/img/landmark-b5.webp',
+      alt: '南京邮电大学安恒青春剧场 3D 点云示意',
+      caption: '安恒青春剧场 3D 点云重建：阶梯式观众席、舞台声学空间与暖色剧场灯光。',
+      overview: '安恒青春剧场是南京邮电大学建校八十华诞校友捐赠冠名项目之一，也是仙林校区最具代表性的室内演艺与文化礼堂。剧场配备专业舞台灯光、扩声系统与阶梯式观众席，常年上演校园文化与思政育人精品活动。',
+      highlights: [
+        '阶梯式座椅阵列与高挑舞台形成紧凑沉浸的观演视角，声学与灯光系统满足话剧、合唱、交响与报告会等多元需求。',
+        '高频承办教师节表彰大会、沉浸式主题思政课、青少年高校科学营开营仪式、十佳歌手与迎新晚会等品牌活动。',
+        '点云可视化保留了剧场标志性的阶梯座席、舞台灯光束与对称空间秩序。'
+      ],
+      tags: ['八十华诞冠名', '阶梯观众席', '沉浸式思政课', '文艺与表彰主舞台'],
+      specs: [
+        ['校友冠名', '八十华诞捐赠项目'],
+        ['功能定位', '演艺 · 思政 · 表彰'],
+        ['空间形态', '阶梯座席 + 专业舞台'],
+        ['点云角色', '05 / 06 地标']
+      ],
+      note: '从迎新之夜到沉浸式红色校史剧，安恒青春剧场记录了一届又一届南邮学子的青春舞台。'
+    },
+    b6: {
+      num: '06',
+      kicker: '校园制高点 / 精神地标',
+      title: '鼎山',
+      subtitle: '仙林校区标志性山体景观 · 俯瞰教学楼群与校园四季',
+      status: '南京邮电大学 · 仙林校区核心景观带',
+      img: 'assets/img/landmark-b6.webp',
+      alt: '南京邮电大学鼎山 3D 点云示意',
+      caption: '鼎山 3D 点云重建：层叠绿坡、环山步道与周边校园天际线。',
+      overview: '鼎山是南京邮电大学仙林校区极具辨识度的自然山体与精神坐标，毗邻教学楼群区、图书馆彩虹台阶与行政楼。校内「鼎山研习营」「鼎山新秋」等育人品牌与文化意象皆因山得名，是连接自然山色与书院气息的校园制高点。',
+      highlights: [
+        '坐落于仙林校区核心区位，与周边教学楼、图书馆和道路网络自然融合，形成「山在校中、校在绿中」的校园格局。',
+        '四季风貌各异：春有新绿繁花，秋有层林尽染，「鼎山新秋」成为南邮校园文化中高频出现的诗意符号。',
+        '登高可望仙林校区建筑群轮廓，3D 点云以等高起伏与林木点阵勾勒出开阔的全景层次。'
+      ],
+      tags: ['鼎山研习营', '鼎山新秋', '校园自然山体', '全景天际线'],
+      specs: [
+        ['校园山体', '仙林核心自然地标'],
+        ['毗邻区域', '教学楼 · 图书馆 · 行政楼'],
+        ['文化意象', '鼎山研习营 · 鼎山新秋'],
+        ['点云角色', '06 / 06 地标']
+      ],
+      note: '与开屏默认的仙林南大门遥相呼应，鼎山与五座建筑共同拼出仙林校区的立体空间记忆。'
+    }
+  };
+
+  const LANDMARK_DATA_EN = {
+    b1: {
+      num: '01',
+      kicker: 'Academic Core / Rainbow Steps',
+      title: 'Xianlin Library',
+      subtitle: 'Main Library of NJUPT Xianlin Campus · Engineering & ICT Collection Hub',
+      status: 'NJUPT · Xianlin Campus (9 Wenyuan Rd)',
+      img: 'assets/img/landmark-b1.webp',
+      alt: '3D point cloud of NJUPT Xianlin Library',
+      caption: '3D point-cloud reconstruction of Xianlin Library: glass curtain walls, rainbow steps, and central axis plaza.',
+      overview: 'Part of the NJUPT Library system spanning Xianlin and Sanpailou campuses, the Xianlin Library centers on engineering and information-communications collections across an interdisciplinary catalog. Anchored on the main campus axis, its luminous glass facade and iconic rainbow steps form the daily academic heart of the university.',
+      highlights: [
+        'Clean, expansive architectural massing whose glass curtain walls mirror changing daylight and radiate warm study light after dusk.',
+        'The signature "Rainbow Steps" connect the lower plaza to the main entrance, making it one of the most recognizable campus landmarks.',
+        'Integrates print and digital holdings, seminar rooms, and quiet reading halls supporting ICT and AI research.',
+        'While the South Gate opens the Hero canvas by default, hovering or selecting this entry morphs the 3D point cloud directly into the library.'
+      ],
+      tags: ['Rainbow Steps', 'Glass Curtain Wall', 'Engineering & ICT Holdings', 'Campus Axis'],
+      specs: [
+        ['Main Hall', 'Xianlin Academic Core'],
+        ['Collection', 'Engineering & ICT Focus'],
+        ['Signature', 'Rainbow Steps & Facade'],
+        ['Cloud Slot', '01 / 06 Landmarks']
+      ],
+      note: 'Set within the 2,026-mu Xianlin Campus, the library anchors the daily study route alongside Dingshan Hill and the teaching blocks. Click the plate above to zoom, or use ← / → to browse all six landmarks.'
+    },
+    b2: {
+      num: '02',
+      kicker: 'University History · Telecom · Postal Museums',
+      title: 'Xianlin Rotunda',
+      subtitle: 'Lakeside Circular Pavilion · Preserving 80+ Years of NJUPT Telecom Heritage',
+      status: 'Built 2007 · Renovated for 80th Anniversary (2022)',
+      img: 'assets/img/landmark-b2.webp',
+      alt: '3D point cloud of NJUPT Xianlin Rotunda',
+      caption: '3D point-cloud reconstruction of Xianlin Rotunda: cylindrical pavilion, lakeside reflection, and promenade.',
+      overview: 'Rising beside the campus lake, the Xianlin Rotunda houses the NJUPT University History Museum, Telecommunications Exhibition Hall, and Postal Museum. Completed in 2007 with roughly 2,200 m² of exhibition space, it was placed under the University Archives in late 2008 and comprehensively renewed in 2022 for NJUPT’s 80th anniversary.',
+      highlights: [
+        'Three museums under one roof, tracing NJUPT from its 1942 wartime postal training roots to modern information and communications engineering.',
+        'Its circular drum geometry casts a crisp reflection across the lake, creating a distinct architectural silhouette year-round.',
+        'The 2022 renewal added curated artifacts and multimedia storytelling, making it a cornerstone stop for incoming students and returning alumni.'
+      ],
+      tags: ['Built 2007', '~2,200 m² Exhibition', 'Three-in-One Museum', 'Lakeside Reflection'],
+      specs: [
+        ['2007', 'Completion Year'],
+        ['~2,200 m²', 'Exhibition Floor Area'],
+        ['2022', '80th Anniversary Renewal'],
+        ['3 Museums', 'History · Telecom · Post']
+      ],
+      note: 'Both a serene lakeside pavilion and a living archive linking NJUPT’s wartime postal heritage to the information age.'
+    },
+    b3: {
+      num: '03',
+      kicker: 'Red-Heritage Plaza / Cherry Blossoms',
+      title: 'Zhanyou Square',
+      subtitle: 'Sunwave Zhanyou Square · Wartime Postal Memorial & Spring Blossom Promenade',
+      status: '80th Anniversary Alumni-Donated Landmark',
+      img: 'assets/img/landmark-b3.webp',
+      alt: '3D point cloud of NJUPT Zhanyou Square',
+      caption: '3D point-cloud reconstruction of Zhanyou Square: memorial monument, open stone paving, and surrounding trees.',
+      overview: 'Sunwave Zhanyou Square on the Xianlin Campus was co-built through alumni donations celebrating NJUPT’s 80th anniversary. Centered on the Wartime Postal Spirit memorial monument, the plaza weaves the university’s red historical memory into an open, welcoming civic space.',
+      highlights: [
+        'The central monument commemorates NJUPT’s origins in the wartime postal training corps and its enduring commitment to communications.',
+        'Each spring, cherry blossoms frame the memorial plaza and walkways, making it one of the campus’s favorite seasonal gathering spots.',
+        'Regularly hosts flag-raising ceremonies, heritage tours, and alumni commemorations.'
+      ],
+      tags: ['Sunwave Zhanyou Square', '80th Anniversary Gift', 'Wartime Postal Spirit', 'Cherry Blossoms'],
+      specs: [
+        ['80th Anniv.', 'Alumni Co-Built Project'],
+        ['Memorial', 'Wartime Postal Monument'],
+        ['Seasonality', 'Spring Cherry Blossoms'],
+        ['Cloud Slot', '03 / 06 Landmarks']
+      ],
+      note: 'Zhanyou Square brings NJUPT’s founding spirit into the everyday rhythm of campus life.'
+    },
+    b4: {
+      num: '04',
+      kicker: 'Sports Complex / Commencement Arena',
+      title: 'Xianlin Gymnasium',
+      subtitle: 'Long-Span Curved-Roof Arena · Athletics Hub & University Ceremony Venue',
+      status: '17,321.63 m² GFA · North of Dingshan West Rd',
+      img: 'assets/img/landmark-b4.webp',
+      alt: '3D point cloud of NJUPT Xianlin Gymnasium',
+      caption: '3D point-cloud reconstruction of Xianlin Gymnasium: long-span curved roof, main arena, and adjacent track field.',
+      overview: 'Located south of the Young Faculty Apartments and north of Dingshan West Road—flanked by the main stadium grandstand to the northwest and the covered sports ground to the east—the Xianlin Gymnasium was designed by the Architectural Planning and Design Institute of Nanjing University with a total gross floor area of 17,321.63 m².',
+      highlights: [
+        'Its compact metal roofing system spans roughly 6,500 m² in total, including about 4,800 m² over the main arena and 1,700 m² over the badminton hall.',
+        'Pairs with the outdoor track-and-field grandstand and adjacent covered sports ground to form a cohesive athletics precinct.',
+        'Serves both daily athletics and university-wide milestones, including opening convocations and commencement ceremonies.'
+      ],
+      tags: ['17,321.63 m² GFA', 'Curved Long-Span Roof', 'Track & Covered Field', 'Commencement Venue'],
+      specs: [
+        ['17,321.63 m²', 'Total Gross Floor Area'],
+        ['~4,800 m²', 'Main Arena Roof'],
+        ['~1,700 m²', 'Badminton Hall Roof'],
+        ['NJU Design', 'Architectural Institute']
+      ],
+      note: 'A venue shared by daily athletics and every student’s arrival convocation and graduation ceremony.'
+    },
+    b5: {
+      num: '05',
+      kicker: 'Performing Arts / Cultural Hall',
+      title: 'Anheng Youth Theater',
+      subtitle: 'Alumni-Named Auditorium · Stage for Arts, Honors & Immersive Lectures',
+      status: '80th Anniversary Alumni-Named Project',
+      img: 'assets/img/landmark-b5.webp',
+      alt: '3D point cloud of NJUPT Anheng Youth Theater',
+      caption: '3D point-cloud reconstruction of Anheng Youth Theater: terraced seating, acoustic stage, and warm theatrical lighting.',
+      overview: 'Named through an alumni donation for NJUPT’s 80th anniversary, Anheng Youth Theater is the flagship indoor performance and cultural auditorium on the Xianlin Campus. Equipped with professional stage lighting, acoustics, and tiered seating, it hosts major campus productions and assemblies year-round.',
+      highlights: [
+        'Terraced seating rows and a high proscenium stage provide clear sightlines and warm acoustic presence for drama, choral, and lecture events.',
+        'Hosts Teachers’ Day commendations, immersive civic-education stage courses, youth science-camp openings, and student galas.',
+        'The 3D point cloud preserves the hall’s layered seating geometry, stage beams, and symmetrical spatial rhythm.'
+      ],
+      tags: ['80th Anniv. Naming', 'Tiered Auditorium', 'Immersive Stage', 'Campus Arts Hub'],
+      specs: [
+        ['Alumni Named', '80th Anniversary Project'],
+        ['Role', 'Arts · Lectures · Honors'],
+        ['Layout', 'Tiered Seating + Stage'],
+        ['Cloud Slot', '05 / 06 Landmarks']
+      ],
+      note: 'From freshman welcome nights to campus theater productions, Anheng Youth Theater frames generations of student memories.'
+    },
+    b6: {
+      num: '06',
+      kicker: 'Campus Summit / Natural Landmark',
+      title: 'Dingshan Hill',
+      subtitle: 'Signature Wooded Hill of Xianlin Campus · Overlooking Teaching Blocks & Seasons',
+      status: 'NJUPT · Xianlin Campus Core Landscape',
+      img: 'assets/img/landmark-b6.webp',
+      alt: '3D point cloud of NJUPT Dingshan Hill',
+      caption: '3D point-cloud reconstruction of Dingshan Hill: layered wooded slopes, trails, and surrounding campus skyline.',
+      overview: 'Dingshan Hill is the defining natural elevation and cultural symbol of NJUPT’s Xianlin Campus, nestled beside the teaching building clusters, the library’s rainbow steps, and the administration building. Campus traditions such as the "Dingshan Study Camp" and "Dingshan New Autumn" take their name from this hill.',
+      highlights: [
+        'Anchored at the heart of the campus, blending natural topography with academic buildings to create a green, hillside university landscape.',
+        'Shifts dramatically through the seasons—lush foliage in spring and layered autumn colors celebrated across campus photography and writing.',
+        'The 3D point cloud captures its gentle topographic contours and wooded crown overlooking the surrounding campus skyline.'
+      ],
+      tags: ['Dingshan Study Camp', 'Dingshan New Autumn', 'Natural Campus Hill', 'Campus Panorama'],
+      specs: [
+        ['Topography', 'Signature Campus Hill'],
+        ['Neighbors', 'Teaching · Library · Admin'],
+        ['Traditions', 'Study Camp · New Autumn'],
+        ['Cloud Slot', '06 / 06 Landmarks']
+      ],
+      note: 'Echoing the South Gate on the opening canvas, Dingshan Hill and the five buildings complete the spatial portrait of Xianlin Campus.'
+    }
+  };
+
+  function getLandmarkData() {
+    return lang === 'en' ? LANDMARK_DATA_EN : LANDMARK_DATA_ZH;
+  }
+
+  function renderLandmark(id) {
+    const data = getLandmarkData();
+    const b = data[id];
+    if (!b) return '';
+    const specs = b.specs.map(([v, l]) => `<div class="m-metric is-spec"><b>${escHtml(v)}</b><span>${escHtml(l)}</span></div>`).join('');
+    const points = b.highlights.map(x => `<li>${escHtml(x)}</li>`).join('');
+    const tags = b.tags.map(x => `<li>${escHtml(x)}</li>`).join('');
+    const dims = LANDMARK_IMG_DIMS[id] || [1400, 820];
+    const idx = LANDMARK_ORDER.indexOf(id);
+    const prevId = LANDMARK_ORDER[(idx - 1 + LANDMARK_ORDER.length) % LANDMARK_ORDER.length];
+    const nextId = LANDMARK_ORDER[(idx + 1) % LANDMARK_ORDER.length];
+    const prevB = data[prevId];
+    const nextB = data[nextId];
+    return `
+      <div class="m-meta m-anim"><span>${b.num} / ${String(LANDMARK_ORDER.length).padStart(2, '0')}</span><span class="m-kicker">${escHtml(b.kicker)}</span></div>
+      <h3 class="m-title m-anim" id="modalTitle">${escHtml(b.title)}</h3>
+      <p class="m-sub m-anim">${escHtml(b.subtitle)}</p>
+      <div class="m-status-row m-anim">
+        <span class="m-status">${escHtml(b.status)}</span>
+      </div>
+      ${renderModalMedia(b, dims, lang === 'en' ? 'Zoom landmark view' : '点击放大地标图')}
+      <div class="m-cols">
+        <div>
+          <h4 class="m-h m-anim">${lang === 'en' ? 'OVERVIEW' : '建筑概览 / OVERVIEW'}</h4>
+          <p class="m-p m-anim">${escHtml(b.overview)}</p>
+          <h4 class="m-h m-anim">${lang === 'en' ? 'HIGHLIGHTS' : '空间与亮点 / HIGHLIGHTS'}</h4>
+          <ul class="m-points m-anim">${points}</ul>
+          <ul class="m-tags m-anim">${tags}</ul>
+        </div>
+        <div>
+          <h4 class="m-h m-anim">${lang === 'en' ? 'PROFILE' : '地标档案 / PROFILE'}</h4>
+          <div class="m-metrics m-anim">${specs}</div>
+          <p class="m-output m-anim"><b>${lang === 'en' ? 'CAMPUS NOTE' : '校区注记'}</b>${escHtml(b.note)}</p>
+        </div>
+      </div>
+      <div class="m-pager m-anim">
+        <button type="button" class="m-page-btn prev" data-nav-landmark="${prevId}">
+          <span class="m-page-dir">← ${lang === 'en' ? 'PREVIOUS' : '上一处'} · ${prevB ? prevB.num : ''}</span>
+          <span class="m-page-name">${prevB ? escHtml(prevB.title) : ''}</span>
+        </button>
+        <button type="button" class="m-page-btn next" data-nav-landmark="${nextId}">
+          <span class="m-page-dir">${nextB ? nextB.num : ''} · ${lang === 'en' ? 'NEXT' : '下一处'} →</span>
+          <span class="m-page-name">${nextB ? escHtml(nextB.title) : ''}</span>
+        </button>
+      </div>`;
+  }
+
+  function wireLandmarkModal(id) {
+    const fig = qs('[data-lb-open]', modalScroll);
+    if (fig) {
+      const openLb = () => {
+        const img = qs('img', fig);
+        const cap = qs('figcaption', fig);
+        if (img && typeof openLightbox === 'function') openLightbox(img.src, img.alt, cap ? cap.textContent : '');
+      };
+      fig.addEventListener('click', openLb);
+      fig.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLb(); } });
+    }
+    wireModalMedia(modalScroll);
+    qsa('[data-nav-landmark]', modalScroll).forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nextId = btn.dataset.navLandmark;
+        SFX.click();
+        showDossierPlate(nextId);
+        openLandmark(nextId, null, null, { keepFocus: true });
+      });
+    });
+  }
+
+  function openLandmark(id, trigger, evt, opts) {
+    const htmlStr = renderLandmark(id);
+    if (!htmlStr) return;
+    unmountActiveLab();
+    modalScroll.innerHTML = htmlStr;
+    modalScroll.scrollTop = 0;
+    currentPaperId = null;
+    currentSysId = null;
+    currentIdeaId = null;
+    currentLandmarkId = id;
+    qsa('.m-anim', modalScroll).forEach((el, i) => el.style.setProperty('--i', i));
+    wireLandmarkModal(id);
     if (!modalOpen) {
       const rect = modalPanel.getBoundingClientRect();
       let ox = rect.width / 2, oy = rect.height / 2;
@@ -2015,6 +2430,7 @@
     currentPaperId = null;
     currentSysId = null;
     currentIdeaId = null;
+    currentLandmarkId = null;
     SFX.close();
     if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus({ preventScroll: true });
     resetAutoplay();
@@ -2177,6 +2593,24 @@
       openMethodLab((currentLabIdx + 1) % 4, null, null, { keepFocus: true });
       return;
     }
+    if (e.key === 'ArrowLeft' && currentLandmarkId) {
+      e.preventDefault();
+      const idx = LANDMARK_ORDER.indexOf(currentLandmarkId);
+      const prevId = LANDMARK_ORDER[(idx - 1 + LANDMARK_ORDER.length) % LANDMARK_ORDER.length];
+      SFX.click();
+      showDossierPlate(prevId);
+      openLandmark(prevId, null, null, { keepFocus: true });
+      return;
+    }
+    if (e.key === 'ArrowRight' && currentLandmarkId) {
+      e.preventDefault();
+      const idx = LANDMARK_ORDER.indexOf(currentLandmarkId);
+      const nextId = LANDMARK_ORDER[(idx + 1) % LANDMARK_ORDER.length];
+      SFX.click();
+      showDossierPlate(nextId);
+      openLandmark(nextId, null, null, { keepFocus: true });
+      return;
+    }
     if (e.key === 'Tab') {
       const f = qsa('button, [href], input, [tabindex]:not([tabindex="-1"])', modalPanel).filter(el => el.offsetParent !== null);
       if (!f.length) return;
@@ -2200,36 +2634,36 @@
   const dossierCount = qs('#dossierCount');
   const heroFoot = qs('.hero-foot');
   let dossierSwapTimer = 0;
-  let dossierActive = dossierRows().length ? dossierRows()[0].dataset.paper : '';
+  let dossierActive = dossierRows().length ? dossierRows()[0].dataset.landmark : '';
 
   function dossierCapFor(id) {
     const rows = dossierRows();
-    const row = rows.find(r => r.dataset.paper === id);
+    const row = rows.find(r => r.dataset.landmark === id);
     const idx = rows.indexOf(row);
     const num = String(idx + 1).padStart(2, '0');
-    return 'FIG. ' + num + (row && row.dataset.fig ? ' · ' + row.dataset.fig : '');
+    return 'LANDMARK ' + num + (row && row.dataset.fig ? ' · ' + row.dataset.fig : '');
   }
   function showDossierPlate(id) {
     if (!dossierPeek || !dossierPeekImg) return;
-    const p = getPaperData()[id];
-    if (!p) return;
+    const b = getLandmarkData()[id];
+    if (!b) return;
     dossierActive = id;
     if (typeof Field !== 'undefined' && Field.setFocus) Field.setFocus(id);
-    dossierRows().forEach(r => r.classList.toggle('is-active', r.dataset.paper === id));
-    if (dossierPeekImg.getAttribute('src') === p.img) {
+    dossierRows().forEach(r => r.classList.toggle('is-active', r.dataset.landmark === id));
+    if (dossierPeekImg.getAttribute('src') === b.img) {
       if (dossierPeekCap) dossierPeekCap.textContent = dossierCapFor(id);
-      if (dossierPeekField) dossierPeekField.textContent = p.kicker || '';
+      if (dossierPeekField) dossierPeekField.textContent = b.kicker || '';
       return;
     }
     dossierPeek.classList.add('is-swapping');
     clearTimeout(dossierSwapTimer);
     dossierSwapTimer = setTimeout(() => {
-      const dims = PAPER_IMG_DIMS[id] || [1500, 700];
-      dossierPeekImg.setAttribute('src', p.img);
+      const dims = LANDMARK_IMG_DIMS[id] || [1400, 820];
+      dossierPeekImg.setAttribute('src', b.img);
       dossierPeekImg.setAttribute('width', dims[0]);
       dossierPeekImg.setAttribute('height', dims[1]);
       if (dossierPeekCap) dossierPeekCap.textContent = dossierCapFor(id);
-      if (dossierPeekField) dossierPeekField.textContent = p.kicker || '';
+      if (dossierPeekField) dossierPeekField.textContent = b.kicker || '';
       requestAnimationFrame(() => dossierPeek.classList.remove('is-swapping'));
     }, 170);
   }
@@ -2248,18 +2682,21 @@
   if (dossierEl) {
     dossierEl.addEventListener('pointerover', e => {
       const row = e.target.closest && e.target.closest(dossierRowSel);
-      if (row) showDossierPlate(row.dataset.paper);
+      if (row) showDossierPlate(row.dataset.landmark);
     });
     dossierEl.addEventListener('pointerleave', () => {
-      if (typeof Field !== 'undefined' && Field.setFocus) Field.setFocus('lib');
+      if (typeof Field !== 'undefined' && Field.setFocus) Field.setFocus('gate');
     });
     dossierEl.addEventListener('focusin', e => {
       const row = e.target.closest && e.target.closest(dossierRowSel);
-      if (row) showDossierPlate(row.dataset.paper);
+      if (row) showDossierPlate(row.dataset.landmark);
     });
     dossierEl.addEventListener('click', e => {
       const row = e.target.closest && e.target.closest(dossierRowSel);
-      if (row) jumpToPaper(row.dataset.paper);
+      if (!row) return;
+      SFX.click();
+      showDossierPlate(row.dataset.landmark);
+      openLandmark(row.dataset.landmark, row, e);
     });
   }
 
@@ -2343,8 +2780,8 @@
   }
   function syncDossierLang() {
     if (dossierPeekField) {
-      const dp = getPaperData()[dossierActive];
-      if (dp) dossierPeekField.textContent = dp.kicker || '';
+      const db = getLandmarkData()[dossierActive];
+      if (db) dossierPeekField.textContent = db.kicker || '';
     }
     layoutDossier();
   }
@@ -2661,6 +3098,12 @@
       modalScroll.innerHTML = renderIdea(currentIdeaId);
       qsa('.m-anim', modalScroll).forEach((el, i) => el.style.setProperty('--i', i));
       wireIdeaModal(currentIdeaId);
+      modalScroll.scrollTop = sc;
+    } else if (modalOpen && currentLandmarkId) {
+      const sc = modalScroll.scrollTop;
+      modalScroll.innerHTML = renderLandmark(currentLandmarkId);
+      qsa('.m-anim', modalScroll).forEach((el, i) => el.style.setProperty('--i', i));
+      wireLandmarkModal(currentLandmarkId);
       modalScroll.scrollTop = sc;
     }
     syncIdeasFilterLang();
