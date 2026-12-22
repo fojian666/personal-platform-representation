@@ -2214,6 +2214,7 @@
     const p = getPaperData()[id];
     if (!p) return;
     dossierActive = id;
+    if (typeof Field !== 'undefined' && Field.setFocus) Field.setFocus(id);
     dossierRows().forEach(r => r.classList.toggle('is-active', r.dataset.paper === id));
     if (dossierPeekImg.getAttribute('src') === p.img) {
       if (dossierPeekCap) dossierPeekCap.textContent = dossierCapFor(id);
@@ -2892,88 +2893,417 @@
   }
 
   /* ------------------------------------------------------------
-     8. Canvas parcel field (hero background)
+     8. Kinetic 3D Manifold & Astrolabe Hero Field (theme-adaptive)
      ------------------------------------------------------------ */
   const Field = (() => {
-    let ctx = null, W = 0, H = 0, dpr = 1, gap = 28, cols = 0, rows = 0;
+    let ctx = null, W = 0, H = 0, dpr = 1;
     let mx = -999, my = -999, tmx = -999, tmy = -999;
     let visible = true, running = false, rafId = null, t0 = performance.now();
     let reduceDraw = false;
 
-    function hash2(x, y) {
-      const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
-      return s - Math.floor(s);
+    // Paper-distinct kinetic palettes & 3D manifold modes (synced with Dossier hover)
+    const MODES = {
+      p1: { idx: 0, pri: [16, 185, 129],  sec: [245, 158, 11],  tag: 'GIS MANIFOLD · 0.95√s' },
+      p2: { idx: 1, pri: [37, 99, 235],   sec: [14, 165, 233],  tag: '3D OCCLUSION · FRUSTUM' },
+      p3: { idx: 2, pri: [13, 148, 136],  sec: [59, 130, 246],  tag: 'RAY ASYMMETRY · 4.50×' },
+      p4: { idx: 3, pri: [236, 72, 153],  sec: [0, 183, 214],   tag: 'CONCEPT ERASURE · T=1000' },
+      p5: { idx: 4, pri: [124, 58, 237],  sec: [56, 189, 248],  tag: 'SPARSE MLP · +45,530' },
+      p6: { idx: 5, pri: [225, 29, 72],   sec: [217, 119, 6],   tag: 'VALENCE PHASE · M1→M2' }
+    };
+    let targetModeKey = 'p1';
+    let curPri = [16, 185, 129], curSec = [245, 158, 11];
+    let modeBlend = [1, 0, 0, 0, 0, 0];
+
+    // Click-triggered 3D shockwaves
+    const pulses = [];
+
+    // Curl-noise flow ribbon particles
+    let particles = [];
+    function initParticles() {
+      const count = W < 768 ? 56 : 132;
+      particles = [];
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          vx: 0, vy: 0,
+          life: Math.random() * 140 + 40,
+          maxLife: 180,
+          size: Math.random() * 1.9 + 0.7,
+          accent: Math.random() > 0.42,
+          trail: []
+        });
+      }
     }
-    function smoothNoise(x, y) {
-      const ix = Math.floor(x), iy = Math.floor(y);
-      const fx = x - ix, fy = y - iy;
-      const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
-      const a = hash2(ix, iy), b = hash2(ix + 1, iy), c = hash2(ix, iy + 1), d = hash2(ix + 1, iy + 1);
-      return lerp(lerp(a, b, ux), lerp(c, d, ux), uy);
+
+    // Prebuilt 3D geodesic / icosahedron vertices & edges for focal sculpture
+    const PHI = (1 + Math.sqrt(5)) / 2;
+    const ICO_VERTS = [
+      [-1, PHI, 0], [1, PHI, 0], [-1, -PHI, 0], [1, -PHI, 0],
+      [0, -1, PHI], [0, 1, PHI], [0, -1, -PHI], [0, 1, -PHI],
+      [PHI, 0, -1], [PHI, 0, 1], [-PHI, 0, -1], [-PHI, 0, 1]
+    ].map(v => {
+      const l = Math.hypot(v[0], v[1], v[2]);
+      return [v[0] / l, v[1] / l, v[2] / l];
+    });
+    const ICO_EDGES = [];
+    for (let i = 0; i < ICO_VERTS.length; i++) {
+      for (let j = i + 1; j < ICO_VERTS.length; j++) {
+        const d = Math.hypot(
+          ICO_VERTS[i][0] - ICO_VERTS[j][0],
+          ICO_VERTS[i][1] - ICO_VERTS[j][1],
+          ICO_VERTS[i][2] - ICO_VERTS[j][2]
+        );
+        if (d < 1.15) ICO_EDGES.push([i, j]);
+      }
     }
-    function fbm(x, y) {
-      return smoothNoise(x, y) * 0.62 + smoothNoise(x * 2.1 + 7.3, y * 2.1 - 3.1) * 0.26 + smoothNoise(x * 4.3 - 1.7, y * 4.3 + 9.2) * 0.12;
+
+    function rgba(rgb, a) {
+      return `rgba(${rgb[0] | 0},${rgb[1] | 0},${rgb[2] | 0},${clamp(a, 0, 1).toFixed(3)})`;
     }
+
+    function rot3(x, y, z, rx, ry, rz) {
+      const cy = Math.cos(rx), sy = Math.sin(rx);
+      const y1 = y * cy - z * sy;
+      const z1 = y * sy + z * cy;
+      const cx = Math.cos(ry), sx = Math.sin(ry);
+      const x2 = x * cx + z1 * sx;
+      const z2 = -x * sx + z1 * cx;
+      const cz = Math.cos(rz), sz = Math.sin(rz);
+      return [x2 * cz - y1 * sz, x2 * sz + y1 * cz, z2];
+    }
+
+    // Height field combining 6 paper-specific mathematical topologies
+    function manifoldHeight(u, v, time) {
+      const r = Math.hypot(u, v);
+      const ang = Math.atan2(v, u);
+      let h = Math.sin(u * 2.4 + time * 0.9) * Math.cos(v * 2.1 - time * 0.7) * 0.42;
+      if (modeBlend[0] > 0.01) {
+        const raw = Math.sin(u * 3.1 + time * 0.6) * Math.sin(v * 3.1 - time * 0.5);
+        h += modeBlend[0] * (Math.round(raw * 3) / 3 * 0.65 + Math.exp(-r * r * 0.45) * 0.45);
+      }
+      if (modeBlend[1] > 0.01) {
+        h += modeBlend[1] * (Math.cos(r * 3.6 - time * 1.4) * Math.exp(-r * 0.35) * 0.95);
+      }
+      if (modeBlend[2] > 0.01) {
+        const asym = Math.exp(-((u - 0.6) * (u - 0.6) * 0.25 + v * v * 1.8));
+        h += modeBlend[2] * (asym * 1.15 + Math.sin(u * 4.0 - time * 1.6) * 0.28);
+      }
+      if (modeBlend[3] > 0.01) {
+        const ring = Math.exp(-Math.pow(r - 1.55, 2) * 2.2) * Math.cos(ang * 4 + time * 1.3);
+        h += modeBlend[3] * (ring * 1.1 - Math.exp(-r * r * 1.8) * 0.65);
+      }
+      if (modeBlend[4] > 0.01) {
+        const sp = Math.pow(Math.max(0, Math.sin(u * 3.8 + time) * Math.cos(v * 3.8 - time * 0.8)), 4);
+        h += modeBlend[4] * (sp * 1.65 - 0.15);
+      }
+      if (modeBlend[5] > 0.01) {
+        const w1 = Math.sin(Math.hypot(u - 1.1, v) * 4.2 - time * 1.5);
+        const w2 = Math.sin(Math.hypot(u + 1.1, v) * 4.2 - time * 1.5);
+        h += modeBlend[5] * ((w1 - w2) * 0.55);
+      }
+      return h;
+    }
+
     function resize() {
       if (!fieldCanvas || !ctx) return;
       const rect = hero.getBoundingClientRect();
       W = rect.width; H = Math.max(rect.height, window.innerHeight);
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      dpr = Math.min(window.devicePixelRatio || 1, W < 768 ? 1.25 : 1.75);
       fieldCanvas.width = Math.round(W * dpr);
       fieldCanvas.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      gap = W < 700 ? 28 : 30;
-      cols = Math.ceil(W / gap) + 2; rows = Math.ceil(H / gap) + 2;
+      initParticles();
       if (reduceDraw) draw(0);
     }
+
     function draw(t) {
-      if (!ctx) return;
+      if (!ctx || !W || !H) return;
       ctx.clearRect(0, 0, W, H);
       const cyber = html.dataset.cyber === 'b';
-      const time = t * 0.00016;
-      const mrad = W < 700 ? 150 : 260;
-      for (let iy = 0; iy < rows; iy++) {
-        for (let ix = 0; ix < cols; ix++) {
-          const bx = ix * gap - gap * 0.5;
-          const by = iy * gap - gap * 0.5;
-          const nx = ix * 0.085 + Math.sin(time * 0.7 + iy * 0.15) * 0.25;
-          const ny = iy * 0.085 + Math.cos(time * 0.5 + ix * 0.12) * 0.25;
-          let n = fbm(nx + time, ny - time * 0.6);
-          const dx = bx - mx, dy = by - my;
-          const d2 = dx * dx + dy * dy;
-          const infl = Math.exp(-d2 / (mrad * mrad));
-          n = n + infl * 0.55 + (1 - infl) * 0.0;
-          const centered = n - 0.5;
-          const energy = clamp(Math.abs(centered) * 3.0, 0, 1);
-          const leftFade = (0.16 + 0.84 * clamp((bx / W - 0.2) / 0.42, 0, 1)) * (W < 700 ? 0.55 : 1);
-          const size = (0.8 + energy * 5.4) * (0.72 + 0.28 * leftFade);
-          const drift = Math.sin(time * 2 + ix * 0.4 + iy * 0.3) * 2.2;
-          const px = bx + drift * (0.3 + energy);
-          const py = by + Math.cos(time * 1.6 + iy * 0.5) * 1.6;
-          const isAccent = (n > 0.705) || (infl > 0.56 && centered > 0.01);
-          if (isAccent) {
-            const a = ((0.13 + energy * 0.42) * leftFade).toFixed(3);
-            ctx.fillStyle = cyber
-              ? (n > 0.865 ? `rgba(255,46,136,${a})` : `rgba(0,168,200,${a})`)
-              : `rgba(29,57,255,${((0.12 + energy * 0.4) * leftFade).toFixed(3)})`;
-          } else {
-            const a = ((0.06 + energy * 0.22) * leftFade).toFixed(3);
-            ctx.fillStyle = cyber ? `rgba(15,19,32,${a})` : `rgba(22,22,21,${a})`;
+      const time = t * 0.001;
+      const isMobile = W < 768;
+
+      const mObj = MODES[targetModeKey] || MODES.p1;
+      for (let i = 0; i < 3; i++) {
+        curPri[i] = lerp(curPri[i], mObj.pri[i], 0.06);
+        curSec[i] = lerp(curSec[i], mObj.sec[i], 0.06);
+      }
+      for (let i = 0; i < 6; i++) {
+        modeBlend[i] = lerp(modeBlend[i], i === mObj.idx ? 1 : 0, 0.06);
+      }
+
+      const inkRgb = cyber ? [16, 24, 44] : [22, 22, 21];
+      const priRgb = cyber ? curPri : [lerp(curPri[0], 29, 0.25), lerp(curPri[1], 57, 0.25), lerp(curPri[2], 220, 0.25)];
+      const secRgb = curSec;
+
+      const focalX = isMobile ? W * 0.54 : W * 0.62;
+      const focalY = isMobile ? H * 0.52 : H * 0.49;
+      const normMx = (mx / Math.max(1, W)) - 0.5;
+      const normMy = (my / Math.max(1, H)) - 0.5;
+
+      /* ── LAYER 1: Volumetric Atmospheric Auras ── */
+      const g1 = ctx.createRadialGradient(
+        focalX + Math.sin(time * 0.45) * 38, focalY + Math.cos(time * 0.35) * 28, 12,
+        focalX, focalY, Math.max(W, H) * 0.58
+      );
+      g1.addColorStop(0, rgba(priRgb, cyber ? 0.19 : 0.14));
+      g1.addColorStop(0.45, rgba(secRgb, cyber ? 0.08 : 0.06));
+      g1.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, W, H);
+
+      const g2 = ctx.createRadialGradient(mx, my, 4, mx, my, isMobile ? 180 : 310);
+      g2.addColorStop(0, rgba(secRgb, cyber ? 0.16 : 0.11));
+      g2.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, W, H);
+
+      /* ── LAYER 2: Real 3D Perspective Morphing Manifold Wireframe ── */
+      const nx = isMobile ? 20 : 34;
+      const ny = isMobile ? 14 : 22;
+      const camPitch = 0.92 + normMy * 0.22;
+      const camYaw = -0.28 + normMx * 0.32 + Math.sin(time * 0.22) * 0.08;
+      const fov = isMobile ? 460 : 680;
+      const camZ = 5.4;
+      const meshScaleX = isMobile ? 4.4 : 6.2;
+      const meshScaleY = isMobile ? 3.4 : 4.4;
+      const originX = isMobile ? W * 0.52 : W * 0.58;
+      const originY = isMobile ? H * 0.62 : H * 0.58;
+
+      const proj = new Array(ny);
+      for (let j = 0; j < ny; j++) {
+        proj[j] = new Array(nx);
+        const vn = (j / (ny - 1) - 0.5) * 2;
+        const wy = vn * meshScaleY;
+        for (let i = 0; i < nx; i++) {
+          const un = (i / (nx - 1) - 0.5) * 2;
+          const wx = un * meshScaleX;
+          let wz = manifoldHeight(un * 2.2, vn * 2.2, time) * 0.68;
+
+          const approxX = originX + wx * (isMobile ? 75 : 108);
+          const approxY = originY + wy * (isMobile ? 55 : 74);
+          const dm = Math.hypot(approxX - mx, approxY - my);
+          wz += Math.exp(-(dm * dm) / (210 * 210)) * 0.72;
+          for (let p = 0; p < pulses.length; p++) {
+            const pl = pulses[p];
+            const dp = Math.hypot(approxX - pl.x, approxY - pl.y);
+            const wave = Math.exp(-Math.pow((dp - pl.r) / 48, 2)) * pl.amp;
+            wz += wave * 1.15;
           }
-          ctx.fillRect(px - size / 2, py - size / 2, size, size);
+
+          const [rx, ry, rz] = rot3(wx, wy, wz, camPitch, camYaw, 0.08);
+          const denom = Math.max(0.8, camZ - rz);
+          const s = fov / denom;
+          const sx = originX + rx * s;
+          const sy = originY + ry * s;
+          const leftMask = isMobile ? 0.65 : (0.18 + 0.82 * clamp((sx / W - 0.14) / 0.36, 0, 1));
+          proj[j][i] = { x: sx, y: sy, z: wz, depth: clamp((rz + 3.2) / 6.4, 0, 1), fade: leftMask };
         }
       }
+
+      ctx.lineWidth = 1.05;
+      for (let j = 0; j < ny; j++) {
+        for (let i = 0; i < nx - 1; i++) {
+          const a = proj[j][i], b = proj[j][i + 1];
+          const peak = clamp((a.z + b.z) * 0.55 + 0.35, 0, 1);
+          const fade = Math.min(a.fade, b.fade) * (0.28 + 0.72 * a.depth);
+          if (fade < 0.03) continue;
+          const isHot = peak > 0.62;
+          ctx.strokeStyle = isHot
+            ? rgba(priRgb, (cyber ? 0.48 : 0.38) * fade * peak)
+            : rgba(inkRgb, (cyber ? 0.18 : 0.15) * fade);
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+      }
+      ctx.lineWidth = 0.75;
+      for (let i = 0; i < nx; i += 2) {
+        for (let j = 0; j < ny - 1; j++) {
+          const a = proj[j][i], b = proj[j + 1][i];
+          const fade = Math.min(a.fade, b.fade) * (0.22 + 0.78 * a.depth);
+          if (fade < 0.03) continue;
+          ctx.strokeStyle = rgba(inkRgb, (cyber ? 0.13 : 0.11) * fade);
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+      }
+      for (let j = 1; j < ny - 1; j += 2) {
+        for (let i = 1; i < nx - 1; i += 2) {
+          const pt = proj[j][i];
+          if (pt.z > 0.38 && pt.fade > 0.2) {
+            const rDot = clamp(pt.z * 2.8, 1.1, 3.2);
+            ctx.fillStyle = rgba(pt.z > 0.68 ? secRgb : priRgb, (cyber ? 0.78 : 0.62) * pt.fade);
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, rDot, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      /* ── LAYER 3: 3D Orbital Astrolabe & Geodesic Focal Sculpture ── */
+      const scScale = isMobile ? Math.min(W, H) * 0.24 : Math.min(W, H) * 0.25;
+      const astX = focalX + normMx * 28;
+      const astY = focalY + normMy * 20;
+
+      const ringSpecs = [
+        { r: scScale * 1.18, rx: 0.95 + normMy * 0.4, ry: time * 0.26 + normMx * 0.5, rz: 0.22, col: priRgb, a: cyber ? 0.44 : 0.34, ticks: 36 },
+        { r: scScale * 0.92, rx: -0.65 + time * 0.18, ry: -time * 0.34, rz: 0.85, col: secRgb, a: cyber ? 0.38 : 0.28, ticks: 24 },
+        { r: scScale * 0.68, rx: 1.25, ry: time * 0.52, rz: -0.45, col: inkRgb, a: cyber ? 0.26 : 0.22, ticks: 0 }
+      ];
+      for (let k = 0; k < ringSpecs.length; k++) {
+        const rs = ringSpecs[k];
+        const segs = 64;
+        ctx.beginPath();
+        for (let s = 0; s <= segs; s++) {
+          const a = (s / segs) * Math.PI * 2;
+          const [rx, ry, rz] = rot3(Math.cos(a) * rs.r, Math.sin(a) * rs.r, 0, rs.rx, rs.ry, rs.rz);
+          const pf = 760 / (760 - rz);
+          const px = astX + rx * pf, py = astY + ry * pf;
+          if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = rgba(rs.col, rs.a);
+        ctx.lineWidth = k === 0 ? 1.45 : 1.0;
+        ctx.stroke();
+
+        if (rs.ticks) {
+          ctx.strokeStyle = rgba(rs.col, rs.a * 0.85);
+          ctx.lineWidth = 1;
+          for (let ti = 0; ti < rs.ticks; ti++) {
+            const a = (ti / rs.ticks) * Math.PI * 2;
+            const len = ti % 3 === 0 ? 9 : 4;
+            const [x1, y1, z1] = rot3(Math.cos(a) * (rs.r - len), Math.sin(a) * (rs.r - len), 0, rs.rx, rs.ry, rs.rz);
+            const [x2, y2, z2] = rot3(Math.cos(a) * rs.r, Math.sin(a) * rs.r, 0, rs.rx, rs.ry, rs.rz);
+            const p1 = 760 / (760 - z1), p2 = 760 / (760 - z2);
+            ctx.beginPath();
+            ctx.moveTo(astX + x1 * p1, astY + y1 * p1);
+            ctx.lineTo(astX + x2 * p2, astY + y2 * p2);
+            ctx.stroke();
+          }
+        }
+      }
+
+      const icoR = scScale * (0.48 + Math.sin(time * 1.4) * 0.03);
+      const icoProj = ICO_VERTS.map(v => {
+        const [rx, ry, rz] = rot3(v[0] * icoR, v[1] * icoR, v[2] * icoR, time * 0.35 + normMy * 0.8, time * 0.48 + normMx * 0.9, time * 0.18);
+        const pf = 760 / (760 - rz);
+        return { x: astX + rx * pf, y: astY + ry * pf, z: rz / icoR };
+      });
+      for (let e = 0; e < ICO_EDGES.length; e++) {
+        const a = icoProj[ICO_EDGES[e][0]], b = icoProj[ICO_EDGES[e][1]];
+        const depth = clamp((a.z + b.z) * 0.25 + 0.55, 0.15, 1);
+        ctx.strokeStyle = rgba(depth > 0.65 ? priRgb : inkRgb, (cyber ? 0.52 : 0.42) * depth);
+        ctx.lineWidth = depth > 0.65 ? 1.35 : 0.85;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+      for (let v = 0; v < icoProj.length; v++) {
+        const pt = icoProj[v];
+        const depth = clamp(pt.z * 0.5 + 0.55, 0.2, 1);
+        ctx.fillStyle = rgba(v % 3 === 0 ? secRgb : priRgb, (cyber ? 0.88 : 0.72) * depth);
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 1.8 + depth * 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const sweepAng = time * 0.85;
+      ctx.strokeStyle = rgba(priRgb, cyber ? 0.34 : 0.24);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(astX, astY);
+      ctx.lineTo(astX + Math.cos(sweepAng) * scScale * 1.12, astY + Math.sin(sweepAng) * scScale * 1.12);
+      ctx.stroke();
+
+      /* ── LAYER 4: Curl-Noise Vector Flow Ribbons & Energy Particles ── */
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        const ang = Math.sin(p.x * 0.0042 + time * 0.42) * Math.cos(p.y * 0.0042 - time * 0.35) * Math.PI * 2.2;
+        let ax = Math.cos(ang) * 0.18;
+        let ay = Math.sin(ang) * 0.18;
+        const dx = p.x - mx, dy = p.y - my;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < 36000 && d2 > 9) {
+          const inv = 1 / Math.sqrt(d2);
+          const f = (1 - Math.sqrt(d2) / 190) * 0.65;
+          ax += (dx * inv * 0.55 - dy * inv * 0.85) * f;
+          ay += (dy * inv * 0.55 + dx * inv * 0.85) * f;
+        }
+        for (let k = 0; k < pulses.length; k++) {
+          const pl = pulses[k];
+          const pdx = p.x - pl.x, pdy = p.y - pl.y;
+          const pd = Math.hypot(pdx, pdy) || 1;
+          if (Math.abs(pd - pl.r) < 38) {
+            ax += (pdx / pd) * pl.amp * 2.2;
+            ay += (pdy / pd) * pl.amp * 2.2;
+          }
+        }
+        p.vx = (p.vx + ax) * 0.92;
+        p.vy = (p.vy + ay) * 0.92;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 1;
+        p.trail.push([p.x, p.y]);
+        if (p.trail.length > 9) p.trail.shift();
+
+        if (p.life <= 0 || p.x < -20 || p.x > W + 20 || p.y < -20 || p.y > H + 20) {
+          p.x = (isMobile ? 0.1 : 0.25) * W + Math.random() * W * (isMobile ? 0.85 : 0.72);
+          p.y = Math.random() * H;
+          p.vx = 0; p.vy = 0;
+          p.life = Math.random() * 140 + 60;
+          p.trail.length = 0;
+          continue;
+        }
+        const leftMask = isMobile ? 0.7 : (0.14 + 0.86 * clamp((p.x / W - 0.16) / 0.34, 0, 1));
+        const lifeAlpha = Math.sin(clamp(p.life / p.maxLife, 0, 1) * Math.PI);
+        const col = p.accent ? priRgb : secRgb;
+        if (p.trail.length > 2) {
+          ctx.beginPath();
+          ctx.moveTo(p.trail[0][0], p.trail[0][1]);
+          for (let ti = 1; ti < p.trail.length; ti++) ctx.lineTo(p.trail[ti][0], p.trail[ti][1]);
+          ctx.strokeStyle = rgba(col, (cyber ? 0.42 : 0.32) * lifeAlpha * leftMask);
+          ctx.lineWidth = p.size;
+          ctx.stroke();
+        }
+      }
+
+      /* ── LAYER 5: Expanding Click Shockwave Rings & Telemetry Crosshair ── */
+      for (let k = pulses.length - 1; k >= 0; k--) {
+        const pl = pulses[k];
+        pl.r += 9.5;
+        pl.amp *= 0.945;
+        if (pl.amp < 0.03) { pulses.splice(k, 1); continue; }
+        ctx.strokeStyle = rgba(priRgb, pl.amp * (cyber ? 0.65 : 0.48));
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(pl.x, pl.y, pl.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (!isMobile && mx > W * 0.26) {
+        ctx.strokeStyle = rgba(inkRgb, cyber ? 0.14 : 0.11);
+        ctx.lineWidth = 0.75;
+        ctx.beginPath();
+        ctx.moveTo(mx - 14, my); ctx.lineTo(mx + 14, my);
+        ctx.moveTo(mx, my - 14); ctx.lineTo(mx, my + 14);
+        ctx.stroke();
+      }
     }
+
     let lastDraw = 0;
     function loop(now) {
       if (!running) return;
       rafId = requestAnimationFrame(loop);
-      // ~30 fps is plenty for a background field (same budget as the login gate canvas)
-      if (now - lastDraw < 33) return;
+      if (now - lastDraw < 16) return;
       lastDraw = now;
       const t = now - t0;
-      if (tmx < -900) { tmx = W * 0.68; tmy = H * 0.42; mx = tmx; my = tmy; }
-      mx = lerp(mx, tmx, 0.05); my = lerp(my, tmy, 0.05);
+      if (tmx < -900) { tmx = W * 0.64; tmy = H * 0.46; mx = tmx; my = tmy; }
+      mx = lerp(mx, tmx, 0.08); my = lerp(my, tmy, 0.08);
       draw(t);
     }
     function start() {
@@ -2987,13 +3317,19 @@
       if (rafId) cancelAnimationFrame(rafId);
       rafId = null;
     }
+    function setFocus(paperId) {
+      if (paperId && MODES[paperId]) {
+        targetModeKey = paperId;
+        if (W && H) pulses.push({ x: W * 0.62, y: H * 0.49, r: 16, amp: 0.75 });
+      }
+    }
     function init() {
       if (!fieldCanvas) return;
       ctx = fieldCanvas.getContext('2d');
       resize();
       if (!motionOn) {
         reduceDraw = true;
-        mx = W * 0.68; my = H * 0.42;
+        mx = W * 0.64; my = H * 0.46;
         draw(0);
         return;
       }
@@ -3010,9 +3346,15 @@
         const r = hero.getBoundingClientRect();
         tmx = e.clientX - r.left; tmy = e.clientY - r.top;
       }, { passive: true });
+      hero.addEventListener('pointerdown', e => {
+        if (e.target && e.target.closest && e.target.closest('a,button,.dossier')) return;
+        const r = hero.getBoundingClientRect();
+        pulses.push({ x: e.clientX - r.left, y: e.clientY - r.top, r: 10, amp: 1.0 });
+        if (pulses.length > 4) pulses.shift();
+      }, { passive: true });
       start();
     }
-    function drawOnce() { if (ctx) { reduceDraw = true; mx = W * 0.68; my = H * 0.42; draw(0); } }
+    function drawOnce() { if (ctx) { reduceDraw = true; mx = W * 0.64; my = H * 0.46; draw(0); } }
     function setMotion(on) {
       if (!ctx) return;
       if (on) {
@@ -3024,7 +3366,7 @@
         drawOnce();
       }
     }
-    return { init, resize, drawOnce, setMotion };
+    return { init, resize, drawOnce, setMotion, setFocus };
   })();
 
   /* ------------------------------------------------------------
