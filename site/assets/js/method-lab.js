@@ -396,6 +396,7 @@
     }
 
     function stepWave(){
+      if (document.hidden) return;
       const lv = LEVELS[lvlIdx];
       if (finished || wave >= lv.waves) { finishLevel(); return; }
       wave++;
@@ -714,6 +715,7 @@
 
     let lastTs = performance.now();
     function loop(ts){
+      if (document.hidden) { lastTs = ts; rafId = requestAnimationFrame(loop); return; }
       const dt = Math.min(0.05, (ts - lastTs) / 1000);
       lastTs = ts;
       const { ctx, w, h } = setupCanvas(canvas);
@@ -1230,6 +1232,7 @@
 
     let lastTs = performance.now();
     function loop(ts){
+      if (document.hidden) { lastTs = ts; rafId = requestAnimationFrame(loop); return; }
       const dt = Math.min(0.035, (ts - lastTs) / 1000);
       lastTs = ts;
       const { ctx, w, h } = setupCanvas(canvas);
@@ -1810,6 +1813,7 @@
 
     let lastTs = performance.now();
     function loop(ts){
+      if (document.hidden) { lastTs = ts; rafId = requestAnimationFrame(loop); return; }
       const dt = Math.min(0.04, (ts - lastTs) / 1000);
       lastTs = ts;
       const { ctx, w, h } = setupCanvas(canvas);
@@ -2265,6 +2269,7 @@
       if (timerActive || stamped || finished) return;
       timerActive = true;
       timerId = setInterval(() => {
+        if (document.hidden) return;
         if (stamped || finished) return;
         timeLeft = Math.max(0, timeLeft - 0.2);
         updateTimerBar();
