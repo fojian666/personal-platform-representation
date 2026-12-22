@@ -4835,3 +4835,85 @@ html.reduced .dossier-row::after,html.reduced .hero-landmark-bar::after{display:
 html.reduced .wt-stage {
   display: none !important;
 }
+/* === Daily Models Brand Stack (05 About) === */
+.info-row.info-row-models {
+  align-items: start;
+}
+.info-row.info-row-models > .mono {
+  padding-top: 9px;
+}
+.model-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.model-chip {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 4.5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
+  transition: border-color 220ms ease, background 220ms ease, transform 220ms ease;
+}
+.model-chip:hover {
+  transform: translateX(3px);
+  background: color-mix(in srgb, var(--ink) 7.5%, transparent);
+}
+.model-ico {
+  width: 16px;
+  height: 16px;
+  display: block;
+  flex: 0 0 16px;
+}
+.model-openai .model-ico {
+  color: #10a37f;
+  filter: drop-shadow(0 0 6px rgba(16, 163, 127, 0.35));
+}
+.model-openai:hover {
+  border-color: rgba(16, 163, 127, 0.42);
+}
+.model-gemini .model-ico {
+  filter: drop-shadow(0 0 7px rgba(167, 139, 250, 0.42));
+}
+.model-gemini:hover {
+  border-color: rgba(167, 139, 250, 0.44);
+}
+.model-claude .model-ico {
+  color: #e58059;
+  filter: drop-shadow(0 0 6px rgba(229, 128, 89, 0.36));
+}
+.model-claude:hover {
+  border-color: rgba(229, 128, 89, 0.44);
+}
+.model-name {
+  font-size: 13.8px;
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.model-via {
+  font-size: 10.5px !important;
+  letter-spacing: 0.09em !important;
+  color: var(--muted) !important;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .model-chip {
+    grid-template-columns: 16px minmax(0, 1fr);
+    row-gap: 4px;
+  }
+  .model-via {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
