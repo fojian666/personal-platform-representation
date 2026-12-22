@@ -4037,8 +4037,10 @@
   let syncVersesLang = () => {};
   function initCommandPalette() {
     const overlay = qs('#cmdOverlay');
+    const backdrop = qs('#cmdBackdrop');
     const dialog = qs('#cmdDialog');
     const floatTab = qs('#floatTab');
+    const isMobileConsole = () => window.innerWidth <= 900 || window.matchMedia('(hover: none) and (pointer: coarse)').matches;
     const dockBar = qs('#dockBar');
     const dockModes = qs('#dockModes');
     const dockModePill = qs('#dockModePill');
@@ -4364,11 +4366,11 @@
       tabPillEl = qs('.cmd-tab-pill', tabsEl);
       qsa('.cmd-tab', tabsEl).forEach(btn => {
         btn.addEventListener('click', () => {
-          if (scope === btn.dataset.scope) { input.focus(); return; }
+          if (scope === btn.dataset.scope) { if (!isMobileConsole()) input.focus(); return; }
           scope = btn.dataset.scope;
           SFX.tick();
           render(input.value, 0, { animate: true, instantPill: false });
-          input.focus();
+          if (!isMobileConsole()) input.focus();
         });
       });
     }
@@ -4645,7 +4647,7 @@
       }
 
       function loadSaved() {
-        if (!storageKey) return;
+        if (!storageKey || (opts.disableOnMobile && isMobileConsole())) return;
         try {
           const raw = localStorage.getItem(storageKey);
           if (!raw) return;
@@ -4657,6 +4659,14 @@
       }
 
       function clampPos() {
+        if (opts.disableOnMobile && isMobileConsole()) {
+          clearDocked();
+          targetEl.style.left = '';
+          targetEl.style.top = '';
+          targetEl.style.right = '';
+          targetEl.style.bottom = '';
+          return;
+        }
         const isLeft = targetEl.classList.contains('is-docked-left');
         const isRight = targetEl.classList.contains('is-docked-right');
         if (!isLeft && !isRight && (!targetEl.style.left || targetEl.style.left === 'auto')) return;
@@ -4680,6 +4690,14 @@
       handleEl.addEventListener('pointerdown', e => {
         if (e.button !== 0 && e.pointerType === 'mouse') return;
         if (ignoreSel && e.target.closest && e.target.closest(ignoreSel)) return;
+        if (opts.disableOnMobile && isMobileConsole()) {
+          if (opts.onClick) {
+            dragging = true;
+            moved = false;
+            pointerId = e.pointerId;
+          }
+          return;
+        }
         const r = targetEl.getBoundingClientRect();
         dragging = true;
         moved = false;
@@ -4692,6 +4710,7 @@
       });
       handleEl.addEventListener('pointermove', e => {
         if (!dragging || e.pointerId !== pointerId) return;
+        if (opts.disableOnMobile && isMobileConsole()) return;
         const dx = e.clientX - startX;
         const dy = e.clientY - startY;
         const vx = e.clientX - lastX;
@@ -4744,11 +4763,13 @@
       ignoreSel: '.float-quick-btn',
       tilt: true,
       edgeSnap: true,
+      disableOnMobile: true,
       onClick: () => openCmd()
     });
     const dockDrag = makeDraggable(dockBar, dialog, 'archive-dock-pos', {
       minTop: 72,
       pad: 12,
+      disableOnMobile: true,
       ignoreSel: 'button, input, textarea, a, .dock-modes'
     });
 
@@ -4899,10 +4920,10 @@
       updateFootHints();
       if (dockMode === 'chat') {
         if (!chatInitialized) renderChatWelcome();
-        setTimeout(() => { if (chatInput) chatInput.focus(); }, 20);
+        if (!isMobileConsole()) setTimeout(() => { if (chatInput) chatInput.focus(); }, 20);
       } else {
         requestAnimationFrame(() => { syncTabPill(true); syncListRail(true); });
-        setTimeout(() => input.focus(), 20);
+        if (!isMobileConsole()) setTimeout(() => input.focus(), 20);
       }
     }
 
@@ -5318,6 +5339,7 @@
       allItems = buildItems();
       overlay.classList.add('open');
       overlay.setAttribute('aria-hidden', 'false');
+      dialog.setAttribute('aria-modal', isMobileConsole() ? 'true' : 'false');
       body.classList.add('cmd-open');
       if (floatTab) {
         floatTab.classList.remove('is-landing');
@@ -5355,6 +5377,9 @@
     function closeCmd() {
       if (!cmdOpen) return;
       cmdOpen = false;
+      if (document.activeElement && dialog.contains(document.activeElement) && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
       if (activeMorphAnim) { activeMorphAnim.cancel(); activeMorphAnim = null; }
       clearTimeout(landingTimer);
       overlay.setAttribute('aria-hidden', 'true');
@@ -5427,6 +5452,7 @@
         });
       });
     }
+    if (backdrop) backdrop.addEventListener('click', e => { e.stopPropagation(); closeCmd(); });
     if (dockMinBtn) dockMinBtn.addEventListener('click', closeCmd);
     if (dockResetPos) {
       dockResetPos.addEventListener('click', () => {
@@ -5439,9 +5465,9 @@
         flashToast(lang === 'en' ? 'POSITION & SIZE RESET ✓' : '已重置悬浮位置与尺寸 ✓');
       });
     }
-    if (clearBtn) clearBtn.addEventListener('click', () => { input.value = ''; render('', 0, { animate: true, instantPill: true }); input.focus(); });
+    if (clearBtn) clearBtn.addEventListener('click', () => { input.value = ''; render('', 0, { animate: true, instantPill: true }); if (!isMobileConsole()) input.focus(); });
     if (chatSend) chatSend.addEventListener('click', () => submitChatQuery(chatInput ? chatInput.value : ''));
-    if (chatClear) chatClear.addEventListener('click', () => { SFX.tick(); lastChatPaperId = null; renderChatWelcome(); if (chatInput) chatInput.focus(); });
+    if (chatClear) chatClear.addEventListener('click', () => { SFX.tick(); lastChatPaperId = null; renderChatWelcome(); if (!isMobileConsole() && chatInput) chatInput.focus(); });
     if (chatInput) {
       chatInput.addEventListener('keydown', e => {
         if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitChatQuery(chatInput.value); }
@@ -5748,6 +5774,7 @@
       ov.id = 'cmdOverlay';
       ov.setAttribute('aria-hidden', 'true');
       ov.innerHTML =
+        '<div class="cmd-backdrop" id="cmdBackdrop" aria-hidden="true"></div>' +
         '<div class="cmd-dialog" id="cmdDialog" role="dialog" aria-modal="false" aria-label="Floating Research Workstation & AI Chat">' +
           '<span class="dock-hud-corners" aria-hidden="true"></span>' +
           '<div class="dock-bar" id="dockBar">' +
