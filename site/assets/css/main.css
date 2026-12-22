@@ -4084,4 +4084,14 @@ html.reduced .paper-preview-vid{display:none !important}
   color:var(--muted);background:var(--paper-3);border-top:1px solid var(--line);
 }
 
-
+/* Hero drag-to-orbit + 3s auto-carousel progress indicator */
+.hero.is-orbiting{user-select:none;-webkit-user-select:none}
+@keyframes heroAutoProgress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.dossier-row::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1.5px;background:var(--accent);transform-origin:left center;transform:scaleX(0);opacity:0;pointer-events:none}
+html.hero-auto-running .dossier.is-ticking .dossier-row.is-active::after{opacity:.78;animation:heroAutoProgress 3000ms linear forwards}
+html[data-cyber="b"] .dossier-row::after{background:linear-gradient(90deg,var(--cyber-cyan),var(--cyber-magenta))}
+.hero-landmark-bar{position:relative;overflow:hidden}
+.hero-landmark-bar::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:2px;border-radius:2px;background:var(--accent);transform-origin:left center;transform:scaleX(0);opacity:0;pointer-events:none}
+html.hero-auto-running .hero-landmark-bar.is-ticking::after{opacity:.75;animation:heroAutoProgress 3000ms linear forwards}
+html[data-cyber="b"] .hero-landmark-bar::after{background:linear-gradient(90deg,var(--cyber-cyan),var(--cyber-magenta))}
+html.reduced .dossier-row::after,html.reduced .hero-landmark-bar::after{display:none}

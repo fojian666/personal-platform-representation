@@ -1874,6 +1874,7 @@
     currentSysId = null;
     currentIdeaId = null;
     currentLandmarkId = null;
+    syncModalHash(null);
     currentLabIdx = nextIdx;
     modalScroll.scrollTop = 0;
     modalPanel.classList.add('is-lab-modal');
@@ -1981,6 +1982,35 @@
     }
   }
 
+  function syncModalHash(kind, id) {
+    try {
+      if (kind && id) {
+        const target = '#' + kind + '=' + id;
+        if (window.location.hash !== target) history.replaceState(null, '', target);
+      } else if (/^#(paper|landmark)=/i.test(window.location.hash || '')) {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+    } catch (_) {}
+  }
+
+  function handleDeepLinkHash() {
+    const h = (window.location.hash || '').trim();
+    const pm = /^#paper=(p[1-6])$/i.exec(h);
+    if (pm) {
+      const pid = pm[1].toLowerCase();
+      if (currentPaperId !== pid) openPaper(pid);
+      return;
+    }
+    const lm = /^#landmark=(gate|b[1-6])$/i.exec(h);
+    if (lm) {
+      const lid = lm[1].toLowerCase();
+      showDossierPlate(lid);
+      if (lid !== 'gate' && currentLandmarkId !== lid) openLandmark(lid);
+    }
+  }
+  window.addEventListener('hashchange', handleDeepLinkHash);
+  setTimeout(handleDeepLinkHash, 220);
+
   function openPaper(id, trigger, evt, opts) {
     const htmlStr = renderPaper(id);
     if (!htmlStr) return;
@@ -1991,6 +2021,7 @@
     currentIdeaId = null;
     currentLandmarkId = null;
     currentPaperId = id;
+    syncModalHash('paper', id);
     resetCursorHover();
     qsa('.m-anim', modalScroll).forEach((el, i) => el.style.setProperty('--i', i));
     wireModalInteractive(id);
@@ -2400,6 +2431,7 @@
     currentSysId = null;
     currentIdeaId = null;
     currentLandmarkId = id;
+    syncModalHash('landmark', id);
     resetCursorHover();
     qsa('.m-anim', modalScroll).forEach((el, i) => el.style.setProperty('--i', i));
     wireLandmarkModal(id);
@@ -2438,6 +2470,7 @@
     currentSysId = null;
     currentIdeaId = null;
     currentLandmarkId = null;
+    syncModalHash(null);
     resetCursorHover();
     SFX.close();
     if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus({ preventScroll: true });
@@ -2650,6 +2683,7 @@
   let heroLandmarkTimer = 0;
   let heroLandmarkInView = true;
   let dossierHovering = false;
+  let heroOrbiting = false;
 
   const hlbBar = qs('#heroLandmarkBar');
   const hlbBtn = qs('#heroLandmarkBtn');
@@ -2718,20 +2752,34 @@
       requestAnimationFrame(() => dossierPeek.classList.remove('is-swapping'));
     }, 170);
   }
+  function restartHeroAutoBar() {
+    [dossierEl, hlbBar].forEach(el => {
+      if (!el) return;
+      el.classList.remove('is-ticking');
+      void el.offsetWidth;
+      if (html.classList.contains('hero-auto-running')) el.classList.add('is-ticking');
+    });
+  }
   function stopHeroLandmarkAuto() {
     if (heroLandmarkTimer) { clearInterval(heroLandmarkTimer); heroLandmarkTimer = 0; }
+    html.classList.remove('hero-auto-running');
+    if (dossierEl) dossierEl.classList.remove('is-ticking');
+    if (hlbBar) hlbBar.classList.remove('is-ticking');
   }
   function startHeroLandmarkAuto() {
     stopHeroLandmarkAuto();
-    if (!motionOn || html.classList.contains('reduced') || document.hidden || modalOpen || !heroLandmarkInView || dossierHovering) return;
+    if (!motionOn || html.classList.contains('reduced') || document.hidden || modalOpen || !heroLandmarkInView || dossierHovering || heroOrbiting) return;
+    html.classList.add('hero-auto-running');
+    restartHeroAutoBar();
     heroLandmarkTimer = setInterval(() => {
-      if (!motionOn || html.classList.contains('reduced') || document.hidden || modalOpen || !heroLandmarkInView || dossierHovering) {
+      if (!motionOn || html.classList.contains('reduced') || document.hidden || modalOpen || !heroLandmarkInView || dossierHovering || heroOrbiting) {
         stopHeroLandmarkAuto();
         return;
       }
       const idx = HERO_LANDMARK_CYCLE.indexOf(heroLandmarkKey);
       const nextKey = HERO_LANDMARK_CYCLE[(idx + 1) % HERO_LANDMARK_CYCLE.length];
       showDossierPlate(nextKey);
+      restartHeroAutoBar();
     }, HERO_LANDMARK_INTERVAL);
   }
   function stepHeroLandmark(delta) {
@@ -2802,6 +2850,29 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stopHeroLandmarkAuto();
     else startHeroLandmarkAuto();
+  });
+  window.addEventListener('hero-orbit-start', () => { heroOrbiting = true; stopHeroLandmarkAuto(); });
+  window.addEventListener('hero-orbit-end', () => { heroOrbiting = false; startHeroLandmarkAuto(); });
+  window.addEventListener('hero-landmark-swipe', e => {
+    const d = e && e.detail && e.detail.delta ? e.detail.delta : 1;
+    SFX.click();
+    stepHeroLandmark(d);
+  });
+  document.addEventListener('keydown', e => {
+    if (modalOpen || cmdOpen || !heroLandmarkInView || window.scrollY > window.innerHeight * 0.6) return;
+    const ae = document.activeElement;
+    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable)) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); SFX.click(); stepHeroLandmark(-1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); SFX.click(); stepHeroLandmark(1); }
+    else if (e.key === 'Enter' && (!ae || ae === document.body)) {
+      e.preventDefault();
+      SFX.click();
+      stopHeroLandmarkAuto();
+      const targetId = heroLandmarkKey === 'gate' ? 'b1' : heroLandmarkKey;
+      showDossierPlate(targetId);
+      openLandmark(targetId);
+    }
   });
   syncHeroLandmarkBar();
 
@@ -3562,6 +3633,8 @@
   // Active section highlight is unified with syncWorldState() / scrollFrame() so nav, index, HUD, and CmdK never disagree.
 
   const WORLD_TO_SECTION = { paper: 'top', chrome: 'research', stars: 'systems', holo: 'ideas', cyber: 'methods', vapor: 'about' };
+  const WORLD_THEME_COLOR = { paper: '#F1EEE5', chrome: '#0c1018', stars: '#050814', holo: '#120a22', cyber: '#070b14', vapor: '#190b28' };
+  const themeColorMeta = qs('meta[name="theme-color"]');
 
   function probeWorldAt(py, wipeHit) {
     if (wipeHit) return wipeHit.cutY > py ? wipeHit.w.from : wipeHit.w.to;
@@ -3603,7 +3676,7 @@
     const bodyDark = world !== 'paper';
     nav.classList.toggle('on-dark', navDark);
     body.classList.toggle('on-dark', bodyDark);
-    if (navWorld !== activeNavWorld) { activeNavWorld = navWorld; html.dataset.navWorld = navWorld; }
+    if (navWorld !== activeNavWorld) { activeNavWorld = navWorld; html.dataset.navWorld = navWorld; if (themeColorMeta) themeColorMeta.setAttribute('content', WORLD_THEME_COLOR[navWorld] || '#F1EEE5'); }
     if (world !== activeWorld) { activeWorld = world; html.dataset.world = world; }
     syncCursorWorld();
     if (WORLD_TO_SECTION[world]) setActiveSection(WORLD_TO_SECTION[world]);

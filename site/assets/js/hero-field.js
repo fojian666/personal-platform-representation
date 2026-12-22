@@ -282,6 +282,9 @@
     let reduceDraw = false;
 
     let mx = -999, my = -999, tmx = -999, tmy = -999;
+    let dragYaw = 0, dragPitch = 0, tDragYaw = 0, tDragPitch = 0;
+    let dragging = false, dragPointerId = null, orbitNotified = false;
+    let dragStartX = 0, dragStartY = 0, dragLastX = 0, dragLastY = 0, dragMoved = 0, dragStartT = 0;
     let hoverActive = 0, targetHover = 0;
     const pulses = [
       { x: 0, y: 0, r: 0, amp: 0 },
@@ -357,6 +360,8 @@
       toKey = nextKey;
       morph = 0.0;
       morphStart = performance.now();
+      tDragYaw *= 0.35;
+      tDragPitch *= 0.35;
       if (W && H) addPulse(W * 0.56, H * 0.52, 0.58);
       if (reduceDraw) {
         morph = 1.0;
@@ -469,10 +474,18 @@
       const baseCamDist = lerp(mA.camDist, mB.camDist, camT);
       const baseYOff = lerp(mA.yOff, mB.yOff, camT);
 
-      // Gentle architectural 3D parallax & breathing sway across all 7 NJUPT landmarks
+      // Interactive drag-to-orbit spring return + architectural 3D parallax & breathing sway
+      if (!dragging) {
+        tDragYaw = lerp(tDragYaw, 0, 0.032);
+        tDragPitch = lerp(tDragPitch, 0, 0.032);
+      }
+      const dragEase = dragging ? 0.24 : 0.12;
+      dragYaw = lerp(dragYaw, tDragYaw, dragEase);
+      dragPitch = lerp(dragPitch, tDragPitch, dragEase);
+
       const swayScale = toKey === 'b5' ? 0.55 : 1.0;
-      const yaw = baseYaw + normMx * (0.48 * swayScale) + Math.sin(time * 0.30) * (0.09 * swayScale);
-      const pitch = basePitch + normMy * (0.20 * swayScale) + Math.cos(time * 0.24) * (0.028 * swayScale);
+      const yaw = baseYaw + dragYaw + normMx * (0.48 * swayScale) + Math.sin(time * 0.30) * (0.09 * swayScale);
+      const pitch = basePitch + dragPitch + normMy * (0.20 * swayScale) + Math.cos(time * 0.24) * (0.028 * swayScale);
 
       // 5-tier responsive safe-box framing (dual-axis width/height constraint)
       const viewH = Math.min(H, Math.max(window.innerHeight || H, 320));
@@ -631,10 +644,56 @@
       }, { passive: true });
 
       heroEl.addEventListener('pointerdown', e => {
-        if (e.target && e.target.closest && e.target.closest('a,button,.dossier')) return;
-        const r = heroEl.getBoundingClientRect();
-        addPulse(e.clientX - r.left, e.clientY - r.top, 1.0);
+        if (e.button && e.button > 0) return;
+        if (e.target && e.target.closest && e.target.closest('a,button,input,textarea,.dossier,.hero-landmark-bar,.nav')) return;
+        dragging = true;
+        dragPointerId = e.pointerId;
+        orbitNotified = false;
+        dragStartX = dragLastX = e.clientX;
+        dragStartY = dragLastY = e.clientY;
+        dragMoved = 0;
+        dragStartT = performance.now();
       }, { passive: true });
+
+      window.addEventListener('pointermove', e => {
+        if (!dragging || e.pointerId !== dragPointerId) return;
+        const dx = e.clientX - dragLastX;
+        const dy = e.clientY - dragLastY;
+        dragLastX = e.clientX;
+        dragLastY = e.clientY;
+        dragMoved += Math.hypot(dx, dy);
+        tDragYaw = clamp(tDragYaw + dx * 0.0055, -1.15, 1.15);
+        tDragPitch = clamp(tDragPitch + dy * 0.0038, -0.45, 0.55);
+        if (dragMoved > 6 && !orbitNotified) {
+          orbitNotified = true;
+          heroEl.classList.add('is-orbiting');
+          window.dispatchEvent(new CustomEvent('hero-orbit-start'));
+        }
+      }, { passive: true });
+
+      const finishDrag = e => {
+        if (!dragging || (e && e.pointerId !== undefined && e.pointerId !== dragPointerId)) return;
+        const endX = e && e.clientX !== undefined ? e.clientX : dragLastX;
+        const endY = e && e.clientY !== undefined ? e.clientY : dragLastY;
+        const totalDx = endX - dragStartX;
+        const totalDy = endY - dragStartY;
+        const dt = performance.now() - dragStartT;
+        if (dragMoved < 10) {
+          const r = heroEl.getBoundingClientRect();
+          addPulse(endX - r.left, endY - r.top, 1.0);
+        } else if (e && e.pointerType === 'touch' && dt < 440 && Math.abs(totalDx) > 48 && Math.abs(totalDx) > Math.abs(totalDy) * 1.45) {
+          window.dispatchEvent(new CustomEvent('hero-landmark-swipe', { detail: { delta: totalDx < 0 ? 1 : -1 } }));
+        }
+        dragging = false;
+        dragPointerId = null;
+        heroEl.classList.remove('is-orbiting');
+        if (orbitNotified) {
+          orbitNotified = false;
+          window.dispatchEvent(new CustomEvent('hero-orbit-end'));
+        }
+      };
+      window.addEventListener('pointerup', finishDrag, { passive: true });
+      window.addEventListener('pointercancel', finishDrag, { passive: true });
 
       loadLandmark('gate').then(gate => {
         if (!gate) return;
