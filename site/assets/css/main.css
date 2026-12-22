@@ -606,7 +606,13 @@ html.js .scope-col li:nth-child(1){--i:0}html.js .scope-col li:nth-child(2){--i:
    RESPONSIVE
    ============================================================ */
 @media (max-width:1279px){
-  .index{display:none}
+  .index{right:10px;gap:11px;padding-right:4px}
+  .index .idx-num{font-size:9.5px}
+  .index-telemetry{margin-top:6px;padding-top:6px;font-size:8px}
+}
+@media (max-width:560px){
+  .index{right:6px;gap:9px}
+  .index .idx-name{display:none}
 }
 @media (max-width:1100px){
   .sys-wide{grid-template-columns:1fr;gap:24px}
@@ -1875,11 +1881,7 @@ html[data-cyber="b"] .progress span{
 }
 .mini-hud-cmd:hover{border-color:var(--world-a);background:rgba(0,229,255,.16);color:var(--world-a)}
 @media (max-width:1279px){
-  .mini-hud{display:inline-flex}
-}
-@media (max-width:480px){
-  .mini-hud{right:10px;bottom:10px;gap:7px;padding:6px 8px 6px 10px;font-size:9px}
-  .mini-hud-bar{display:none}
+  .mini-hud{display:none !important}
 }
 
 /* --- Live Hero Telemetry HUD additions --- */
