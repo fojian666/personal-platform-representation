@@ -921,7 +921,7 @@
     if (!methodLabPromise) {
       methodLabPromise = new Promise((resolve, reject) => {
         const sc = document.createElement('script');
-        sc.src = 'assets/js/method-lab.js?v=20261222m10';
+        sc.src = 'assets/js/method-lab.js?v=20261222m11';
         sc.async = true;
         sc.onload = () => resolve(window.__archiveMethodLab || null);
         sc.onerror = reject;

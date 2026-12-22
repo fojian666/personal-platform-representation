@@ -2682,24 +2682,6 @@
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(e); }
       });
     });
-
-    const defendMap = [0, 1, 2, 3, 0];
-    const items = document.querySelectorAll('#methods .scope-col:first-child li');
-    items.forEach((li, i) => {
-      if (li.dataset.labBound) return;
-      li.dataset.labBound = '1';
-      const targetIdx = defendMap[i] !== undefined ? defendMap[i] : 0;
-      li.classList.add('is-linked');
-      li.addEventListener('mouseenter', () => {
-        if (rows[targetIdx]) rows[targetIdx].classList.add('is-linked-hi');
-      });
-      li.addEventListener('mouseleave', () => {
-        if (rows[targetIdx]) rows[targetIdx].classList.remove('is-linked-hi');
-      });
-      li.addEventListener('click', (evt) => {
-        if (window.__archiveOpenMethodLab) window.__archiveOpenMethodLab(targetIdx, li, evt);
-      });
-    });
   }
 
   window.addEventListener('archive:lang', () => {

@@ -4847,12 +4847,6 @@ html[data-cyber="b"] #about .model-gemini .model-ico {
 html[data-cyber="b"] #about .model-gemini:hover {
   border-color: rgba(167, 139, 250, 0.6);
 }
-html[data-cyber="b"] #about .model-neon .model-ico {
-  filter: drop-shadow(0 0 8px rgba(56, 249, 215, 0.6));
-}
-html[data-cyber="b"] #about .model-neon:hover {
-  border-color: rgba(56, 249, 215, 0.58);
-}
 html[data-cyber="b"] #about .model-claude .model-ico {
   color: #ff9973;
   filter: drop-shadow(0 0 7px rgba(255, 153, 115, 0.55));
