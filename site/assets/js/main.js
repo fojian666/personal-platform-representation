@@ -2443,6 +2443,7 @@
     if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus({ preventScroll: true });
     resetAutoplay();
     scheduleSysAutoplay();
+    startHeroLandmarkAuto();
   }
 
   function initIdeasInteractive() {
@@ -2642,7 +2643,40 @@
   const dossierCount = qs('#dossierCount');
   const heroFoot = qs('.hero-foot');
   let dossierSwapTimer = 0;
-  let dossierActive = dossierRows().length ? dossierRows()[0].dataset.landmark : '';
+  const HERO_LANDMARK_CYCLE = ['gate', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6'];
+  const HERO_LANDMARK_INTERVAL = 3000;
+  let dossierActive = dossierRows().length ? dossierRows()[0].dataset.landmark : 'b1';
+  let heroLandmarkKey = 'gate';
+  let heroLandmarkTimer = 0;
+  let heroLandmarkInView = true;
+  let dossierHovering = false;
+
+  const hlbBar = qs('#heroLandmarkBar');
+  const hlbBtn = qs('#heroLandmarkBtn');
+  const hlbIdx = qs('#heroLandmarkIdx');
+  const hlbName = qs('#heroLandmarkName');
+  const hlbCta = qs('#heroLandmarkCta');
+  const hlbPrev = qs('#heroLandmarkPrev');
+  const hlbNext = qs('#heroLandmarkNext');
+
+  function syncHeroLandmarkBar() {
+    if (!hlbBar) return;
+    if (heroLandmarkKey === 'gate') {
+      if (hlbIdx) hlbIdx.textContent = '00 / 06';
+      if (hlbName) hlbName.textContent = lang === 'en' ? 'Xianlin South Gate' : '仙林南大门';
+      if (hlbCta) hlbCta.textContent = lang === 'en' ? '6 LANDMARKS ↗' : '六大地标 ↗';
+    } else {
+      const b = getLandmarkData()[heroLandmarkKey];
+      if (b) {
+        if (hlbIdx) hlbIdx.textContent = b.num + ' / 06';
+        if (hlbName) hlbName.textContent = b.title;
+        if (hlbCta) hlbCta.textContent = lang === 'en' ? 'DETAILS ↗' : '建筑介绍 ↗';
+      }
+    }
+    if (hlbPrev) hlbPrev.setAttribute('aria-label', lang === 'en' ? 'Previous landmark' : '上一处地标');
+    if (hlbNext) hlbNext.setAttribute('aria-label', lang === 'en' ? 'Next landmark' : '下一处地标');
+    hlbBar.setAttribute('aria-label', lang === 'en' ? 'Xianlin campus landmark switcher' : '仙林地标切换与介绍');
+  }
 
   function dossierCapFor(id) {
     const rows = dossierRows();
@@ -2652,12 +2686,21 @@
     return 'LANDMARK ' + num + (row && row.dataset.fig ? ' · ' + row.dataset.fig : '');
   }
   function showDossierPlate(id) {
-    if (!dossierPeek || !dossierPeekImg) return;
+    if (id === 'gate') {
+      heroLandmarkKey = 'gate';
+      if (typeof Field !== 'undefined' && Field.setFocus) Field.setFocus('gate');
+      dossierRows().forEach(r => r.classList.remove('is-active'));
+      syncHeroLandmarkBar();
+      return;
+    }
     const b = getLandmarkData()[id];
     if (!b) return;
     dossierActive = id;
+    heroLandmarkKey = id;
     if (typeof Field !== 'undefined' && Field.setFocus) Field.setFocus(id);
     dossierRows().forEach(r => r.classList.toggle('is-active', r.dataset.landmark === id));
+    syncHeroLandmarkBar();
+    if (!dossierPeek || !dossierPeekImg) return;
     if (dossierPeekImg.getAttribute('src') === b.img) {
       if (dossierPeekCap) dossierPeekCap.textContent = dossierCapFor(id);
       if (dossierPeekField) dossierPeekField.textContent = b.kicker || '';
@@ -2675,6 +2718,28 @@
       requestAnimationFrame(() => dossierPeek.classList.remove('is-swapping'));
     }, 170);
   }
+  function stopHeroLandmarkAuto() {
+    if (heroLandmarkTimer) { clearInterval(heroLandmarkTimer); heroLandmarkTimer = 0; }
+  }
+  function startHeroLandmarkAuto() {
+    stopHeroLandmarkAuto();
+    if (!motionOn || html.classList.contains('reduced') || document.hidden || modalOpen || !heroLandmarkInView || dossierHovering) return;
+    heroLandmarkTimer = setInterval(() => {
+      if (!motionOn || html.classList.contains('reduced') || document.hidden || modalOpen || !heroLandmarkInView || dossierHovering) {
+        stopHeroLandmarkAuto();
+        return;
+      }
+      const idx = HERO_LANDMARK_CYCLE.indexOf(heroLandmarkKey);
+      const nextKey = HERO_LANDMARK_CYCLE[(idx + 1) % HERO_LANDMARK_CYCLE.length];
+      showDossierPlate(nextKey);
+    }, HERO_LANDMARK_INTERVAL);
+  }
+  function stepHeroLandmark(delta) {
+    const idx = HERO_LANDMARK_CYCLE.indexOf(heroLandmarkKey);
+    const nextKey = HERO_LANDMARK_CYCLE[(idx + delta + HERO_LANDMARK_CYCLE.length) % HERO_LANDMARK_CYCLE.length];
+    showDossierPlate(nextKey);
+    startHeroLandmarkAuto();
+  }
   function jumpToPaper(id) {
     const idx = papers.findIndex(p => p.dataset.paper === id);
     if (idx < 0 || !researchPin) return;
@@ -2689,24 +2754,56 @@
   // delegated, so rows added later keep working
   if (dossierEl) {
     dossierEl.addEventListener('pointerover', e => {
+      dossierHovering = true;
+      stopHeroLandmarkAuto();
       const row = e.target.closest && e.target.closest(dossierRowSel);
       if (row) showDossierPlate(row.dataset.landmark);
     });
     dossierEl.addEventListener('pointerleave', () => {
-      if (typeof Field !== 'undefined' && Field.setFocus) Field.setFocus('gate');
+      dossierHovering = false;
+      startHeroLandmarkAuto();
     });
     dossierEl.addEventListener('focusin', e => {
+      dossierHovering = true;
+      stopHeroLandmarkAuto();
       const row = e.target.closest && e.target.closest(dossierRowSel);
       if (row) showDossierPlate(row.dataset.landmark);
+    });
+    dossierEl.addEventListener('focusout', e => {
+      if (!dossierEl.contains(e.relatedTarget)) {
+        dossierHovering = false;
+        startHeroLandmarkAuto();
+      }
     });
     dossierEl.addEventListener('click', e => {
       const row = e.target.closest && e.target.closest(dossierRowSel);
       if (!row) return;
       SFX.click();
+      stopHeroLandmarkAuto();
       showDossierPlate(row.dataset.landmark);
       openLandmark(row.dataset.landmark, row, e);
     });
   }
+  if (hlbBtn) {
+    hlbBtn.addEventListener('click', e => {
+      SFX.click();
+      stopHeroLandmarkAuto();
+      const targetId = heroLandmarkKey === 'gate' ? 'b1' : heroLandmarkKey;
+      showDossierPlate(targetId);
+      openLandmark(targetId, hlbBtn, e);
+    });
+  }
+  if (hlbPrev) {
+    hlbPrev.addEventListener('click', () => { SFX.click(); stepHeroLandmark(-1); });
+  }
+  if (hlbNext) {
+    hlbNext.addEventListener('click', () => { SFX.click(); stepHeroLandmark(1); });
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopHeroLandmarkAuto();
+    else startHeroLandmarkAuto();
+  });
+  syncHeroLandmarkBar();
 
   /* The card only appears when the right-hand column really has room for it. Everything is
      measured, never assumed: the HUD above and the footer below are the hard limits, and the
@@ -2780,17 +2877,25 @@
     if (!dossierEl || !('IntersectionObserver' in window)) { if (dossierEl) dossierEl.classList.add('in'); return; }
     dossierIO = new IntersectionObserver(entries => {
       entries.forEach(en => {
-        if (en.isIntersecting) { if (en.intersectionRatio >= 0.12) dossierEl.classList.add('in'); }
-        else dossierEl.classList.remove('in');
+        heroLandmarkInView = en.isIntersecting && en.intersectionRatio >= 0.12;
+        if (heroLandmarkInView) {
+          dossierEl.classList.add('in');
+          startHeroLandmarkAuto();
+        } else {
+          if (!en.isIntersecting) dossierEl.classList.remove('in');
+          stopHeroLandmarkAuto();
+        }
       });
     }, { threshold: [0, 0.12], rootMargin: '0px 0px -6% 0px' });
     dossierIO.observe(hero);
+    startHeroLandmarkAuto();
   }
   function syncDossierLang() {
     if (dossierPeekField) {
       const db = getLandmarkData()[dossierActive];
       if (db) dossierPeekField.textContent = db.kicker || '';
     }
+    syncHeroLandmarkBar();
     layoutDossier();
   }
 
@@ -3721,6 +3826,7 @@
       });
       clearAutoplay();
       clearSysAutoplay();
+      stopHeroLandmarkAuto();
       cancelSysGlide();
       if (methodRailFill) methodRailFill.style.setProperty('--mprog', '1');
       progressBar.style.setProperty('--progress', '0');
@@ -3749,6 +3855,7 @@
       if (currentPaper >= 0) centerPaper(currentPaper, false);
       scheduleAutoplay();
       scheduleSysAutoplay();
+      startHeroLandmarkAuto();
       ticking = false;
       requestAnimationFrame(scrollFrame);
     }

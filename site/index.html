@@ -22,7 +22,7 @@
 <link rel="preload" href="assets/fonts/lxgw-wenkai-medium.woff2?v=20261221x" as="font" type="font/woff2" crossorigin>
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#F1EEE5">
-<link rel="stylesheet" href="assets/css/main.css?v=20261222e1">
+<link rel="stylesheet" href="assets/css/main.css?v=20261222f1">
 <noscript><style>.loader,.cursor,.motion-toggle,.progress,.index{display:none!important}.reveal,.reveal-lines>span,.hero-title .line-in,.hero-statement,.hero-actions,.hero-foot,.hero-canvas,.dossier-head,.dossier-peek,.dossier-list li{opacity:1!important;transform:none!important}.research-pin{height:auto!important}.research-sticky{position:static!important;height:auto!important}.research-track{overflow-x:auto!important;transform:none!important}.marquee-track{animation:none!important}</style></noscript>
 <script>
 (function(){var d=document.documentElement;d.classList.remove('no-js');d.classList.add('js');
@@ -123,6 +123,19 @@ d.dataset.lang=l;if(l==='en')d.lang='en';})();
       <div class="hero-actions">
         <a class="btn btn-primary magnetic" href="#research">Research <span class="btn-ico">↓</span></a>
         <a class="btn btn-ghost magnetic" href="https://github.com/fojian666" target="_blank" rel="noopener">GitHub <span class="btn-ico">↗</span></a>
+      </div>
+
+      <div class="hero-landmark-bar" id="heroLandmarkBar" aria-label="仙林地标切换与介绍">
+        <button type="button" class="hlb-open" id="heroLandmarkBtn">
+          <span class="hlb-dot" aria-hidden="true"></span>
+          <span class="hlb-idx mono" id="heroLandmarkIdx">00 / 06</span>
+          <span class="hlb-name" id="heroLandmarkName">仙林南大门</span>
+          <span class="hlb-cta mono" id="heroLandmarkCta">建筑介绍 ↗</span>
+        </button>
+        <div class="hlb-nav">
+          <button type="button" class="hlb-step" id="heroLandmarkPrev" aria-label="上一处地标">‹</button>
+          <button type="button" class="hlb-step" id="heroLandmarkNext" aria-label="下一处地标">›</button>
+        </div>
       </div>
     </div>
 
@@ -604,7 +617,7 @@ d.dataset.lang=l;if(l==='en')d.lang='en';})();
 
 <script src="assets/js/i18n-data.js?v=20261222d1" defer></script>
 <script src="assets/js/hero-field.js?v=20261222e1" defer></script>
-<script src="assets/js/main.js?v=20261222e1" defer></script>
+<script src="assets/js/main.js?v=20261222f1" defer></script>
 <script src="assets/js/method-lab.js?v=20261221a2" defer></script>
 </body>
 </html>

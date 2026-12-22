@@ -1707,6 +1707,25 @@ html[data-world="vapor"] .cursor.is-open .cursor-label{color:#fff8ee}
    (html.dossier-on) when there is real room. --dossier-top / --dossier-h / --peek-h
    come from that measurement, so the card never overlaps the HUD or the footer.
    ============================================================ */
+
+/* Mobile / narrow-viewport landmark switcher & modal trigger (hidden when desktop #dossier is active) */
+.hero-landmark-bar{display:inline-flex;align-items:center;gap:6px;margin-top:18px;max-width:100%;padding:4px 4px 4px 12px;border-radius:999px;border:1px solid var(--rule);background:rgba(241,238,229,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 8px 24px -16px rgba(22,22,21,.32);opacity:0;transform:translateY(18px);transition:opacity 1s var(--ease) .82s,transform 1s var(--ease) .82s}
+body.ready .hero-landmark-bar{opacity:1;transform:none}
+html.dossier-on .hero-landmark-bar{display:none}
+.hlb-open{display:inline-flex;align-items:center;gap:8px;min-width:0;border:0;background:none;padding:5px 4px;color:var(--ink);font:inherit;cursor:pointer;text-align:left}
+.hlb-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex:0 0 auto;box-shadow:0 0 0 3px rgba(176,58,46,.16)}
+.hlb-idx{font-size:10px;letter-spacing:.12em;color:var(--muted);flex:0 0 auto}
+.hlb-name{font-family:var(--font-serif);font-size:14.5px;line-height:1.2;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:12em}
+.hlb-cta{font-size:10px;letter-spacing:.1em;color:var(--accent);white-space:nowrap;flex:0 0 auto;padding-left:4px;border-left:1px solid var(--rule)}
+.hlb-nav{display:inline-flex;align-items:center;gap:2px;flex:0 0 auto}
+.hlb-step{width:28px;height:28px;border-radius:50%;border:1px solid var(--rule);background:var(--paper-3);color:var(--ink);font-size:15px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.hlb-step:hover,.hlb-step:active{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+@media (max-width:480px){
+  .hero-landmark-bar{width:100%;justify-content:space-between;padding:4px 4px 4px 10px}
+  .hlb-open{flex:1 1 auto;gap:6px}
+  .hlb-name{max-width:8.5em;font-size:14px}
+}
+
 .dossier{display:none}
 html.dossier-on .dossier{display:flex;flex-direction:column;position:absolute;z-index:3;right:calc(var(--pad) + 88px);top:var(--dossier-top,380px);width:340px;max-height:var(--dossier-h,420px);margin:0}
 .dossier-head{order:1;flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:9.5px;line-height:1;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);padding-bottom:8px;border-bottom:1px solid var(--rule);opacity:0;transform:translateY(14px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
