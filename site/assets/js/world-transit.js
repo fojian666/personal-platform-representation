@@ -2750,58 +2750,341 @@
         ctx.restore();
       }
     } else if (world === 'holo') {
-      const g = ctx.createLinearGradient(0, 0, W, H);
-      g.addColorStop(0, '#120826'); g.addColorStop(0.5, '#211042'); g.addColorStop(1, '#0d071e');
-      ctx.fillStyle = g;
+      // 03 HOLO CARD — 4-Track Holographic Vinyl Collector Gallery:
+      // 01 I Really Want to Stay at Your House | 02 Midnight City | 03 富士山下 | 04 One Last Kiss
+      const mobile = W <= 640;
+      const serifFont = '"EB Garamond", "Instrument Serif", Georgia, serif';
+      const cjkSerif = '"Songti SC", "STSong", "Noto Serif SC", "Noto Serif CJK SC", Georgia, serif';
+      const uiFont = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", sans-serif';
+
+      // Lazy-load 4 native 832x1248 darkroom collector plates (cached once globally)
+      if (!window.__wtHoloImgs) {
+        const srcs = {
+          moon: 'assets/img/holo-moon-plate.webp?v=20261223m35',
+          midnight: 'assets/img/holo-midnight-plate.webp?v=20261223m35',
+          fuji: 'assets/img/holo-fuji-plate.webp?v=20261223m35',
+          kiss: 'assets/img/holo-kiss-plate.webp?v=20261223m35'
+        };
+        window.__wtHoloImgs = {};
+        Object.keys(srcs).forEach(k => {
+          const im = new Image();
+          im.decoding = 'async';
+          im.src = srcs[k];
+          window.__wtHoloImgs[k] = im;
+        });
+      }
+
+      ctx.fillStyle = '#05070e';
       ctx.fillRect(0, 0, W, H);
 
-      // Flowing iridescent prism aurora orbs
-      const orbs = [
-        { x: W * (0.32 + 0.12 * Math.sin(tSec * 1.4)), y: H * 0.38, r: Math.min(W, H) * 0.42, c: 'rgba(255,122,217,0.28)' },
-        { x: W * (0.68 + 0.10 * Math.cos(tSec * 1.2)), y: H * 0.56, r: Math.min(W, H) * 0.44, c: 'rgba(125,255,208,0.24)' },
-        { x: W * 0.5, y: H * (0.45 + 0.12 * Math.sin(tSec * 1.7)), r: Math.min(W, H) * 0.38, c: 'rgba(140,165,255,0.26)' },
-        { x: W * (0.45 + 0.15 * Math.cos(tSec)), y: H * 0.30, r: Math.min(W, H) * 0.30, c: 'rgba(255,233,138,0.18)' }
+      const tracks = [
+        { side: 'SIDE A · 01', year: '2020', title: ['I REALLY WANT TO', 'STAY AT YOUR HOUSE'], artist: 'Rosa Walton · Edgerunners', kind: 'moon', accent: '124,224,255', cjk: false },
+        { side: 'SIDE A · 02', year: '2011', title: ['MIDNIGHT CITY'], artist: "M83 · Hurry Up, We're Dreaming", kind: 'midnight', accent: '236,124,226', cjk: false },
+        { side: 'SIDE B · 03', year: '2006', title: ['富士山下'], artist: "陈奕迅 · What's Going On...?", kind: 'fuji', accent: '198,218,242', cjk: true },
+        { side: 'SIDE B · 04', year: '2021', title: ['ONE LAST KISS'], artist: '宇多田光 · Evangelion 3.0+1.0', kind: 'kiss', accent: '234,186,218', cjk: false }
       ];
-      orbs.forEach(o => {
-        const og = ctx.createRadialGradient(o.x, o.y, 10, o.x, o.y, o.r);
-        og.addColorStop(0, o.c); og.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = og;
-        ctx.fillRect(0, 0, W, H);
-      });
 
-      // Floating translucent crystal prism shards
-      parts.forEach(sh => {
-        sh.x += sh.vx; sh.y += sh.vy; sh.rot += sh.vrot;
-        if (sh.y < -40) sh.y = H + 40;
+      const drawCover = (img, rx, ry, rw, rh, focusY) => {
+        if (!img || !img.complete || !img.naturalWidth) return false;
+        const ir = img.naturalWidth / img.naturalHeight;
+        const rr = rw / rh;
+        let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+        if (ir > rr) {
+          sw = img.naturalHeight * rr;
+          sx = (img.naturalWidth - sw) * 0.5;
+        } else {
+          sh = img.naturalWidth / rr;
+          sy = (img.naturalHeight - sh) * (focusY == null ? 0.5 : focusY);
+        }
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, sx, sy, sw, sh, rx, ry, rw, rh);
+        return true;
+      };
+
+      for (let i = 0; i < 4; i++) {
+        const tr = tracks[i];
+        const c = quadCell(i, W, H);
+        const colP = easeOutCubic(clamp((tSec - i * 0.055) / 0.5, 0, 1));
+        const cx = c.x + c.w * 0.5;
+        const padX = c.x + (mobile ? 12 : 24);
+        const rightX = c.x + c.w - (mobile ? 12 : 24);
+        const topBase = c.y + (mobile ? 22 : 44) + (c.y === 0 ? quadTopInset : 0);
+
         ctx.save();
-        ctx.translate(sh.x, sh.y);
-        ctx.rotate(sh.rot);
         ctx.beginPath();
-        ctx.moveTo(0, -sh.size * 0.6);
-        ctx.lineTo(sh.size * 0.48, sh.size * 0.35);
-        ctx.lineTo(-sh.size * 0.42, sh.size * 0.45);
-        ctx.closePath();
-        ctx.fillStyle = `hsla(${(sh.hue + tSec * 60) % 360}, 90%, 78%, 0.13)`;
-        ctx.strokeStyle = `hsla(${(sh.hue + tSec * 60) % 360}, 95%, 86%, 0.45)`;
-        ctx.lineWidth = 1;
-        ctx.fill(); ctx.stroke();
-        ctx.restore();
-      });
+        ctx.rect(c.x, c.y, c.w + 0.5, c.h + 0.5);
+        ctx.clip();
 
-      // Diagonal rainbow prism beam sweep
-      const bx = lerp(-W * 0.3, W * 1.3, clamp(tSec / 1.2, 0, 1));
-      ctx.save();
-      ctx.translate(bx, H * 0.5);
-      ctx.rotate(-0.32);
-      const bg = ctx.createLinearGradient(-130, 0, 130, 0);
-      bg.addColorStop(0, 'rgba(255,122,217,0)');
-      bg.addColorStop(0.28, 'rgba(255,122,217,0.16)');
-      bg.addColorStop(0.5, 'rgba(255,233,138,0.22)');
-      bg.addColorStop(0.72, 'rgba(125,255,208,0.16)');
-      bg.addColorStop(1, 'rgba(125,255,208,0)');
-      ctx.fillStyle = bg;
-      ctx.fillRect(-130, -H, 260, H * 2);
-      ctx.restore();
+        // 1. Crisp native darkroom photographic plate with gentle breathing zoom
+        const img = window.__wtHoloImgs[tr.kind];
+        const driftScale = 1.02 + 0.012 * Math.sin(tSec * 0.18 + i * 1.4);
+        ctx.save();
+        ctx.globalAlpha = colP * 0.94;
+        ctx.translate(cx, c.y + c.h * 0.5);
+        ctx.scale(driftScale, driftScale);
+        ctx.translate(-cx, -(c.y + c.h * 0.5));
+        const focusY = mobile ? (i < 2 ? 0.40 : 0.48) : 0.46;
+        drawCover(img, c.x, c.y, c.w, c.h, focusY);
+        ctx.restore();
+
+        // 2. Iridescent holographic prism foil sweep across each collector card (03 HOLO signature)
+        ctx.save();
+        ctx.globalAlpha = colP;
+        const sweepP = ((tSec * 0.14 + i * 0.27) % 1.6) - 0.3;
+        const sx = c.x + sweepP * c.w;
+        ctx.translate(sx, c.y + c.h * 0.5);
+        ctx.rotate(-0.34);
+        const foilW = mobile ? 74 : 120;
+        const fg = ctx.createLinearGradient(-foilW, 0, foilW, 0);
+        fg.addColorStop(0, 'rgba(124,224,255,0)');
+        fg.addColorStop(0.28, 'rgba(124,224,255,0.085)');
+        fg.addColorStop(0.50, 'rgba(255,236,184,0.105)');
+        fg.addColorStop(0.72, 'rgba(236,138,224,0.085)');
+        fg.addColorStop(1, 'rgba(236,138,224,0)');
+        ctx.fillStyle = fg;
+        ctx.fillRect(-foilW, -c.h, foilW * 2, c.h * 2);
+        ctx.restore();
+
+        // 3. Darkroom top & bottom legibility scrims
+        const topVigH = mobile && i < 2 ? 222 : c.h * 0.30;
+        const topVig = ctx.createLinearGradient(0, c.y, 0, c.y + topVigH);
+        topVig.addColorStop(0, 'rgba(5,7,14,0.84)');
+        topVig.addColorStop(0.58, mobile && i < 2 ? 'rgba(5,7,14,0.44)' : 'rgba(5,7,14,0.20)');
+        topVig.addColorStop(1, 'rgba(5,7,14,0)');
+        ctx.fillStyle = topVig;
+        ctx.fillRect(c.x, c.y, c.w, topVigH);
+
+        const botVig = ctx.createLinearGradient(0, c.y + c.h * 0.58, 0, c.y + c.h);
+        botVig.addColorStop(0, 'rgba(5,7,14,0)');
+        botVig.addColorStop(0.50, 'rgba(5,7,14,0.56)');
+        botVig.addColorStop(1, 'rgba(5,7,14,0.92)');
+        ctx.fillStyle = botVig;
+        ctx.fillRect(c.x, c.y + c.h * 0.58, c.w, c.h * 0.42);
+
+        // Whisper prismatic hairline dividers & subtle collector-card inner frame on desktop
+        ctx.strokeStyle = 'rgba(220,232,250,0.13)';
+        ctx.lineWidth = 1;
+        if (!mobile && i > 0) {
+          ctx.beginPath();
+          ctx.moveTo(Math.round(c.x) + 0.5, 0); ctx.lineTo(Math.round(c.x) + 0.5, H);
+          ctx.stroke();
+        } else if (mobile) {
+          ctx.strokeRect(c.x + 0.5, c.y + 0.5, c.w - 1, c.h - 1);
+        }
+
+        ctx.globalAlpha = colP;
+
+        // 4. Slow-rotating ultra-fine vinyl record groove arcs + track-specific living visuals (zero shadowBlur)
+        ctx.save();
+        const focalY = mobile ? (i < 2 ? c.y + c.h * 0.72 : c.y + c.h * 0.42) : H * 0.43;
+        const vR = mobile ? Math.min(c.w * 0.34, 62) : Math.min(c.w * 0.36, 108);
+        const rot = tSec * 0.42 + i * 0.9;
+        for (let g = 0; g < 3; g++) {
+          const r = vR * (0.72 + g * 0.14);
+          ctx.strokeStyle = `rgba(${tr.accent},${(0.11 + g * 0.035).toFixed(3)})`;
+          ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          ctx.arc(cx, focalY, r, rot + g * 1.1, rot + g * 1.1 + Math.PI * 0.65);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx, focalY, r, rot + g * 1.1 + Math.PI, rot + g * 1.1 + Math.PI * 1.55);
+          ctx.stroke();
+        }
+
+        if (tr.kind === 'moon') {
+          // 01 / STAY AT YOUR HOUSE — Orbital ring around Earth + zero-g iridescent lunar dust
+          const eY = c.y + c.h * 0.405;
+          const orbR = mobile ? c.w * 0.24 : Math.min(c.w * 0.25, 76);
+          ctx.strokeStyle = 'rgba(124,224,255,0.28)';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath(); ctx.ellipse(cx, eY, orbR * 1.35, orbR * 0.42, -0.26, 0, Math.PI * 2); ctx.stroke();
+          const satA = tSec * 0.55;
+          const sxp = cx + Math.cos(satA) * orbR * 1.35 * Math.cos(-0.26) - Math.sin(satA) * orbR * 0.42 * Math.sin(-0.26);
+          const syp = eY + Math.cos(satA) * orbR * 1.35 * Math.sin(-0.26) + Math.sin(satA) * orbR * 0.42 * Math.cos(-0.26);
+          ctx.fillStyle = 'rgba(255,156,220,0.92)';
+          ctx.beginPath(); ctx.arc(sxp, syp, 2.0, 0, Math.PI * 2); ctx.fill();
+
+          for (let d = 0; d < (mobile ? 12 : 20); d++) {
+            const seed = d * 1.83;
+            const prog = (tSec * (0.065 + (d % 4) * 0.018) + seed) % 1;
+            const dx = c.x + ((Math.sin(seed * 6.7) * 0.5 + 0.5) * 0.86 + 0.07) * c.w + Math.sin(tSec * 0.7 + seed) * 8;
+            const dy = c.y + c.h * (0.72 - prog * 0.50);
+            const da = Math.sin(prog * Math.PI) * 0.65;
+            ctx.fillStyle = d % 2 === 0 ? `rgba(124,224,255,${da.toFixed(3)})` : `rgba(255,134,206,${(da * 0.85).toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(dx, dy, (d % 3 === 0 ? 1.45 : 0.9), 0, Math.PI * 2); ctx.fill();
+          }
+
+        } else if (tr.kind === 'midnight') {
+          // 02 / MIDNIGHT CITY — Pulsing highway light streaks + sax/synth harmonic equalizer ribbon
+          const wy = c.y + c.h * (mobile ? 0.44 : 0.34);
+          const ww = c.w * 0.66;
+          ctx.strokeStyle = 'rgba(236,124,226,0.72)';
+          ctx.lineWidth = 1.05;
+          ctx.beginPath();
+          for (let s = 0; s <= 40; s++) {
+            const f = s / 40;
+            const env = Math.sin(f * Math.PI);
+            const amp = (Math.sin(f * 20 - tSec * 4.2) * 0.6 + Math.sin(f * 42 + tSec * 6.8) * 0.4) * (mobile ? 6 : 11) * env;
+            const px = cx - ww * 0.5 + f * ww;
+            if (s === 0) ctx.moveTo(px, wy + amp); else ctx.lineTo(px, wy + amp);
+          }
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(116,228,255,0.45)';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          for (let s = 0; s <= 40; s++) {
+            const f = s / 40;
+            const env = Math.sin(f * Math.PI);
+            const amp = (Math.sin(f * 16 + tSec * 3.4) * 0.65 + Math.cos(f * 34 - tSec * 5.2) * 0.35) * (mobile ? 4.5 : 8) * env;
+            const px = cx - ww * 0.5 + f * ww;
+            if (s === 0) ctx.moveTo(px, wy + amp); else ctx.lineTo(px, wy + amp);
+          }
+          ctx.stroke();
+
+          // Luminous magenta & cyan velocity pulses racing down the expressway S-curve
+          for (let v = 0; v < 8; v++) {
+            const p = ((tSec * 0.32 + v / 8) % 1);
+            const curveX = c.x + c.w * (0.24 + p * 0.62 + Math.sin(p * Math.PI * 1.4) * 0.14);
+            const curveY = c.y + c.h * (0.44 + p * 0.32);
+            const va = Math.sin(p * Math.PI) * 0.85;
+            ctx.fillStyle = v % 2 === 0 ? `rgba(255,98,214,${va.toFixed(3)})` : `rgba(116,232,255,${va.toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(curveX, curveY, 1.7 + p * 0.7, 0, Math.PI * 2); ctx.fill();
+          }
+
+        } else if (tr.kind === 'fuji') {
+          // 03 / 富士山下 — Silent parallax winter snowfall + gliding warm valley train glow + piano ripples
+          for (let sn = 0; sn < (mobile ? 16 : 28); sn++) {
+            const seed = sn * 2.31;
+            const prog = (tSec * (0.055 + (sn % 4) * 0.018) + seed) % 1;
+            const sxp = c.x + ((Math.sin(seed * 8.3) * 0.5 + 0.5) * 0.92 + 0.04) * c.w + Math.sin(tSec * 0.8 + seed) * 12;
+            const syp = c.y + prog * c.h * 0.88;
+            const sa = Math.sin(prog * Math.PI) * (0.42 + (sn % 3) * 0.18);
+            ctx.fillStyle = `rgba(232,242,255,${sa.toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(sxp, syp, (sn % 4 === 0 ? 1.5 : 0.85), 0, Math.PI * 2); ctx.fill();
+          }
+
+          // Distant warm amber night-train gliding slowly across the dark valley track
+          const trP = (tSec * 0.08) % 1;
+          const tx = c.x + c.w * (0.34 + trP * 0.32);
+          const ty = c.y + c.h * (0.82 - trP * 0.045);
+          const ta = Math.sin(trP * Math.PI) * 0.86;
+          for (let car = 0; car < 4; car++) {
+            ctx.fillStyle = `rgba(255,214,136,${(ta * (1 - car * 0.14)).toFixed(3)})`;
+            ctx.fillRect(tx - car * 5, ty + car * 0.8, 3.2, 1.3);
+          }
+
+          // Calm concentric acoustic piano resonance rings around the snow peak
+          const pkY = c.y + c.h * 0.455;
+          const rp = (tSec * 0.24) % 1;
+          ctx.strokeStyle = `rgba(206,226,252,${((1 - rp) * 0.34).toFixed(3)})`;
+          ctx.lineWidth = 0.8;
+          ctx.beginPath(); ctx.arc(cx, pkY, 10 + rp * (mobile ? 46 : 74), Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+
+        } else if (tr.kind === 'kiss') {
+          // 04 / ONE LAST KISS — Pearlescent twilight horizon shimmer + poetic vocal farewell waveform
+          const hy = c.y + c.h * 0.50;
+          const breathe = 0.30 + 0.18 * Math.sin(tSec * 0.7);
+          const hg = ctx.createLinearGradient(c.x + c.w * 0.08, hy, c.x + c.w * 0.92, hy);
+          hg.addColorStop(0, 'rgba(234,186,218,0)');
+          hg.addColorStop(0.5, `rgba(255,232,246,${breathe.toFixed(3)})`);
+          hg.addColorStop(1, 'rgba(234,186,218,0)');
+          ctx.strokeStyle = hg;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath(); ctx.moveTo(c.x + c.w * 0.08, hy); ctx.lineTo(c.x + c.w * 0.92, hy); ctx.stroke();
+
+          // Ethereal sea-mirror glints + floating pearl twilight motes
+          for (let gl = 0; gl < 6; gl++) {
+            const gy = hy + 10 + gl * (mobile ? 11 : 16);
+            const gw = (mobile ? 26 : 44) + Math.sin(tSec * 0.9 + gl * 1.2) * 12;
+            const ga = (0.28 - gl * 0.032) * (0.7 + 0.3 * Math.sin(tSec * 1.1 + gl));
+            ctx.strokeStyle = `rgba(244,212,236,${ga.toFixed(3)})`;
+            ctx.lineWidth = 0.85;
+            ctx.beginPath(); ctx.moveTo(cx - gw * 0.5, gy); ctx.lineTo(cx + gw * 0.5, gy); ctx.stroke();
+          }
+          for (let pt = 0; pt < (mobile ? 10 : 16); pt++) {
+            const seed = pt * 1.67;
+            const prog = (tSec * (0.05 + (pt % 3) * 0.018) + seed) % 1;
+            const px = c.x + ((Math.sin(seed * 7.1) * 0.5 + 0.5) * 0.82 + 0.09) * c.w + Math.sin(tSec * 0.6 + seed) * 6;
+            const py = hy - prog * c.h * 0.24;
+            const pa = Math.sin(prog * Math.PI) * 0.58;
+            ctx.fillStyle = pt % 2 === 0 ? `rgba(255,224,242,${pa.toFixed(3)})` : `rgba(196,214,255,${pa.toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(px, py, 1.25, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        ctx.restore();
+
+        // 5. Top vinyl collector metadata row (desktop only)
+        if (!mobile) {
+          ctx.fillStyle = `rgba(${tr.accent},0.84)`;
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.font = `500 10.5px ${uiFont}`;
+          ctx.fillText(tr.side, padX, topBase);
+
+          ctx.fillStyle = 'rgba(222,232,248,0.62)';
+          ctx.textAlign = 'right';
+          ctx.font = `400 10.5px ${uiFont}`;
+          ctx.fillText(`33⅓ RPM · ${tr.year}`, rightX, topBase);
+        }
+
+        // 6. Live miniature audio spectrum equalizer + collector title block (mirrored on mobile)
+        {
+          const isMobileTop = mobile && i < 2;
+          const nameY = mobile ? (isMobileTop ? c.y + 176 : c.y + c.h - 94) : H * 0.765;
+
+          // Compact 13-bar rhythmic audio equalizer floating cleanly above/below the title
+          const bars = mobile ? 9 : 13;
+          const barGap = mobile ? 4.2 : 5.2;
+          const eqW = (bars - 1) * barGap;
+          const eqY = mobile ? (isMobileTop ? nameY + 34 : nameY - 30) : nameY - 46;
+          for (let b = 0; b < bars; b++) {
+            const centerDist = 1 - Math.abs((b / (bars - 1)) * 2 - 1);
+            const h = 2.5 + (mobile ? 8 : 13) * centerDist * (0.35 + 0.65 * Math.abs(Math.sin(tSec * (2.6 + i * 0.35) + b * 0.75 + i)));
+            const bx = cx - eqW * 0.5 + b * barGap;
+            ctx.fillStyle = `rgba(${tr.accent},${(0.45 + 0.40 * centerDist).toFixed(3)})`;
+            ctx.fillRect(bx - 0.8, eqY - h * 0.5, 1.6, h);
+          }
+
+          ctx.fillStyle = 'rgba(248,246,242,0.97)';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          if (tr.title.length === 2) {
+            const tSize = mobile ? 12.2 : clamp(c.w * 0.072, 17.5, 25);
+            ctx.font = `400 ${tSize}px ${serifFont}`;
+            ctx.fillText(tr.title[0], cx, nameY - (mobile ? 8 : 12));
+            ctx.fillText(tr.title[1], cx, nameY + (mobile ? 8 : 13));
+          } else if (tr.cjk) {
+            const tSize = mobile ? 20 : clamp(c.w * 0.125, 28, 42);
+            ctx.font = `400 ${tSize}px ${cjkSerif}`;
+            ctx.fillText(tr.title[0], cx, nameY);
+          } else {
+            const tSize = mobile ? 16.5 : clamp(c.w * 0.102, 24, 38);
+            ctx.font = `400 ${tSize}px ${serifFont}`;
+            ctx.fillText(tr.title[0], cx, nameY);
+          }
+
+          const subY = mobile
+            ? nameY + (tr.title.length === 2 ? 21 : 19)
+            : nameY + (tr.title.length === 2 ? 34 : 30);
+          ctx.fillStyle = `rgba(${tr.accent},0.86)`;
+          ctx.font = tr.cjk
+            ? `400 ${mobile ? 9.2 : 12.5}px ${uiFont}`
+            : `italic 400 ${mobile ? 9.5 : 13.5}px ${serifFont}`;
+          ctx.fillText(tr.artist, cx, subY);
+
+          // Delicate live-advancing vinyl playhead hairline below artist on desktop
+          if (!mobile) {
+            const barW = Math.min(c.w * 0.54, 148);
+            const py = subY + 18;
+            const playP = ((tSec * 0.035 + i * 0.22) % 1);
+            ctx.fillStyle = 'rgba(220,232,250,0.16)';
+            ctx.fillRect(cx - barW * 0.5, py, barW, 1);
+            ctx.fillStyle = `rgba(${tr.accent},0.80)`;
+            ctx.fillRect(cx - barW * 0.5, py, barW * playP, 1);
+          }
+        }
+
+        ctx.restore();
+      }
     } else if (world === 'cyber') {
       // 04 CYBERPUNK — Monumental 4-Column Darkroom Game Gallery:
       // 01 ELDEN RING | 02 CYBERPUNK 2077 | 03 GTA V | 04 HORIZON 6
@@ -3799,7 +4082,7 @@
     stageEl.classList.add('is-open');
     document.body.classList.add('wt-open');
 
-    if (wmEl) wmEl.textContent = (toWorld === 'paper' || toWorld === 'chrome' || toWorld === 'stars' || toWorld === 'cyber' || toWorld === 'vapor') ? '' : toMeta.num;
+    if (wmEl) wmEl.textContent = (toWorld === 'paper' || toWorld === 'chrome' || toWorld === 'stars' || toWorld === 'holo' || toWorld === 'cyber' || toWorld === 'vapor') ? '' : toMeta.num;
     if (routeFromEl) routeFromEl.textContent = fromMeta.code;
     if (routeToEl) routeToEl.textContent = toMeta.code;
     if (citeEl) citeEl.textContent = isEn ? toMeta.enCite : toMeta.zhCite;
@@ -3899,7 +4182,7 @@
      into the next. Zero idle overhead: IntersectionObserver pauses offscreen.
      ============================================================================ */
   let quadTopInset = 0;
-  const QUAD_WORLDS = ['paper', 'chrome', 'stars', 'cyber', 'vapor'];
+  const QUAD_WORLDS = ['paper', 'chrome', 'stars', 'holo', 'cyber', 'vapor'];
   const wipeEntries = [];
   let wipeRafId = 0;
   let wipeObserver = null;
