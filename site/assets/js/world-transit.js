@@ -1561,58 +1561,245 @@
       const uiFont = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "LXGW WenKai", sans-serif';
       const serifFont = '"EB Garamond", "Instrument Serif", Georgia, serif';
 
-      // Deep observatory darkroom velvet backdrop (zero 2010s warp streaks or mesh clutter)
-      const g = ctx.createRadialGradient(W * 0.5, H * 0.44, 18, W * 0.5, H * 0.5, Math.max(W, H) * 0.82);
-      g.addColorStop(0, '#091124');
-      g.addColorStop(0.55, '#040712');
-      g.addColorStop(1, '#010206');
+      // One-time cached offscreen photographic plates (procedural fBm + physically-inspired shading, 0ms/frame after init)
+      if (!window.__wtStarPlates) {
+        const hash2 = (x, y) => {
+          let n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+          return n - Math.floor(n);
+        };
+        const vnoise = (x, y) => {
+          const ix = Math.floor(x), iy = Math.floor(y);
+          const fx = x - ix, fy = y - iy;
+          const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+          const a = hash2(ix, iy), b = hash2(ix + 1, iy);
+          const c = hash2(ix, iy + 1), d = hash2(ix + 1, iy + 1);
+          return (a + (b - a) * ux) + ((c - a) + (a - b - c + d) * ux) * uy;
+        };
+        const fbm = (x, y, oct) => {
+          let v = 0, amp = 0.5, freq = 1;
+          for (let o = 0; o < oct; o++) {
+            v += amp * vnoise(x * freq, y * freq);
+            freq *= 2.04; amp *= 0.5;
+          }
+          return v;
+        };
+        const mkCvs = (w, h) => {
+          const cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          return cv;
+        };
+
+        // 1. LUNA: Pure domain-warped Apollo silver-gelatin lunar topography + Oren-Nayar raking terminator (zero stamped circles)
+        const lunaC = mkCvs(280, 280);
+        const lctx = lunaC.getContext('2d');
+        const lImg = lctx.createImageData(280, 280);
+        const ld = lImg.data;
+        // Raking sunlight from right-front so the dark curved Terminator cuts cleanly across the cropped lunar limb
+        const lx = 0.94, ly = -0.14, lz = 0.31;
+        const heightAt = (nx, ny) => {
+          // Domain-warped lunar highlands + smooth flooded basalt Maria plains (no stamped rings)
+          const wx = fbm(nx * 2.4 + 3.1, ny * 2.4 + 1.7, 3) * 0.35;
+          const wy = fbm(nx * 2.4 + 7.9, ny * 2.4 + 5.3, 3) * 0.35;
+          const mare = fbm(nx * 2.1 + wx + 1.4, ny * 2.1 + wy + 2.2, 4);
+          // Smooth basalt Maria basins have low relief; bright anorthosite highlands have crisp ridged topography
+          const highlandMask = clamp((mare - 0.43) / 0.20, 0, 1);
+          const ridge = 1 - Math.abs(fbm(nx * 6.5 + wx * 1.4, ny * 6.5 + wy * 1.4, 4) - 0.5) * 2;
+          const micro = fbm(nx * 14.5 + 11.2, ny * 14.5 - 4.8, 3);
+          const pitted = Math.pow(clamp(1 - fbm(nx * 19.0 + 2.7, ny * 19.0 + 8.1, 2), 0, 1), 3.0);
+          return mare * 0.45 + highlandMask * (ridge * 0.36 + micro * 0.24 - pitted * 0.22) + micro * 0.06;
+        };
+        for (let py = 0; py < 280; py++) {
+          const ny = (py / 139.5) - 1;
+          for (let px = 0; px < 280; px++) {
+            const nx = (px / 139.5) - 1;
+            const r2 = nx * nx + ny * ny;
+            const idx = (py * 280 + px) * 4;
+            if (r2 > 1.0) { ld[idx + 3] = 0; continue; }
+            const nz = Math.sqrt(Math.max(0, 1 - r2));
+            const eps = 0.012;
+            const h0 = heightAt(nx, ny);
+            const dhx = (heightAt(nx + eps, ny) - h0) / eps;
+            const dhy = (heightAt(nx, ny + eps) - h0) / eps;
+            const bump = 0.22;
+            let pnx = nx - dhx * bump, pny = ny - dhy * bump, pnz = nz;
+            const invL = 1 / Math.sqrt(pnx * pnx + pny * pny + pnz * pnz);
+            pnx *= invL; pny *= invL; pnz *= invL;
+
+            const ndl = pnx * lx + pny * ly + pnz * lz;
+            const baseNdl = nx * lx + ny * ly + nz * lz;
+            const roughLit = Math.max(0, ndl);
+            const termMask = clamp((baseNdl + 0.05) / 0.16, 0, 1);
+            // Authentic Oren-Nayar powdery lunar regolith reflectance (bright right up to terminator, then steep shadow)
+            const shade = Math.pow(roughLit, 0.62) * termMask;
+
+            const mareField = fbm(nx * 2.1 + 1.4, ny * 2.1 + 2.2, 4);
+            const fineGrain = (hash2(px * 0.8, py * 0.8) - 0.5) * 0.035;
+            const albedo = clamp(0.32 + Math.pow(clamp((mareField - 0.32) * 1.45, 0, 1), 1.2) * 0.68 + fineGrain, 0.24, 1.0);
+
+            const earthshine = (1 - termMask) * (0.016 + 0.022 * Math.pow(1 - nz, 2.4));
+            const lum = clamp(shade * albedo * 1.18 + earthshine, 0, 1);
+            const edgeAA = clamp((1 - Math.sqrt(r2)) * 65, 0, 1);
+
+            ld[idx]     = Math.round(clamp(lum * 242 + earthshine * 105, 0, 255));
+            ld[idx + 1] = Math.round(clamp(lum * 236 + earthshine * 128, 0, 255));
+            ld[idx + 2] = Math.round(clamp(lum * 224 + earthshine * 176, 0, 255));
+            ld[idx + 3] = Math.round(edgeAA * 255);
+          }
+        }
+        lctx.putImageData(lImg, 0, 0);
+
+        // 2. ASTRA: Hubble/Palomar Deep-Sky Reflection Nebula & Dark Dust Plate
+        const astraC = mkCvs(220, 340);
+        const actx = astraC.getContext('2d');
+        const aImg = actx.createImageData(220, 340);
+        const ad = aImg.data;
+        for (let py = 0; py < 340; py++) {
+          const fy = py / 340;
+          for (let px = 0; px < 220; px++) {
+            const fx = px / 220;
+            // Diagonal cosmic dust rift + warped fBm reflection nebula wisps
+            const diag = (fx - 0.5) * 0.85 + (fy - 0.45) * 0.55;
+            const env = Math.exp(-diag * diag * 7.5) * Math.sin(fy * Math.PI);
+            const wx = fbm(fx * 3.4 + 2.1, fy * 5.0 + 1.3, 4);
+            const wy = fbm(fx * 3.4 + 8.7, fy * 5.0 + 6.4, 4);
+            const neb = fbm(fx * 3.8 + wx * 1.4, fy * 5.4 + wy * 1.4, 5);
+            // Dark Bok-globule dust absorption veins
+            const dust = fbm(fx * 6.2 - wy * 0.9, fy * 8.5 + wx * 0.9, 4);
+            const absorb = dust > 0.56 ? (1 - (dust - 0.56) * 1.85) : 1;
+            const wisp = Math.pow(clamp((neb - 0.34) * 1.8, 0, 1), 1.65) * env * clamp(absorb, 0.15, 1);
+            const warmTint = Math.pow(clamp(wx - 0.45, 0, 1), 1.5) * wisp;
+            const grain = (hash2(px, py) - 0.5) * 6;
+            const idx = (py * 220 + px) * 4;
+            ad[idx]     = Math.round(clamp(wisp * 98 + warmTint * 125 + grain, 0, 255));
+            ad[idx + 1] = Math.round(clamp(wisp * 136 + warmTint * 78 + grain, 0, 255));
+            ad[idx + 2] = Math.round(clamp(wisp * 212 + warmTint * 42 + grain, 0, 255));
+            ad[idx + 3] = Math.round(clamp(wisp * 165, 0, 255));
+          }
+        }
+        actx.putImageData(aImg, 0, 0);
+
+        // 3. SOL: Druckmüller-Style Anisotropic Eclipse Corona Streamers Plate
+        const solC = mkCvs(280, 280);
+        const sctx = solC.getContext('2d');
+        const sImg = sctx.createImageData(280, 280);
+        const sd = sImg.data;
+        for (let py = 0; py < 280; py++) {
+          const dy = (py - 140) / 140;
+          for (let px = 0; px < 280; px++) {
+            const dx = (px - 140) / 140;
+            const r = Math.sqrt(dx * dx + dy * dy);
+            const idx = (py * 280 + px) * 4;
+            if (r < 0.44 || r > 1.0) { sd[idx + 3] = 0; continue; }
+            const ang = Math.atan2(dy, dx);
+            const dr = (r - 0.45) / 0.55; // 0 at limb, 1 at outer corona
+            // Polar-coordinate anisotropic helmet streamers (curved magnetic field lines)
+            const twist = ang + Math.sin(ang * 2.0 + 0.6) * 0.24 * dr;
+            const s1 = fbm(Math.cos(twist) * 4.5 + 3.1, Math.sin(twist) * 4.5 + dr * 1.4, 4);
+            const s2 = fbm(Math.cos(twist * 2.0) * 6.0 - 2.4, Math.sin(twist * 2.0) * 6.0 + dr * 2.1, 3);
+            const fine = Math.pow(clamp(s1 * 0.65 + s2 * 0.45, 0, 1), 2.1);
+            // Equatorial helmet-streamer brightness bias
+            const helmet = 0.48 + 0.52 * Math.pow(Math.abs(Math.cos(ang - 0.35)), 1.3);
+            const radialFalloff = Math.pow(1 - dr, 2.35);
+            const innerBoost = Math.exp(-dr * 9.5) * 0.85;
+            const intensity = clamp((fine * helmet * 1.35 + innerBoost) * radialFalloff, 0, 1);
+            // Deep ember-copper outer corona -> incandescent pearl-ivory inner chromosphere
+            const hot = Math.pow(intensity, 1.45);
+            sd[idx]     = Math.round(clamp(intensity * 248 + hot * 40, 0, 255));
+            sd[idx + 1] = Math.round(clamp(intensity * 158 + hot * 85, 0, 255));
+            sd[idx + 2] = Math.round(clamp(intensity * 84 + hot * 120, 0, 255));
+            sd[idx + 3] = Math.round(clamp(intensity * 235, 0, 255));
+          }
+        }
+        sctx.putImageData(sImg, 0, 0);
+
+        // 4. TERRA: Nocturnal Orbital Cloud-Deck & Coastal City-Light Web Plate
+        const terraC = mkCvs(260, 180);
+        const tctx = terraC.getContext('2d');
+        const tImg = tctx.createImageData(260, 180);
+        const td = tImg.data;
+        for (let py = 0; py < 180; py++) {
+          const fy = py / 180;
+          for (let px = 0; px < 260; px++) {
+            const fx = px / 260;
+            const idx = (py * 260 + px) * 4;
+            // Moonlight-lit swirling oceanic cloud formations
+            const wx = fbm(fx * 4.2 + 1.1, fy * 3.6 + 2.4, 4);
+            const cloud = fbm(fx * 5.2 + wx * 1.5, fy * 4.2 - wx * 1.1, 5);
+            const cloudLit = Math.pow(clamp((cloud - 0.46) * 2.2, 0, 1), 1.7) * (1 - fy * 0.65);
+
+            // Realistic continental arterial city-light webs (filamentous ridge noise masked by continent & cloud gaps)
+            const cont = fbm(fx * 2.8 + 5.2, fy * 2.4 + 3.8, 3);
+            const webRaw = 1 - Math.abs(fbm(fx * 13.5 + 1.4, fy * 11.5 + 7.2, 4) - 0.5) * 2;
+            const hub = Math.pow(clamp(fbm(fx * 9.0 + 3.3, fy * 8.0 + 2.1, 3) - 0.54, 0, 1) * 3.8, 2.0);
+            const cityMask = (cont > 0.44 ? 1 : 0.08) * (1 - cloudLit * 0.72) * Math.sin(fx * Math.PI) * (1 - fy * 0.75);
+            const city = clamp((Math.pow(clamp(webRaw - 0.76, 0, 1) * 4.4, 2.2) + hub * 1.2) * cityMask, 0, 1);
+
+            td[idx]     = Math.round(clamp(cloudLit * 68 + city * 255, 0, 255));
+            td[idx + 1] = Math.round(clamp(cloudLit * 96 + city * 198, 0, 255));
+            td[idx + 2] = Math.round(clamp(cloudLit * 148 + city * 112, 0, 255));
+            td[idx + 3] = Math.round(clamp((cloudLit * 92 + city * 230), 0, 255));
+          }
+        }
+        tctx.putImageData(tImg, 0, 0);
+
+        window.__wtStarPlates = { luna: lunaC, astra: astraC, sol: solC, terra: terraC };
+      }
+      const plates = window.__wtStarPlates;
+
+      // Deep observatory darkroom velvet backdrop
+      const g = ctx.createRadialGradient(W * 0.5, H * 0.44, 18, W * 0.5, H * 0.5, Math.max(W, H) * 0.85);
+      g.addColorStop(0, '#070d1c');
+      g.addColorStop(0.55, '#03050d');
+      g.addColorStop(1, '#010104');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
 
-      // Quiet, deep-sky photographic pinpoint field (ultra-slow celestial drift + gentle scintillation)
+      // Quiet Planck-blackbody deep-field star pinpoints (stationary photographic field with faint atmospheric scintillation)
       parts.forEach((st, idx) => {
         const bx = ((st.ang * 197.3 + st.dist * 713.1) % 1 + 1) % 1;
         const by = ((st.dist * 419.7 + st.speed * 311.9) % 1 + 1) % 1;
-        const driftX = (bx * W + tSec * (1.2 + st.speed * 1.4)) % W;
+        const driftX = (bx * W + tSec * (0.45 + st.speed * 0.55)) % W;
         const driftY = by * H;
-        const tw = 0.62 + 0.38 * Math.sin(tSec * (1.1 + (idx % 5) * 0.35) + idx * 1.9);
-        const a = clamp((0.12 + (idx % 4) * 0.08) * tw, 0.06, 0.44);
-        const r = idx % 9 === 0 ? 1.05 : 0.65;
-        ctx.fillStyle = idx % 5 === 0
-          ? `rgba(238,224,198,${a.toFixed(3)})`
-          : `rgba(218,232,252,${a.toFixed(3)})`;
+        const tw = 0.68 + 0.32 * Math.sin(tSec * (0.9 + (idx % 5) * 0.28) + idx * 1.9);
+        const a = clamp((0.10 + (idx % 5) * 0.075) * tw, 0.05, 0.48);
+        const r = idx % 11 === 0 ? 1.05 : 0.6;
+        ctx.fillStyle = idx % 6 === 0
+          ? `rgba(242,216,178,${a.toFixed(3)})`
+          : idx % 3 === 0
+            ? `rgba(186,214,252,${a.toFixed(3)})`
+            : `rgba(238,242,248,${a.toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(driftX, driftY, r, 0, Math.PI * 2);
         ctx.fill();
       });
 
-      // Shared photographic diffraction optical glint (inverse-square bloom + razor-fine tapered cross needles)
-      const drawStarGlint = (gx, gy, rx, ry, rgb, a, diagScale) => {
-        const bloomR = Math.max(rx, ry) * 0.72;
+      // Photographic optical spider-vane diffraction glint (inverse-square core + razor tapered needles + subtle chromatic shift)
+      const drawStarGlint = (gx, gy, rx, ry, rgb, a, diagScale, anamorphic) => {
+        const bloomR = Math.max(rx, ry) * 0.68;
         const bg = ctx.createRadialGradient(gx, gy, 0.5, gx, gy, bloomR);
-        bg.addColorStop(0, `rgba(255,254,250,${Math.min(1, a * 0.96).toFixed(3)})`);
-        bg.addColorStop(0.16, `rgba(${rgb},${(a * 0.44).toFixed(3)})`);
-        bg.addColorStop(0.45, `rgba(${rgb},${(a * 0.11).toFixed(3)})`);
+        bg.addColorStop(0, `rgba(255,254,252,${Math.min(1, a * 0.98).toFixed(3)})`);
+        bg.addColorStop(0.12, `rgba(${rgb},${(a * 0.48).toFixed(3)})`);
+        bg.addColorStop(0.38, `rgba(${rgb},${(a * 0.12).toFixed(3)})`);
         bg.addColorStop(1, `rgba(${rgb},0)`);
         ctx.fillStyle = bg;
         ctx.beginPath(); ctx.arc(gx, gy, bloomR, 0, Math.PI * 2); ctx.fill();
 
         const gh = ctx.createLinearGradient(gx - rx, gy, gx + rx, gy);
         gh.addColorStop(0, `rgba(${rgb},0)`);
-        gh.addColorStop(0.42, `rgba(${rgb},${(a * 0.46).toFixed(3)})`);
-        gh.addColorStop(0.5, `rgba(255,254,250,${Math.min(1, a * 0.96).toFixed(3)})`);
-        gh.addColorStop(0.58, `rgba(${rgb},${(a * 0.46).toFixed(3)})`);
+        gh.addColorStop(0.38, `rgba(${rgb},${(a * 0.36).toFixed(3)})`);
+        gh.addColorStop(0.5, `rgba(255,254,252,${Math.min(1, a * 0.98).toFixed(3)})`);
+        gh.addColorStop(0.62, `rgba(${rgb},${(a * 0.36).toFixed(3)})`);
         gh.addColorStop(1, `rgba(${rgb},0)`);
-        ctx.strokeStyle = gh; ctx.lineWidth = 0.95;
+        ctx.strokeStyle = gh; ctx.lineWidth = anamorphic ? 1.15 : 0.9;
         ctx.beginPath(); ctx.moveTo(gx - rx, gy); ctx.lineTo(gx + rx, gy); ctx.stroke();
 
         const gv = ctx.createLinearGradient(gx, gy - ry, gx, gy + ry);
         gv.addColorStop(0, `rgba(${rgb},0)`);
-        gv.addColorStop(0.42, `rgba(${rgb},${(a * 0.42).toFixed(3)})`);
-        gv.addColorStop(0.5, `rgba(255,254,250,${Math.min(1, a * 0.92).toFixed(3)})`);
-        gv.addColorStop(0.58, `rgba(${rgb},${(a * 0.42).toFixed(3)})`);
+        gv.addColorStop(0.38, `rgba(${rgb},${(a * 0.34).toFixed(3)})`);
+        gv.addColorStop(0.5, `rgba(255,254,252,${Math.min(1, a * 0.94).toFixed(3)})`);
+        gv.addColorStop(0.62, `rgba(${rgb},${(a * 0.34).toFixed(3)})`);
         gv.addColorStop(1, `rgba(${rgb},0)`);
-        ctx.strokeStyle = gv; ctx.lineWidth = 0.85;
+        ctx.strokeStyle = gv; ctx.lineWidth = 0.8;
         ctx.beginPath(); ctx.moveTo(gx, gy - ry); ctx.lineTo(gx, gy + ry); ctx.stroke();
 
         if (diagScale && diagScale > 0) {
@@ -1621,19 +1808,19 @@
             const dx = Math.cos(ang) * dr, dy = Math.sin(ang) * dr;
             const gd = ctx.createLinearGradient(gx - dx, gy - dy, gx + dx, gy + dy);
             gd.addColorStop(0, `rgba(${rgb},0)`);
-            gd.addColorStop(0.5, `rgba(255,252,244,${(a * 0.52).toFixed(3)})`);
+            gd.addColorStop(0.5, `rgba(255,252,246,${(a * 0.44).toFixed(3)})`);
             gd.addColorStop(1, `rgba(${rgb},0)`);
-            ctx.strokeStyle = gd; ctx.lineWidth = 0.65;
+            ctx.strokeStyle = gd; ctx.lineWidth = 0.6;
             ctx.beginPath(); ctx.moveTo(gx - dx, gy - dy); ctx.lineTo(gx + dx, gy + dy); ctx.stroke();
           });
         }
       };
 
       const bodies = [
-        { code: '01', name: 'ASTRA', ver: '6.3', ra: 'α 06h 45m', sub: 'Sirius A · B Binary Plate', kind: 'astra' },
-        { code: '02', name: 'SOL', ver: '6.2', ra: '5778 K · CORONA', sub: 'Helios · Eclipse Diamond Limb', kind: 'sol' },
-        { code: '03', name: 'TERRA', ver: '6.1', ra: 'LEO 408 KM', sub: 'Cupola · Nocturnal Airglow', kind: 'terra' },
-        { code: '04', name: 'LUNA', ver: '6', ra: 'T 29.53 D', sub: 'Terminator · Brass Ephemeris', kind: 'luna' }
+        { code: '01', name: 'ASTRA', ver: '6.3', ra: 'α 06h 45m', sub: 'Sirius A · B Deep-Field Plate', kind: 'astra' },
+        { code: '02', name: 'SOL', ver: '6.2', ra: '5778 K · CORONA', sub: 'Helios · Total Eclipse Corona', kind: 'sol' },
+        { code: '03', name: 'TERRA', ver: '6.1', ra: 'LEO 408 KM', sub: 'Cupola · Nocturnal Limb Roll', kind: 'terra' },
+        { code: '04', name: 'LUNA', ver: '6', ra: 'T 29.53 D', sub: 'Mare · Raking Terminator Relief', kind: 'luna' }
       ];
 
       for (let i = 0; i < 4; i++) {
@@ -1647,12 +1834,11 @@
         ctx.save();
         ctx.beginPath(); ctx.rect(c.x, c.y, c.w + 0.5, c.h + 0.5); ctx.clip();
 
-        // Subtle darkroom tonal alternation across columns
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(3,6,15,0.42)' : 'rgba(8,14,28,0.16)';
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(2,4,10,0.46)' : 'rgba(6,11,22,0.18)';
         ctx.fillRect(c.x, c.y, c.w + 1, c.h + 1);
 
-        // Hairline antique champagne-gold column dividers
-        ctx.strokeStyle = 'rgba(226,198,144,0.14)'; ctx.lineWidth = 1;
+        // Whisper hairline antique champagne-gold column dividers
+        ctx.strokeStyle = 'rgba(224,196,144,0.13)'; ctx.lineWidth = 1;
         if (!mobile && i > 0) {
           ctx.beginPath();
           ctx.moveTo(Math.round(c.x) + 0.5, 0); ctx.lineTo(Math.round(c.x) + 0.5, H);
@@ -1664,37 +1850,28 @@
         ctx.globalAlpha = colP;
 
         const topBase = c.y + (mobile ? 22 : 44) + (c.y === 0 ? quadTopInset : 0);
-
-        // Full-column unframed darkroom showcase stage (mirrors 01 LIQUID CHROME spatial presence)
-        const artTop = mobile ? (i < 2 ? topBase + 14 : c.y + 56) : topBase + 18;
-        const artBot = mobile ? (i < 2 ? c.y + c.h - 16 : c.y + c.h - 92) : H * 0.70;
+        const artTop = mobile ? (i < 2 ? topBase + 10 : c.y + 44) : topBase + 12;
+        const artBot = mobile ? (i < 2 ? c.y + c.h - 14 : c.y + c.h - 86) : H * 0.72;
         const artH = Math.max(130, artBot - artTop);
         const artMidY = artTop + artH * 0.5;
 
         if (b.kind === 'astra') {
-          // 01 / ASTRA 6.3 — Palomar/Hubble Deep-Sky Plate: Sirius A & B Binary + Canis Major Survey
+          // 01 / ASTRA 6.3 — Monumental Hubble/Palomar Deep-Field Plate (Reflection Nebula + Sirius A & B Optical Ghost)
           ctx.save();
 
-          // Diagonal smoky Milky Way dust veil (layered low-opacity darkroom washes)
+          // Cached multi-octave reflection nebula & dark cosmic dust lanes
           ctx.save();
-          ctx.translate(cx, artMidY);
-          ctx.rotate(-0.42);
-          const mw1 = ctx.createRadialGradient(0, 0, 8, 0, 0, artH * 0.62);
-          mw1.addColorStop(0, 'rgba(138,176,232,0.095)');
-          mw1.addColorStop(0.45, 'rgba(92,126,184,0.042)');
-          mw1.addColorStop(1, 'rgba(40,60,110,0)');
-          ctx.scale(0.46, 1.12);
-          ctx.fillStyle = mw1;
-          ctx.beginPath(); ctx.arc(0, 0, artH * 0.62, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = colP * 0.92;
+          ctx.drawImage(plates.astra, c.x - c.w * 0.06, c.y, c.w * 1.12, c.h * 0.96);
           ctx.restore();
 
-          // Precision curved RA/Dec astrometric graticule (0.6px hairline)
-          ctx.strokeStyle = 'rgba(182,204,238,0.085)'; ctx.lineWidth = 0.6;
+          // Subliminal astrometric RA/Dec hairline grid (0.5px)
+          ctx.strokeStyle = 'rgba(176,200,236,0.065)'; ctx.lineWidth = 0.55;
           for (let gRow = 0; gRow < 5; gRow++) {
             const gy = artTop + artH * (0.08 + gRow * 0.21);
             ctx.beginPath();
-            ctx.moveTo(c.x, gy + 14);
-            ctx.quadraticCurveTo(cx, gy - 16, c.x + c.w, gy + 14);
+            ctx.moveTo(c.x, gy + 16);
+            ctx.quadraticCurveTo(cx, gy - 16, c.x + c.w, gy + 16);
             ctx.stroke();
           }
           for (let gCol = 1; gCol <= 3; gCol++) {
@@ -1704,468 +1881,299 @@
             ctx.quadraticCurveTo(gx, artMidY, gx - (gCol - 2) * 18, artBot + 16);
             ctx.stroke();
           }
-          // Fine declination degree ticks along left column edge
-          ctx.strokeStyle = 'rgba(226,198,144,0.22)'; ctx.lineWidth = 0.65;
-          for (let tk = 0; tk < 14; tk++) {
-            const ty = artTop + (tk / 13) * artH;
-            const len = tk % 4 === 0 ? 7 : 3.5;
-            ctx.beginPath(); ctx.moveTo(c.x + 1, ty); ctx.lineTo(c.x + 1 + len, ty); ctx.stroke();
-          }
 
-          // Full-column Canis Major star coordinates
+          // Deep-field Canis Major coordinates
           const stars = [
-            { x: 0.43, y: 0.26, r: mobile ? 2.8 : 3.4, name: 'α Sirius A', hero: true },
-            { x: 0.19, y: 0.35, r: 1.8, name: 'β Mirzam' },
-            { x: 0.66, y: 0.17, r: 1.4, name: 'γ' },
-            { x: 0.56, y: 0.45, r: 1.5, name: 'ο²' },
-            { x: 0.53, y: 0.67, r: 2.1, name: 'δ Wezen' },
-            { x: 0.34, y: 0.81, r: 2.4, name: 'ε Adhara', subHero: true },
-            { x: 0.18, y: 0.88, r: 1.4, name: 'ζ' },
-            { x: 0.79, y: 0.78, r: 1.7, name: 'η Aludra' }
+            { x: 0.46, y: 0.30, r: mobile ? 3.0 : 3.8, name: 'α Sirius A', hero: true },
+            { x: 0.18, y: 0.40, r: 1.7, name: 'β Mirzam' },
+            { x: 0.72, y: 0.18, r: 1.3, name: 'γ' },
+            { x: 0.60, y: 0.50, r: 1.5, name: 'ο²' },
+            { x: 0.54, y: 0.71, r: 2.0, name: 'δ Wezen' },
+            { x: 0.33, y: 0.84, r: 2.3, name: 'ε Adhara', subHero: true },
+            { x: 0.16, y: 0.90, r: 1.3, name: 'ζ' },
+            { x: 0.82, y: 0.81, r: 1.6, name: 'η Aludra' }
           ];
-          const pts = stars.map(s => ({
-            ...s,
-            px: c.x + c.w * s.x,
-            py: artTop + artH * s.y
-          }));
+          const pts = stars.map(s => ({ ...s, px: c.x + c.w * s.x, py: artTop + artH * s.y }));
 
-          // Delicate 0.65px antique champagne-gold astrometric links
+          // Subliminal 0.55px antique gold astrometric links (photographic plate first, chart second)
           const edges = [[0, 1], [0, 2], [0, 3], [3, 4], [4, 5], [5, 6], [4, 7]];
-          ctx.strokeStyle = 'rgba(226,198,144,0.26)'; ctx.lineWidth = 0.65;
+          ctx.strokeStyle = 'rgba(224,196,144,0.18)'; ctx.lineWidth = 0.55;
           ctx.beginPath();
-          edges.forEach(([aIdx, bIdx]) => {
-            ctx.moveTo(pts[aIdx].px, pts[aIdx].py);
-            ctx.lineTo(pts[bIdx].px, pts[bIdx].py);
-          });
+          edges.forEach(([aIdx, bIdx]) => { ctx.moveTo(pts[aIdx].px, pts[aIdx].py); ctx.lineTo(pts[bIdx].px, pts[bIdx].py); });
           ctx.stroke();
 
-          // Restrained pearl astrometric light-pulse gliding along spine
-          const spine = [1, 0, 3, 4, 5, 6];
-          const sigPos = (tSec * 0.52) % (spine.length - 1);
-          const segIdx = Math.floor(sigPos);
-          const segF = sigPos - segIdx;
-          const pA = pts[spine[segIdx]], pB = pts[spine[segIdx + 1]];
-          const sigX = lerp(pA.px, pB.px, segF), sigY = lerp(pA.py, pB.py, segF);
-          const tailF = Math.max(0, segF - 0.28);
-          const tailX = lerp(pA.px, pB.px, tailF), tailY = lerp(pA.py, pB.py, tailF);
-          const sg = ctx.createLinearGradient(tailX, tailY, sigX, sigY);
-          sg.addColorStop(0, 'rgba(226,198,144,0)');
-          sg.addColorStop(1, 'rgba(255,248,232,0.72)');
-          ctx.strokeStyle = sg; ctx.lineWidth = 1.1;
-          ctx.beginPath(); ctx.moveTo(tailX, tailY); ctx.lineTo(sigX, sigY); ctx.stroke();
-
-          // Sirius A brass observatory Vernier reticle (double hairline ring)
+          // Authentic telescope optical ghost rings & Airy halo around Sirius A
           const s0 = pts[0];
-          const retR = mobile ? 20 : 32;
-          ctx.strokeStyle = 'rgba(226,198,144,0.22)'; ctx.lineWidth = 0.65;
-          ctx.beginPath(); ctx.arc(s0.px, s0.py, retR, 0, Math.PI * 2); ctx.stroke();
-          ctx.strokeStyle = 'rgba(226,198,144,0.12)'; ctx.lineWidth = 0.55;
-          ctx.setLineDash([2, 4]);
-          ctx.beginPath(); ctx.arc(s0.px, s0.py, retR * 1.48, 0, Math.PI * 2); ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.strokeStyle = 'rgba(226,198,144,0.46)'; ctx.lineWidth = 0.7;
-          for (let tk = 0; tk < 4; tk++) {
-            const ta = tSec * 0.12 + (tk * Math.PI) / 2;
-            ctx.beginPath();
-            ctx.moveTo(s0.px + Math.cos(ta) * (retR - 3), s0.py + Math.sin(ta) * (retR - 3));
-            ctx.lineTo(s0.px + Math.cos(ta) * (retR + 5), s0.py + Math.sin(ta) * (retR + 5));
-            ctx.stroke();
-          }
+          const ghostR1 = mobile ? 34 : 56;
+          const ghostR2 = mobile ? 58 : 96;
+          const haloG = ctx.createRadialGradient(s0.px, s0.py, 2, s0.px, s0.py, ghostR2 * 1.45);
+          haloG.addColorStop(0, 'rgba(218,236,255,0.26)');
+          haloG.addColorStop(0.28, 'rgba(136,184,248,0.12)');
+          haloG.addColorStop(0.65, 'rgba(72,118,204,0.035)');
+          haloG.addColorStop(1, 'rgba(40,70,150,0)');
+          ctx.fillStyle = haloG;
+          ctx.beginPath(); ctx.arc(s0.px, s0.py, ghostR2 * 1.45, 0, Math.PI * 2); ctx.fill();
 
-          // Render stars via photographic diffraction optics
+          // Faint concentric Schmidt-telescope glass reflection ghosts
+          ctx.strokeStyle = 'rgba(168,208,255,0.14)'; ctx.lineWidth = 0.65;
+          ctx.beginPath(); ctx.arc(s0.px, s0.py, ghostR1, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(148,188,248,0.08)'; ctx.lineWidth = 0.55;
+          ctx.beginPath(); ctx.arc(s0.px + 6, s0.py + 8, ghostR2, 0, Math.PI * 2); ctx.stroke();
+
+          // Render stars with monumental Hubble spider-vane diffraction spikes
           pts.forEach((pt, idx) => {
-            const distToSig = Math.hypot(pt.px - sigX, pt.py - sigY);
-            const boost = Math.max(0, 1 - distToSig / 46) * 0.24;
-            const tw = 0.88 + 0.12 * Math.sin(tSec * 1.7 + idx * 1.4) + boost;
-
+            const tw = 0.90 + 0.10 * Math.sin(tSec * 1.45 + idx * 1.3);
             if (pt.hero) {
-              const rx = (mobile ? 38 : 66) * tw;
-              const ry = (mobile ? 38 : 66) * tw;
-              drawStarGlint(pt.px, pt.py, rx, ry, '172,212,255', 0.94, 0.34);
+              const rx = (mobile ? 76 : 138) * tw;
+              const ry = (mobile ? 88 : 158) * tw;
+              drawStarGlint(pt.px, pt.py, rx, ry, '166,210,255', 0.98, 0.28, true);
 
-              // Authentic White-Dwarf Companion: Sirius B ("The Pup")
-              const bx = pt.px + (mobile ? 13 : 20);
-              const by = pt.py + (mobile ? 11 : 16);
-              drawStarGlint(bx, by, mobile ? 8 : 13, mobile ? 8 : 13, '228,238,255', 0.72, 0);
+              // Razor-sharp White Dwarf Companion: Sirius B nestled inside the first optical ghost
+              const bx = pt.px + (mobile ? 16 : 24);
+              const by = pt.py + (mobile ? 13 : 19);
+              drawStarGlint(bx, by, mobile ? 10 : 16, mobile ? 10 : 16, '232,242,255', 0.80, 0, false);
               if (!mobile) {
-                ctx.fillStyle = 'rgba(186,208,238,0.52)';
+                ctx.fillStyle = 'rgba(186,210,242,0.56)';
                 ctx.font = `italic 400 10px ${serifFont}`;
                 ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-                ctx.fillText('B', bx + 7, by + 1);
+                ctx.fillText('B', bx + 8, by + 1);
               }
             } else if (pt.subHero) {
-              const rx = (mobile ? 18 : 28) * tw;
-              drawStarGlint(pt.px, pt.py, rx, rx, '226,206,168', 0.76, 0.24);
+              const rx = (mobile ? 26 : 44) * tw;
+              drawStarGlint(pt.px, pt.py, rx, rx, '228,208,172', 0.82, 0.22, false);
             } else {
-              const hr = pt.r * 3.8;
-              const hg = ctx.createRadialGradient(pt.px, pt.py, 0.4, pt.px, pt.py, hr);
-              hg.addColorStop(0, `rgba(255,253,248,${Math.min(1, 0.92 * tw).toFixed(3)})`);
-              hg.addColorStop(0.35, `rgba(198,220,248,${(0.28 * tw).toFixed(3)})`);
+              const hr = pt.r * 4.2;
+              const hg = ctx.createRadialGradient(pt.px, pt.py, 0.3, pt.px, pt.py, hr);
+              hg.addColorStop(0, `rgba(255,253,248,${(0.92 * tw).toFixed(3)})`);
+              hg.addColorStop(0.32, `rgba(196,220,250,${(0.28 * tw).toFixed(3)})`);
               hg.addColorStop(1, 'rgba(160,195,245,0)');
               ctx.fillStyle = hg;
               ctx.beginPath(); ctx.arc(pt.px, pt.py, hr, 0, Math.PI * 2); ctx.fill();
               ctx.fillStyle = '#ffffff';
-              ctx.beginPath(); ctx.arc(pt.px, pt.py, pt.r * 0.72, 0, Math.PI * 2); ctx.fill();
+              ctx.beginPath(); ctx.arc(pt.px, pt.py, pt.r * 0.68, 0, Math.PI * 2); ctx.fill();
             }
 
             if (!mobile && pt.name.length > 2) {
-              ctx.fillStyle = pt.hero ? 'rgba(240,228,204,0.82)' : 'rgba(196,210,234,0.52)';
-              ctx.font = `italic 400 ${pt.hero ? 12 : 10.5}px ${serifFont}`;
+              ctx.fillStyle = pt.hero ? 'rgba(242,232,210,0.78)' : 'rgba(194,208,232,0.46)';
+              ctx.font = `italic 400 ${pt.hero ? 11.5 : 10}px ${serifFont}`;
               ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-              ctx.fillText(pt.name, pt.px + (pt.hero ? 16 : 8), pt.py - (pt.hero ? 12 : 4));
+              ctx.fillText(pt.name, pt.px + (pt.hero ? 18 : 8), pt.py - (pt.hero ? 14 : 4));
             }
           });
           ctx.restore();
 
         } else if (b.kind === 'sol') {
-          // 02 / SOL 6.2 — Total Solar Eclipse Diamond Ring & SDO 304Å Obsidian Corona
+          // 02 / SOL 6.2 — Druckmüller Total Solar Eclipse: Volumetric Anisotropic Corona + Baily's Bead Anamorphic Flare
           ctx.save();
-          const sunR = mobile ? c.w * 0.78 : c.w * 0.88;
-          const sx = c.x + c.w * 0.92;
-          const sy = artTop + artH * 0.36;
+          const sunR = mobile ? c.w * 0.78 : c.w * 0.90;
+          const sx = c.x + c.w * 0.96;
+          const sy = artTop + artH * 0.40;
 
-          // Deep atmospheric corona envelope (dark-amber to muted bronze, zero bright yellow glare)
-          const corona = ctx.createRadialGradient(sx, sy, sunR * 0.94, sx, sy, sunR * 1.72);
-          corona.addColorStop(0, 'rgba(232,162,92,0.34)');
-          corona.addColorStop(0.18, 'rgba(198,108,48,0.16)');
-          corona.addColorStop(0.52, 'rgba(116,52,24,0.055)');
-          corona.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = corona;
-          ctx.beginPath(); ctx.arc(sx, sy, sunR * 1.72, 0, Math.PI * 2); ctx.fill();
+          // Cached Druckmüller polar-turbulence anisotropic eclipse corona (slow majestic rotation + breathing)
+          const corSize = sunR / 0.45; // matches 0.45 inner radius in 280x280 plate
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.rotate(Math.sin(tSec * 0.14) * 0.045);
+          const corScale = 1 + 0.018 * Math.sin(tSec * 0.65);
+          ctx.scale(corScale, corScale);
+          ctx.globalAlpha = colP * 0.96;
+          ctx.drawImage(plates.sol, -corSize, -corSize, corSize * 2, corSize * 2);
+          ctx.restore();
 
-          // 26 silk magnetic helmet-streamer coronal plumes sweeping outward from eclipsed limb
-          for (let r = 0; r < 26; r++) {
-            const frac = r / 25;
-            const ang = Math.PI * 0.56 + frac * (Math.PI * 0.92);
-            const sway = Math.sin(tSec * 0.45 + r * 0.65) * 0.025;
-            const lenMul = 1.24 + 0.36 * Math.pow(Math.sin(frac * Math.PI), 1.4) + (r % 3) * 0.06;
-            const x1 = sx + Math.cos(ang) * sunR * 0.99;
-            const y1 = sy + Math.sin(ang) * sunR * 0.99;
-            const midR = sunR * (1 + (lenMul - 1) * 0.52);
-            const cpx = sx + Math.cos(ang + sway * 1.8 + (frac - 0.5) * 0.08) * midR;
-            const cpy = sy + Math.sin(ang + sway * 1.8 + (frac - 0.5) * 0.08) * midR;
-            const x2 = sx + Math.cos(ang + sway) * sunR * lenMul;
-            const y2 = sy + Math.sin(ang + sway) * sunR * lenMul;
+          // Deep atmospheric copper-amber outer halo
+          const outerG = ctx.createRadialGradient(sx, sy, sunR * 0.98, sx, sy, sunR * 1.95);
+          outerG.addColorStop(0, 'rgba(238,168,96,0.26)');
+          outerG.addColorStop(0.24, 'rgba(182,88,38,0.10)');
+          outerG.addColorStop(0.60, 'rgba(92,36,18,0.03)');
+          outerG.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = outerG;
+          ctx.beginPath(); ctx.arc(sx, sy, sunR * 1.95, 0, Math.PI * 2); ctx.fill();
 
-            const rg = ctx.createLinearGradient(x1, y1, x2, y2);
-            const baseA = (0.09 + 0.14 * Math.sin(frac * Math.PI)) * (0.85 + 0.15 * Math.sin(tSec * 0.9 + r));
-            rg.addColorStop(0, `rgba(244,202,146,${baseA.toFixed(3)})`);
-            rg.addColorStop(0.45, `rgba(206,124,64,${(baseA * 0.42).toFixed(3)})`);
-            rg.addColorStop(1, 'rgba(160,80,36,0)');
-            ctx.strokeStyle = rg;
-            ctx.lineWidth = r % 4 === 0 ? 1.15 : 0.65;
-            ctx.beginPath();
-            ctx.moveTo(x1, y1);
-            ctx.quadraticCurveTo(cpx, cpy, x2, y2);
-            ctx.stroke();
-          }
-
-          // 3 gossamer multi-strand magnetic prominence filaments (delicate translucent plasma ribbons)
-          const proms = [
-            { a1: 2.34, a2: 2.66, h: 0.21, a: 0.42 },
-            { a1: 2.86, a2: 3.16, h: 0.16, a: 0.34 },
-            { a1: 1.98, a2: 2.22, h: 0.13, a: 0.28 }
-          ];
-          proms.forEach((pr, pi) => {
-            const breathe = 1 + 0.05 * Math.sin(tSec * 0.95 + pi * 1.8);
-            for (let st = -1; st <= 1; st++) {
-              const x1 = sx + Math.cos(pr.a1 + st * 0.014) * sunR * 0.995;
-              const y1 = sy + Math.sin(pr.a1 + st * 0.014) * sunR * 0.995;
-              const x2 = sx + Math.cos(pr.a2 - st * 0.014) * sunR * 0.995;
-              const y2 = sy + Math.sin(pr.a2 - st * 0.014) * sunR * 0.995;
-              const apexR = sunR * (1 + pr.h * breathe * (1 + st * 0.08));
-              const cx1 = sx + Math.cos(pr.a1 + 0.05) * apexR;
-              const cy1 = sy + Math.sin(pr.a1 + 0.05) * apexR;
-              const cx2 = sx + Math.cos(pr.a2 - 0.05) * apexR;
-              const cy2 = sy + Math.sin(pr.a2 - 0.05) * apexR;
-              ctx.strokeStyle = st === 0
-                ? `rgba(255,214,158,${pr.a.toFixed(3)})`
-                : `rgba(214,104,54,${(pr.a * 0.48).toFixed(3)})`;
-              ctx.lineWidth = st === 0 ? 1.05 : 0.65;
-              ctx.beginPath();
-              ctx.moveTo(x1, y1);
-              ctx.bezierCurveTo(cx1, cy1, cx2, cy2, x2, y2);
-              ctx.stroke();
-            }
+          // Organic chromospheric ruby-vermilion edge prominences hugging the limb (zero smooth wire loops!)
+          const promAngles = [2.12, 2.54, 2.98, 3.42];
+          promAngles.forEach((pa, pi) => {
+            const pBreath = 0.75 + 0.25 * Math.sin(tSec * 0.9 + pi * 1.7);
+            const px = sx + Math.cos(pa) * (sunR * 1.005);
+            const py = sy + Math.sin(pa) * (sunR * 1.005);
+            const pr = (mobile ? 10 : 18) * (0.75 + (pi % 2) * 0.38) * pBreath;
+            const pg = ctx.createRadialGradient(px, py, 0.5, px, py, pr);
+            pg.addColorStop(0, `rgba(255,142,118,${(0.62 * pBreath).toFixed(3)})`);
+            pg.addColorStop(0.35, `rgba(222,68,58,${(0.28 * pBreath).toFixed(3)})`);
+            pg.addColorStop(1, 'rgba(180,38,42,0)');
+            ctx.fillStyle = pg;
+            ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
           });
 
-          // Eclipsed obsidian-amber solar disc (volcanic dark core, subtle ember rim interior)
-          const discG = ctx.createRadialGradient(sx + sunR * 0.12, sy - sunR * 0.08, sunR * 0.15, sx, sy, sunR);
-          discG.addColorStop(0, '#040306');
-          discG.addColorStop(0.76, '#070508');
-          discG.addColorStop(0.92, '#1b0b07');
-          discG.addColorStop(0.985, '#6e2e14');
-          discG.addColorStop(1, '#f4c686');
+          // Pitch-obsidian eclipsed lunar silhouette occluding the Sun (velvety dark core, subtle ember scatter on limb)
+          const discG = ctx.createRadialGradient(sx + sunR * 0.15, sy - sunR * 0.08, sunR * 0.1, sx, sy, sunR);
+          discG.addColorStop(0, '#020204');
+          discG.addColorStop(0.84, '#040306');
+          discG.addColorStop(0.955, '#160805');
+          discG.addColorStop(0.992, '#783214');
+          discG.addColorStop(1, '#fae0b2');
           ctx.fillStyle = discG;
           ctx.beginPath(); ctx.arc(sx, sy, sunR, 0, Math.PI * 2); ctx.fill();
 
-          // Incandescent razor chromospheric rim along exposed eclipse arc
-          const rimG = ctx.createLinearGradient(sx - sunR, sy - sunR * 0.5, sx, sy + sunR);
-          rimG.addColorStop(0, 'rgba(255,244,218,0.92)');
-          rimG.addColorStop(0.45, 'rgba(246,192,126,0.72)');
-          rimG.addColorStop(1, 'rgba(186,92,42,0.22)');
-          ctx.strokeStyle = rimG; ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.arc(sx, sy, sunR, Math.PI * 0.55, Math.PI * 1.42); ctx.stroke();
+          // Razor incandescent chromospheric crescent rim
+          const rimG = ctx.createLinearGradient(sx - sunR, sy - sunR * 0.6, sx, sy + sunR);
+          rimG.addColorStop(0, 'rgba(255,248,230,0.96)');
+          rimG.addColorStop(0.38, 'rgba(248,196,128,0.74)');
+          rimG.addColorStop(0.82, 'rgba(186,86,40,0.22)');
+          rimG.addColorStop(1, 'rgba(140,56,28,0.05)');
+          ctx.strokeStyle = rimG; ctx.lineWidth = 1.25;
+          ctx.beginPath(); ctx.arc(sx, sy, sunR, Math.PI * 0.54, Math.PI * 1.44); ctx.stroke();
 
-          // Baily's Bead / Diamond Ring photographic flare at upper-left tangent
-          const beadAng = Math.PI * 1.18;
+          // Iconic Baily's Bead / Diamond Ring + subtle horizontal cinema anamorphic lens flare
+          const beadAng = Math.PI * 1.17;
           const bx = sx + Math.cos(beadAng) * sunR;
           const by = sy + Math.sin(beadAng) * sunR;
-          const bPulse = 0.86 + 0.14 * Math.sin(tSec * 1.15);
-          drawStarGlint(bx, by, (mobile ? 44 : 74) * bPulse, (mobile ? 26 : 44) * bPulse, '255,216,154', 0.96, 0.36);
-
-          // Subtle solar latitude arc ticks outside the corona
-          ctx.strokeStyle = 'rgba(226,198,144,0.16)'; ctx.lineWidth = 0.6;
-          ctx.beginPath(); ctx.arc(sx, sy, sunR * 1.14, Math.PI * 0.72, Math.PI * 1.32); ctx.stroke();
+          const bPulse = 0.88 + 0.12 * Math.sin(tSec * 1.05);
+          drawStarGlint(bx, by, (mobile ? 64 : 118) * bPulse, (mobile ? 32 : 58) * bPulse, '255,214,152', 0.98, 0.34, true);
           ctx.restore();
 
         } else if (b.kind === 'terra') {
-          // 03 / TERRA 6.1 — ISS Cupola Nocturnal Long-Exposure Horizon (Zero radar cone / wave hill)
+          // 03 / TERRA 6.1 — Cinematic Tilted ISS Cupola Limb Roll (Nocturnal Cloud/City Web + Dual-Layer Airglow)
           ctx.save();
-          const earthR = mobile ? c.w * 1.68 : c.w * 2.18;
-          const ex = cx;
-          const limbApexY = artTop + artH * 0.58;
-          const ey = limbApexY + earthR;
+          // Roll camera ~16° like an actual ISS Cupola / Interstellar orbital horizon frame
+          ctx.translate(cx, artMidY);
+          ctx.rotate(-0.27);
 
-          // Subtle nocturnal orbital star-trail exposure arc in the dark sky above the limb
-          const trailR = earthR + (mobile ? 76 : 138);
-          ctx.strokeStyle = 'rgba(216,230,248,0.14)'; ctx.lineWidth = 0.65;
-          ctx.beginPath();
-          ctx.arc(ex, ey, trailR, Math.PI * 1.38, Math.PI * 1.62);
-          ctx.stroke();
+          const earthR = mobile ? c.w * 1.85 : c.w * 2.45;
+          const limbY0 = artH * 0.06;
+          const ey = limbY0 + earthR;
 
-          // Gliding ISS pinpoint with whisper-thin silver wake along the orbital arc
-          const satFrac = (tSec * 0.085) % 1;
-          const satAng = lerp(Math.PI * 1.39, Math.PI * 1.61, satFrac);
-          const wakeAng = Math.max(Math.PI * 1.39, satAng - 0.045);
-          const sx1 = ex + Math.cos(wakeAng) * trailR, sy1 = ey + Math.sin(wakeAng) * trailR;
-          const sx2 = ex + Math.cos(satAng) * trailR, sy2 = ey + Math.sin(satAng) * trailR;
+          // Deep-space orbital star-trail arc sweeping high above the tilted limb
+          const trailR = earthR + (mobile ? 72 : 132);
+          ctx.strokeStyle = 'rgba(216,232,250,0.14)'; ctx.lineWidth = 0.6;
+          ctx.beginPath(); ctx.arc(0, ey, trailR, Math.PI * 1.36, Math.PI * 1.64); ctx.stroke();
+
+          const satFrac = (tSec * 0.075) % 1;
+          const satAng = lerp(Math.PI * 1.38, Math.PI * 1.62, satFrac);
+          const wakeAng = Math.max(Math.PI * 1.38, satAng - 0.055);
+          const sx1 = Math.cos(wakeAng) * trailR, sy1 = ey + Math.sin(wakeAng) * trailR;
+          const sx2 = Math.cos(satAng) * trailR, sy2 = ey + Math.sin(satAng) * trailR;
           const wg = ctx.createLinearGradient(sx1, sy1, sx2, sy2);
-          wg.addColorStop(0, 'rgba(235,244,255,0)');
-          wg.addColorStop(1, 'rgba(255,250,238,0.78)');
-          ctx.strokeStyle = wg; ctx.lineWidth = 1.05;
-          ctx.beginPath(); ctx.arc(ex, ey, trailR, wakeAng, satAng); ctx.stroke();
-          drawStarGlint(sx2, sy2, mobile ? 8 : 13, mobile ? 5 : 8, '218,236,255', 0.78, 0);
+          wg.addColorStop(0, 'rgba(220,238,255,0)');
+          wg.addColorStop(1, 'rgba(255,252,244,0.84)');
+          ctx.strokeStyle = wg; ctx.lineWidth = 1.0;
+          ctx.beginPath(); ctx.arc(0, ey, trailR, wakeAng, satAng); ctx.stroke();
+          drawStarGlint(sx2, sy2, mobile ? 9 : 14, mobile ? 5 : 8, '218,238,255', 0.80, 0, false);
 
-          // Restrained vertical magnetic aurora curtain rays strictly tethered to the horizon
-          const rayCount = mobile ? 14 : 20;
-          for (let r = 0; r < rayCount; r++) {
-            const rf = (r + 0.5) / rayCount;
-            const ax = c.x + rf * c.w;
-            const dx = ax - ex;
-            const limbY = ey - Math.sqrt(Math.max(1, earthR * earthR - dx * dx));
-            const env = Math.pow(Math.sin(rf * Math.PI), 1.3);
-            const drift = 0.55 + 0.45 * Math.sin(tSec * 0.65 + r * 0.9);
-            const rayH = (mobile ? 38 : 74) * (0.45 + 0.55 * env) * (0.75 + 0.25 * drift);
-            const rg = ctx.createLinearGradient(ax, limbY - rayH, ax, limbY);
-            const aMid = 0.16 * env * drift;
-            rg.addColorStop(0, 'rgba(84,186,198,0)');
-            rg.addColorStop(0.52, `rgba(96,216,204,${aMid.toFixed(3)})`);
-            rg.addColorStop(0.88, `rgba(164,234,240,${(aMid * 1.45).toFixed(3)})`);
-            rg.addColorStop(1, 'rgba(148,226,232,0)');
-            ctx.strokeStyle = rg;
-            ctx.lineWidth = mobile ? 3.2 : 5.5;
-            ctx.beginPath();
-            ctx.moveTo(ax, limbY - rayH);
-            ctx.lineTo(ax, limbY - 2);
-            ctx.stroke();
-          }
-
-          // Photographic atmospheric airglow halo strictly above the Earth curvature
-          const atmR = earthR + (mobile ? 32 : 56);
-          const atm = ctx.createRadialGradient(ex, ey, earthR, ex, ey, atmR);
-          atm.addColorStop(0, 'rgba(226,246,255,0.82)');
-          atm.addColorStop(0.16, 'rgba(98,178,244,0.36)');
-          atm.addColorStop(0.46, 'rgba(38,88,174,0.12)');
-          atm.addColorStop(1, 'rgba(10,24,62,0)');
-          ctx.fillStyle = atm;
+          // Upper mesospheric green-gold sodium/oxygen airglow detached shell (90 km altitude — real ISS signature!)
+          const shellR = earthR + (mobile ? 18 : 30);
+          const shellG = ctx.createRadialGradient(0, ey, shellR - 4, 0, ey, shellR + (mobile ? 14 : 22));
+          shellG.addColorStop(0, 'rgba(92,218,176,0)');
+          shellG.addColorStop(0.32, 'rgba(116,226,184,0.22)');
+          shellG.addColorStop(0.55, 'rgba(216,196,124,0.12)');
+          shellG.addColorStop(1, 'rgba(84,180,196,0)');
+          ctx.fillStyle = shellG;
           ctx.beginPath();
-          ctx.arc(ex, ey, atmR, Math.PI * 1.25, Math.PI * 1.75);
-          ctx.arc(ex, ey, earthR, Math.PI * 1.75, Math.PI * 1.25, true);
+          ctx.arc(0, ey, shellR + (mobile ? 14 : 22), Math.PI * 1.24, Math.PI * 1.76);
+          ctx.arc(0, ey, shellR - 4, Math.PI * 1.76, Math.PI * 1.24, true);
           ctx.closePath();
           ctx.fill();
 
-          // Pitch-black nocturnal Earth silhouette with micro warm-gold city-light dust clusters
-          ctx.save();
-          ctx.beginPath(); ctx.arc(ex, ey, earthR, 0, Math.PI * 2); ctx.clip();
-          const ng = ctx.createLinearGradient(0, limbApexY, 0, artBot + 30);
-          ng.addColorStop(0, 'rgba(4,9,22,0.96)');
-          ng.addColorStop(0.55, 'rgba(2,5,13,0.90)');
-          ng.addColorStop(1, 'rgba(2,4,10,0)');
-          ctx.fillStyle = ng;
-          ctx.fillRect(c.x, limbApexY - 4, c.w, artBot - limbApexY + 40);
+          // Photographic Rayleigh blue-platinum atmospheric limb scattering strictly above Earth
+          const atmR = earthR + (mobile ? 38 : 64);
+          const atm = ctx.createRadialGradient(0, ey, earthR, 0, ey, atmR);
+          atm.addColorStop(0, 'rgba(232,248,255,0.88)');
+          atm.addColorStop(0.14, 'rgba(98,178,246,0.44)');
+          atm.addColorStop(0.42, 'rgba(36,88,182,0.14)');
+          atm.addColorStop(1, 'rgba(10,24,62,0)');
+          ctx.fillStyle = atm;
+          ctx.beginPath();
+          ctx.arc(0, ey, atmR, Math.PI * 1.24, Math.PI * 1.76);
+          ctx.arc(0, ey, earthR, Math.PI * 1.76, Math.PI * 1.24, true);
+          ctx.closePath();
+          ctx.fill();
 
-          // Microscopic coastal/continental city-light pinpoints (fine warm-gold dust)
-          const clusters = [
-            [0.22, 0.66], [0.24, 0.68], [0.25, 0.67], [0.27, 0.69], [0.21, 0.70], [0.29, 0.71],
-            [0.46, 0.62], [0.49, 0.64], [0.51, 0.63], [0.53, 0.65], [0.55, 0.64], [0.50, 0.67], [0.57, 0.66], [0.48, 0.69],
-            [0.68, 0.68], [0.71, 0.69], [0.73, 0.71], [0.75, 0.70], [0.78, 0.72], [0.70, 0.73],
-            [0.35, 0.75], [0.38, 0.76], [0.41, 0.74], [0.60, 0.76], [0.63, 0.77], [0.83, 0.75]
-          ];
-          clusters.forEach(([fx, fy], ci) => {
-            const px = c.x + c.w * fx;
-            const py = artTop + artH * fy;
-            const twk = 0.58 + 0.42 * Math.sin(tSec * 1.4 + ci * 1.7);
-            const rad = ci % 4 === 0 ? 1.15 : 0.72;
-            ctx.fillStyle = `rgba(248,210,142,${(0.58 * twk).toFixed(3)})`;
-            ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
-          });
+          // Clipped nocturnal Earth sphere with procedural moonlight clouds & branching city-light arteries
+          ctx.save();
+          ctx.beginPath(); ctx.arc(0, ey, earthR, 0, Math.PI * 2); ctx.clip();
+          const ng = ctx.createLinearGradient(0, limbY0, 0, limbY0 + (mobile ? 150 : 240));
+          ng.addColorStop(0, 'rgba(5,12,28,0.98)');
+          ng.addColorStop(0.52, 'rgba(2,5,14,0.96)');
+          ng.addColorStop(1, 'rgba(2,4,10,0.40)');
+          ctx.fillStyle = ng;
+          ctx.fillRect(-c.w, limbY0 - 10, c.w * 2, mobile ? 190 : 300);
+
+          // Draw cached nocturnal cloud + city-light arterial texture with ultra-slow orbital drift
+          const panX = ((tSec * 2.2) % (c.w * 0.4));
+          ctx.globalAlpha = colP * 0.94;
+          ctx.drawImage(plates.terra, -c.w * 0.85 - panX * 0.25, limbY0 - 4, c.w * 1.85, mobile ? 145 : 225);
           ctx.restore();
 
-          // Subtle ISS orbital-dawn amber-gold refraction kiss on far-left horizon
-          const dawnX = c.x + c.w * 0.16;
-          const dawnY = ey - Math.sqrt(Math.max(1, earthR * earthR - (dawnX - ex) * (dawnX - ex)));
-          const dawnG = ctx.createRadialGradient(dawnX, dawnY, 1, dawnX, dawnY, mobile ? 42 : 72);
-          dawnG.addColorStop(0, 'rgba(255,204,142,0.34)');
-          dawnG.addColorStop(0.45, 'rgba(218,128,82,0.12)');
-          dawnG.addColorStop(1, 'rgba(180,88,62,0)');
+          // Orbital-dawn golden-amber solar scatter on upper-left horizon tangent
+          const dawnAng = Math.PI * 1.41;
+          const dxD = Math.cos(dawnAng) * earthR, dyD = ey + Math.sin(dawnAng) * earthR;
+          const dawnR = mobile ? 56 : 96;
+          const dawnG = ctx.createRadialGradient(dxD, dyD, 1, dxD, dyD, dawnR);
+          dawnG.addColorStop(0, 'rgba(255,216,158,0.48)');
+          dawnG.addColorStop(0.32, 'rgba(224,132,78,0.18)');
+          dawnG.addColorStop(1, 'rgba(180,80,58,0)');
           ctx.fillStyle = dawnG;
-          ctx.beginPath(); ctx.arc(dawnX, dawnY, mobile ? 42 : 72, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(dxD, dyD, dawnR, 0, Math.PI * 2); ctx.fill();
 
-          // Razor-crisp ice-platinum airglow limb highlight
-          ctx.strokeStyle = 'rgba(228,248,255,0.88)'; ctx.lineWidth = 1.1;
-          ctx.beginPath(); ctx.arc(ex, ey, earthR, Math.PI * 1.32, Math.PI * 1.68); ctx.stroke();
-
-          // Subtle upper-horizon orbital altitude arc (408 km)
-          ctx.strokeStyle = 'rgba(186,216,246,0.12)'; ctx.lineWidth = 0.6;
-          ctx.beginPath(); ctx.arc(ex, ey, earthR + (mobile ? 12 : 20), Math.PI * 1.36, Math.PI * 1.64); ctx.stroke();
+          // Razor-crisp sunlit atmospheric limb highlight
+          ctx.strokeStyle = 'rgba(236,250,255,0.92)'; ctx.lineWidth = 1.15;
+          ctx.beginPath(); ctx.arc(0, ey, earthR, Math.PI * 1.30, Math.PI * 1.70); ctx.stroke();
           ctx.restore();
 
         } else if (b.kind === 'luna') {
-          // 04 / LUNA 6 — Apollo Hasselblad Darkroom Terminator Portrait + Haute-Horlogerie Brass Ephemeris
+          // 04 / LUNA 6 — Monumental Cropped Apollo Hasselblad Lunar Limb + Raking Regolith Relief + Brass Ephemeris
           ctx.save();
-          const moonR = mobile ? c.w * 0.36 : Math.min(c.w * 0.38, artH * 0.31);
-          const mx = cx - (mobile ? 10 : 14);
-          const my = artTop + artH * 0.46;
+          // Architectural monumental scale cropped off the left edge with clean headroom below top metadata
+          const moonR = mobile ? c.w * 0.64 : c.w * 0.74;
+          const mx = c.x + c.w * 0.12;
+          const my = artTop + artH * 0.54;
 
-          // Subtle darkroom lunar limb aureole
-          const aureole = ctx.createRadialGradient(mx + moonR * 0.35, my - moonR * 0.15, moonR * 0.75, mx, my, moonR * 1.55);
-          aureole.addColorStop(0, 'rgba(232,226,212,0.12)');
-          aureole.addColorStop(0.45, 'rgba(176,192,222,0.045)');
+          // Whisper darkroom lunar limb aureole
+          const aureole = ctx.createRadialGradient(mx + moonR * 0.52, my - moonR * 0.14, moonR * 0.65, mx, my, moonR * 1.48);
+          aureole.addColorStop(0, 'rgba(236,230,216,0.16)');
+          aureole.addColorStop(0.45, 'rgba(176,194,224,0.05)');
           aureole.addColorStop(1, 'rgba(0,0,0,0)');
           ctx.fillStyle = aureole;
-          ctx.beginPath(); ctx.arc(mx, my, moonR * 1.55, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(mx, my, moonR * 1.48, 0, Math.PI * 2); ctx.fill();
 
-          // Dark side of the Moon (melts into obsidian with whisper-thin earthshine rim)
-          const darkG = ctx.createRadialGradient(mx - moonR * 0.35, my + moonR * 0.2, moonR * 0.1, mx, my, moonR);
-          darkG.addColorStop(0, '#070b16');
-          darkG.addColorStop(0.84, '#050811');
-          darkG.addColorStop(1, '#121a2d');
-          ctx.fillStyle = darkG;
-          ctx.beginPath(); ctx.arc(mx, my, moonR, 0, Math.PI * 2); ctx.fill();
-
-          // Illuminated crescent-to-gibbous terminator sculpted with lunar maria & raking crater relief
-          const phaseBreath = 0.34 + 0.04 * Math.sin(tSec * 0.42);
+          // Draw cached 3D heightmap-shaded Apollo silver-gelatin Moon (zero vector circle craters!)
           ctx.save();
-          ctx.beginPath(); ctx.arc(mx, my, moonR, 0, Math.PI * 2); ctx.clip();
-
-          // Build terminator clipping path (lit right hemisphere minus elliptical shadow)
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(mx, my, moonR, -Math.PI / 2, Math.PI / 2, false);
-          const termRx = Math.abs(1 - 2 * phaseBreath) * moonR;
-          ctx.ellipse(mx, my, termRx, moonR, 0, Math.PI / 2, -Math.PI / 2, phaseBreath < 0.5);
-          ctx.closePath();
-          ctx.clip();
-
-          // Cool ivory-silver photosphere gradient (bright sunlit limb falling off steeply toward terminator)
-          const litG = ctx.createRadialGradient(mx + moonR * 0.55, my - moonR * 0.22, moonR * 0.08, mx + moonR * 0.1, my, moonR * 1.15);
-          litG.addColorStop(0, '#f4efe2');
-          litG.addColorStop(0.45, '#d8d2c4');
-          litG.addColorStop(0.78, '#8a8c94');
-          litG.addColorStop(1, '#1e222e');
-          ctx.fillStyle = litG;
-          ctx.fillRect(mx - moonR, my - moonR, moonR * 2, moonR * 2);
-
-          // Layered low-opacity lunar maria basalt basins (organic overlapping washes)
-          const maria = [
-            [0.34, -0.34, 0.34, 0.26], [0.46, -0.10, 0.30, 0.24], [0.22, -0.12, 0.28, 0.22],
-            [0.54, 0.16, 0.26, 0.22], [0.32, 0.26, 0.32, 0.20], [0.64, -0.30, 0.22, 0.18],
-            [0.44, 0.44, 0.24, 0.16], [0.16, -0.44, 0.22, 0.18]
-          ];
-          maria.forEach(([ox, oy, rxF, ryF], mi) => {
-            const cxM = mx + ox * moonR, cyM = my + oy * moonR;
-            const rM = Math.max(rxF, ryF) * moonR;
-            const mg = ctx.createRadialGradient(cxM, cyM, rM * 0.08, cxM, cyM, rM);
-            mg.addColorStop(0, mi % 2 === 0 ? 'rgba(38,44,58,0.34)' : 'rgba(52,56,70,0.24)');
-            mg.addColorStop(0.65, 'rgba(38,44,58,0.12)');
-            mg.addColorStop(1, 'rgba(38,44,58,0)');
-            ctx.fillStyle = mg;
-            ctx.beginPath(); ctx.arc(cxM, cyM, rM, 0, Math.PI * 2); ctx.fill();
-          });
-
-          // Silver-gelatin highland regolith & whisper-fine raking crater rims (zero polka-dot fills)
-          const reliefs = [
-            [0.30, -0.52, 0.052], [0.38, -0.30, 0.064], [0.33, -0.06, 0.044], [0.42, 0.14, 0.072],
-            [0.36, 0.36, 0.056], [0.29, 0.54, 0.042], [0.54, -0.40, 0.038], [0.60, -0.14, 0.046],
-            [0.58, 0.24, 0.050], [0.48, 0.48, 0.036], [0.70, 0.04, 0.032], [0.46, -0.18, 0.034]
-          ];
-          reliefs.forEach(([ox, oy, rf]) => {
-            const crX = mx + ox * moonR, crY = my + oy * moonR, crR = rf * moonR;
-            // Soft feathered basin depression (gradient, never flat solid circle)
-            const cg = ctx.createRadialGradient(crX - crR * 0.25, crY, crR * 0.1, crX, crY, crR * 1.15);
-            cg.addColorStop(0, 'rgba(24,28,38,0.20)');
-            cg.addColorStop(0.65, 'rgba(24,28,38,0.06)');
-            cg.addColorStop(1, 'rgba(24,28,38,0)');
-            ctx.fillStyle = cg;
-            ctx.beginPath(); ctx.arc(crX, crY, crR * 1.15, 0, Math.PI * 2); ctx.fill();
-            // Razor-fine sunlit eastern rim highlight + faint opposite shadow arc
-            ctx.strokeStyle = 'rgba(255,252,244,0.34)'; ctx.lineWidth = 0.55;
-            ctx.beginPath(); ctx.arc(crX, crY, crR * 0.86, Math.PI * 0.65, Math.PI * 1.35); ctx.stroke();
-            ctx.strokeStyle = 'rgba(18,22,34,0.22)'; ctx.lineWidth = 0.55;
-            ctx.beginPath(); ctx.arc(crX, crY, crR * 0.86, -Math.PI * 0.35, Math.PI * 0.35); ctx.stroke();
-          });
-          // Delicate Tycho southern ray-system micro-glint
-          const tyX = mx + moonR * 0.42, tyY = my + moonR * 0.56;
-          const tyG = ctx.createRadialGradient(tyX, tyY, 0.5, tyX, tyY, moonR * 0.22);
-          tyG.addColorStop(0, 'rgba(255,252,244,0.32)');
-          tyG.addColorStop(0.35, 'rgba(236,232,222,0.09)');
-          tyG.addColorStop(1, 'rgba(236,232,222,0)');
-          ctx.fillStyle = tyG;
-          ctx.beginPath(); ctx.arc(tyX, tyY, moonR * 0.22, 0, Math.PI * 2); ctx.fill();
+          ctx.translate(mx, my);
+          ctx.rotate(Math.sin(tSec * 0.16) * 0.018);
+          ctx.drawImage(plates.luna, -moonR, -moonR, moonR * 2, moonR * 2);
           ctx.restore();
 
-          // Soft terminator atmospheric penumbra feather so the shadow boundary feels photographic
-          const termX = mx + (phaseBreath < 0.5 ? termRx : -termRx);
-          const penG = ctx.createLinearGradient(termX - moonR * 0.14, my, termX + moonR * 0.16, my);
-          penG.addColorStop(0, 'rgba(5,8,17,0.88)');
-          penG.addColorStop(0.55, 'rgba(5,8,17,0.34)');
-          penG.addColorStop(1, 'rgba(5,8,17,0)');
-          ctx.fillStyle = penG;
-          ctx.fillRect(mx - moonR, my - moonR, moonR * 2, moonR * 2);
-          ctx.restore();
-
-          // Crisp sunlit crescent rim + whisper earthshine outline
-          ctx.strokeStyle = 'rgba(182,202,232,0.16)'; ctx.lineWidth = 0.65;
-          ctx.beginPath(); ctx.arc(mx, my, moonR, 0, Math.PI * 2); ctx.stroke();
-          ctx.strokeStyle = 'rgba(250,244,228,0.62)'; ctx.lineWidth = 0.95;
-          ctx.beginPath(); ctx.arc(mx, my, moonR, -Math.PI * 0.46, Math.PI * 0.46); ctx.stroke();
+          // Crisp silver-ivory sunlit crescent rim highlight
+          const rimG = ctx.createLinearGradient(mx + moonR * 0.6, my - moonR, mx + moonR, my + moonR * 0.8);
+          rimG.addColorStop(0, 'rgba(255,252,244,0.72)');
+          rimG.addColorStop(0.55, 'rgba(232,226,214,0.38)');
+          rimG.addColorStop(1, 'rgba(168,184,212,0.08)');
+          ctx.strokeStyle = rimG; ctx.lineWidth = 0.85;
+          ctx.beginPath(); ctx.arc(mx, my, moonR, -Math.PI * 0.44, Math.PI * 0.42); ctx.stroke();
 
           // Precision Haute-Horlogerie Brass Ephemeris Vernier along right margin (29.53 D)
-          const ruleX = c.x + c.w - (mobile ? 18 : 28);
-          const ruleTop = artTop + artH * 0.10;
-          const ruleBot = artTop + artH * 0.86;
+          const ruleX = c.x + c.w - (mobile ? 16 : 24);
+          const ruleTop = artTop + artH * 0.08;
+          const ruleBot = artTop + artH * 0.88;
           const ruleH = ruleBot - ruleTop;
 
-          ctx.strokeStyle = 'rgba(226,198,144,0.26)'; ctx.lineWidth = 0.65;
+          ctx.strokeStyle = 'rgba(226,198,144,0.26)'; ctx.lineWidth = 0.6;
           ctx.beginPath(); ctx.moveTo(ruleX, ruleTop); ctx.lineTo(ruleX, ruleBot); ctx.stroke();
 
           for (let d = 0; d <= 28; d++) {
             const dy = ruleTop + (d / 28) * ruleH;
             const isQuarter = d % 7 === 0;
             const tLen = isQuarter ? 8 : 3.5;
-            ctx.strokeStyle = isQuarter ? 'rgba(226,198,144,0.56)' : 'rgba(226,198,144,0.22)';
-            ctx.lineWidth = isQuarter ? 0.85 : 0.55;
+            ctx.strokeStyle = isQuarter ? 'rgba(226,198,144,0.56)' : 'rgba(226,198,144,0.20)';
+            ctx.lineWidth = isQuarter ? 0.8 : 0.5;
             ctx.beginPath(); ctx.moveTo(ruleX - tLen, dy); ctx.lineTo(ruleX, dy); ctx.stroke();
           }
 
-          // Gliding synodic Vernier index pointer
-          const idxF = 0.5 - 0.5 * Math.cos(tSec * 0.42);
-          const idxY = ruleTop + (0.18 + 0.64 * idxF) * ruleH;
-          ctx.strokeStyle = 'rgba(246,222,172,0.72)'; ctx.lineWidth = 0.75;
+          const idxF = 0.5 - 0.5 * Math.cos(tSec * 0.36);
+          const idxY = ruleTop + (0.16 + 0.68 * idxF) * ruleH;
+          ctx.strokeStyle = 'rgba(246,222,172,0.76)'; ctx.lineWidth = 0.7;
           ctx.beginPath(); ctx.moveTo(ruleX - 13, idxY); ctx.lineTo(ruleX + 3, idxY); ctx.stroke();
-          ctx.fillStyle = '#fff9ec';
-          ctx.beginPath(); ctx.arc(ruleX, idxY, 1.8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fffaf0';
+          ctx.beginPath(); ctx.arc(ruleX, idxY, 1.7, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
         }
 
@@ -2192,12 +2200,12 @@
           ctx.lineTo(cx + 16, nameY - (mobile ? 22 : 34));
           ctx.stroke();
 
-          ctx.fillStyle = 'rgba(244,239,228,0.95)';
+          ctx.fillStyle = 'rgba(244,239,228,0.96)';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.font = `500 ${mobile ? 20 : clamp(c.w * 0.12, 28, 44)}px ${serifFont}`;
           ctx.fillText(b.name + (b.kind === 'luna' ? ' 6' : ` ${b.ver}`), cx, nameY);
 
-          ctx.fillStyle = 'rgba(226,198,144,0.70)';
+          ctx.fillStyle = 'rgba(226,198,144,0.72)';
           ctx.font = `italic 400 ${mobile ? 10.5 : 14}px ${serifFont}`;
           ctx.fillText(b.sub, cx, nameY + (mobile ? 18 : 28));
         }
