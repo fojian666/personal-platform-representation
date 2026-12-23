@@ -2825,6 +2825,22 @@
           window.__wtCyberImgs[k] = im;
         });
       }
+      // Lazy-load 4 official transparent game wordmark logos (cached once globally)
+      if (!window.__wtCyberLogos) {
+        const lsrcs = {
+          elden: 'assets/img/elden-logo.webp?v=20261223m30',
+          cp2077: 'assets/img/cp2077-logo.webp?v=20261223m30',
+          gtav: 'assets/img/gtav-logo.webp?v=20261223m30',
+          horizon6: 'assets/img/horizon6-logo.webp?v=20261223m30'
+        };
+        window.__wtCyberLogos = {};
+        Object.keys(lsrcs).forEach(k => {
+          const im = new Image();
+          im.decoding = 'async';
+          im.src = lsrcs[k];
+          window.__wtCyberLogos[k] = im;
+        });
+      }
 
       // Deep obsidian gallery void base
       ctx.fillStyle = '#04060b';
@@ -3137,11 +3153,61 @@
           ctx.fillText(g.year, rightX, topBase);
         }
 
-        // 5. Editorial title block — mirrored top/bottom symmetry on mobile, lower gallery bar on desktop
+        // 5. Official game logo title block — mirrored top/bottom symmetry on mobile, lower gallery bar on desktop
         {
           const isMobileTop = mobile && i < 2;
-          const nameY = mobile ? (isMobileTop ? c.y + 178 : c.y + c.h - 84) : H * 0.77;
-          const ruleY = mobile ? (isMobileTop ? nameY + 28 : nameY - 22) : nameY - 34;
+          const logoImg = window.__wtCyberLogos && window.__wtCyberLogos[g.kind];
+          const hasLogo = logoImg && logoImg.complete && logoImg.naturalWidth > 0;
+          const nameY = mobile ? (isMobileTop ? c.y + 178 : c.y + c.h - 94) : H * 0.765;
+
+          // Optical per-logo bounding boxes so wide wordmarks & square GTA V emblem share equal visual presence
+          let maxW, maxH;
+          if (g.kind === 'gtav') {
+            maxW = mobile ? c.w * 0.42 : Math.min(c.w * 0.36, 126);
+            maxH = mobile ? 54 : 88;
+          } else if (g.kind === 'cp2077') {
+            maxW = mobile ? c.w * 0.84 : Math.min(c.w * 0.78, 250);
+            maxH = mobile ? 40 : 62;
+          } else if (g.kind === 'horizon6') {
+            maxW = mobile ? c.w * 0.86 : Math.min(c.w * 0.82, 260);
+            maxH = mobile ? 34 : 52;
+          } else {
+            // elden ring
+            maxW = mobile ? c.w * 0.84 : Math.min(c.w * 0.80, 254);
+            maxH = mobile ? 30 : 48;
+          }
+
+          let drawH = mobile ? 28 : 44;
+          if (hasLogo) {
+            const lr = logoImg.naturalWidth / logoImg.naturalHeight;
+            let dw = maxW, dh = dw / lr;
+            if (dh > maxH) {
+              dh = maxH;
+              dw = dh * lr;
+            }
+            drawH = dh;
+            ctx.save();
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(logoImg, cx - dw * 0.5, nameY - dh * 0.5, dw, dh);
+            ctx.restore();
+          } else {
+            ctx.fillStyle = 'rgba(246,244,238,0.97)';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            const titleSize = mobile
+              ? (g.name.length > 11 ? 16.0 : 19.5)
+              : clamp(c.w * (g.name.length > 11 ? 0.095 : 0.115), 24, 40);
+            ctx.font = `500 ${titleSize}px ${serifFont}`;
+            ctx.fillText(g.name, cx, nameY);
+          }
+
+          // Align baseline consistently across desktop columns so subtitles sit on a museum datum line
+          const subY = mobile
+            ? nameY + Math.max(drawH * 0.5, 16) + 12
+            : H * 0.765 + 48;
+          const ruleY = mobile
+            ? (isMobileTop ? subY + 11 : nameY - Math.max(drawH * 0.5, 16) - 9)
+            : H * 0.765 - 50;
 
           ctx.strokeStyle = `rgba(${g.accent},0.56)`; ctx.lineWidth = 0.9;
           ctx.beginPath();
@@ -3149,17 +3215,10 @@
           ctx.lineTo(cx + 16, ruleY);
           ctx.stroke();
 
-          ctx.fillStyle = 'rgba(246,244,238,0.97)';
+          ctx.fillStyle = `rgba(${g.accent},0.84)`;
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          const titleSize = mobile
-            ? (g.name.length > 11 ? 16.0 : 19.5)
-            : clamp(c.w * (g.name.length > 11 ? 0.095 : 0.115), 24, 40);
-          ctx.font = `500 ${titleSize}px ${serifFont}`;
-          ctx.fillText(g.name, cx, nameY);
-
-          ctx.fillStyle = `rgba(${g.accent},0.80)`;
-          ctx.font = `italic 400 ${mobile ? 10 : 14}px ${serifFont}`;
-          ctx.fillText(g.sub, cx, nameY + (mobile ? 16 : 28));
+          ctx.font = `italic 400 ${mobile ? 9.8 : 13.5}px ${serifFont}`;
+          ctx.fillText(g.sub, cx, subY);
         }
 
         ctx.restore();
