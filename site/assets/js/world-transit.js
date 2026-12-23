@@ -1013,33 +1013,47 @@
           }
 
         } else if (el.kind === 'neon') {
-          // 10 / Ne — 3D Orthogonal 2p_x / 2p_y / 2p_z Dumbbell Orbital Clouds + Full 2+8 Closed Shell
+          // 10 / Ne — 3D Orthogonal 2p_x / 2p_y / 2p_z Dumbbell Orbital Clouds + 640nm Neon Discharge Pulse + Full 2+8 Closed Shell
           const innerR = br * 0.54;
           const outerR = br * 0.96;
+          const pulseT = (tSec * 0.52) % 1;
+          const pulseEase = easeOutCubic(pulseT);
+          const pulseAlpha = (1 - pulseT) * (1 - pulseT);
+
+          // Expanding 640 nm neon-red emission wave
+          const emitR = lerp(innerR * 0.72, outerR * 1.18, pulseEase);
+          ctx.strokeStyle = `rgba(255,142,102,${(0.56 * pulseAlpha).toFixed(3)})`;
+          ctx.lineWidth = 1.45;
+          ctx.beginPath(); ctx.arc(0, 0, emitR, 0, Math.PI * 2); ctx.stroke();
 
           ctx.strokeStyle = 'rgba(200,226,255,0.24)'; ctx.lineWidth = 0.9;
           ctx.setLineDash([3, 5]);
           ctx.beginPath(); ctx.arc(0, 0, innerR, 0, Math.PI * 2); ctx.stroke();
           ctx.setLineDash([]);
-          ctx.strokeStyle = 'rgba(215,234,255,0.34)'; ctx.lineWidth = 1.05;
+          ctx.strokeStyle = `rgba(215,234,255,${(0.32 + 0.14 * pulseAlpha).toFixed(3)})`; ctx.lineWidth = 1.05;
           ctx.beginPath(); ctx.arc(0, 0, outerR, 0, Math.PI * 2); ctx.stroke();
 
           const lobeAngles = [0, Math.PI / 3, (2 * Math.PI) / 3];
           lobeAngles.forEach((ang, li) => {
             ctx.save();
-            ctx.rotate(ang + tSec * 0.14);
-            const lobeL = br * 0.84;
-            const lobeW = br * 0.27;
+            const drift = tSec * (0.11 + li * 0.036) + Math.sin(tSec * 0.85 + li * 2.1) * 0.06;
+            ctx.rotate(ang + drift);
+            const breathe = 1 + 0.065 * Math.sin(tSec * 1.55 + li * 2.09);
+            const lobeL = br * 0.83 * breathe;
+            const lobeW = br * (0.265 + 0.022 * Math.cos(tSec * 1.3 + li * 1.7));
+            const warmBoost = li === 0 ? 0.16 * pulseAlpha : 0.06 * pulseAlpha;
             ctx.lineWidth = 1.05;
             for (const dir of [-1, 1]) {
-              ctx.strokeStyle = li === 0 ? 'rgba(255,162,124,0.62)' : 'rgba(188,220,255,0.48)';
+              ctx.strokeStyle = li === 0
+                ? `rgba(255,162,124,${(0.60 + warmBoost).toFixed(3)})`
+                : `rgba(188,220,255,${(0.46 + warmBoost).toFixed(3)})`;
               ctx.beginPath();
               ctx.moveTo(0, 0);
               ctx.bezierCurveTo(dir * lobeL * 0.45, -lobeW, dir * lobeL, -lobeW * 0.72, dir * lobeL, 0);
               ctx.bezierCurveTo(dir * lobeL, lobeW * 0.72, dir * lobeL * 0.45, lobeW, 0, 0);
               ctx.stroke();
 
-              ctx.strokeStyle = li === 0 ? 'rgba(255,190,152,0.28)' : 'rgba(210,234,255,0.22)';
+              ctx.strokeStyle = li === 0 ? 'rgba(255,190,152,0.30)' : 'rgba(210,234,255,0.23)';
               ctx.beginPath();
               ctx.moveTo(0, 0);
               ctx.bezierCurveTo(dir * lobeL * 0.34, -lobeW * 0.56, dir * lobeL * 0.74, -lobeW * 0.42, dir * lobeL * 0.74, 0);
@@ -1047,7 +1061,7 @@
               ctx.stroke();
             }
             const dots = NEON_LOBE_DOTS[li];
-            ctx.fillStyle = li === 0 ? 'rgba(255,186,148,0.58)' : 'rgba(215,236,255,0.52)';
+            ctx.fillStyle = li === 0 ? 'rgba(255,186,148,0.62)' : 'rgba(215,236,255,0.54)';
             ctx.beginPath();
             for (let s = 0; s < dots.length; s++) {
               const px = dots[s][0] * lobeL;
@@ -1059,20 +1073,38 @@
             ctx.restore();
           });
 
+          // Outer 8 valence electrons with glowing arc trails + periodic 3p->3s transition spark
           for (let e = 0; e < 8; e++) {
-            const ea = tSec * 0.36 + (e * Math.PI) / 4;
+            const ea = tSec * 0.40 + (e * Math.PI) / 4;
             const ex = Math.cos(ea) * outerR, ey = Math.sin(ea) * outerR;
-            ctx.fillStyle = e % 2 === 0 ? '#ffffff' : 'rgba(255,176,138,0.95)';
-            ctx.beginPath(); ctx.arc(ex, ey, 2.5, 0, Math.PI * 2); ctx.fill();
+            const isCoral = e % 2 === 1;
+            ctx.strokeStyle = isCoral ? 'rgba(255,156,118,0.44)' : 'rgba(205,232,255,0.34)';
+            ctx.lineWidth = 1.25;
+            ctx.beginPath(); ctx.arc(0, 0, outerR, ea - 0.30, ea); ctx.stroke();
+            if (e === 0 && pulseT < 0.36) {
+              const jumpA = (1 - pulseT / 0.36) * 0.72;
+              ctx.strokeStyle = `rgba(255,176,136,${jumpA.toFixed(3)})`;
+              ctx.lineWidth = 1.1;
+              ctx.beginPath();
+              ctx.moveTo(Math.cos(ea) * innerR, Math.sin(ea) * innerR);
+              ctx.lineTo(ex, ey);
+              ctx.stroke();
+            }
+            ctx.fillStyle = isCoral ? 'rgba(255,176,138,0.96)' : '#ffffff';
+            ctx.beginPath(); ctx.arc(ex, ey, e === 0 && pulseT < 0.3 ? 3.2 : 2.5, 0, Math.PI * 2); ctx.fill();
           }
           for (let e = 0; e < 2; e++) {
-            const ea = -tSec * 0.72 + e * Math.PI;
-            ctx.fillStyle = 'rgba(205,230,255,0.88)';
-            ctx.beginPath(); ctx.arc(Math.cos(ea) * innerR, Math.sin(ea) * innerR, 2.0, 0, Math.PI * 2); ctx.fill();
+            const ea = -tSec * 0.78 + e * Math.PI;
+            ctx.strokeStyle = 'rgba(180,220,255,0.36)';
+            ctx.lineWidth = 1.05;
+            ctx.beginPath(); ctx.arc(0, 0, innerR, ea, ea + 0.42); ctx.stroke();
+            ctx.fillStyle = 'rgba(205,230,255,0.92)';
+            ctx.beginPath(); ctx.arc(Math.cos(ea) * innerR, Math.sin(ea) * innerR, 2.1, 0, Math.PI * 2); ctx.fill();
           }
-          const ng = ctx.createRadialGradient(0, 0, 1, 0, 0, br * 0.16);
-          ng.addColorStop(0, '#ffffff'); ng.addColorStop(0.65, '#ffd8c2'); ng.addColorStop(1, 'rgba(255,130,90,0)');
-          ctx.fillStyle = ng; ctx.beginPath(); ctx.arc(0, 0, br * 0.16, 0, Math.PI * 2); ctx.fill();
+          const coreR = br * (0.16 + 0.045 * pulseAlpha);
+          const ng = ctx.createRadialGradient(0, 0, 1, 0, 0, coreR);
+          ng.addColorStop(0, '#ffffff'); ng.addColorStop(0.58, '#ffd4bc'); ng.addColorStop(1, 'rgba(255,130,90,0)');
+          ctx.fillStyle = ng; ctx.beginPath(); ctx.arc(0, 0, coreR, 0, Math.PI * 2); ctx.fill();
 
         } else if (el.kind === 'helium') {
           // 02 / He — Superfluid He-II Quantum Vortex Field + Standing-Wave 1s2 Spin Pair + Alpha-Particle Core
@@ -1447,42 +1479,88 @@
             py: zoneTop + zoneH * s.y
           }));
 
+          const edges = [[0, 1], [0, 2], [0, 3], [3, 4], [4, 5], [5, 6], [4, 7]];
           ctx.strokeStyle = 'rgba(243,210,140,0.44)'; ctx.lineWidth = 0.95;
           ctx.beginPath();
-          [[0, 1], [0, 2], [0, 3], [3, 4], [4, 5], [5, 6], [4, 7]].forEach(([a, bb]) => {
+          edges.forEach(([a, bb]) => {
             ctx.moveTo(pts[a].px, pts[a].py);
             ctx.lineTo(pts[bb].px, pts[bb].py);
           });
           ctx.stroke();
 
+          // Traveling starlight telemetry pulse along Canis Major spine
+          const spine = [1, 0, 3, 4, 5, 6];
+          const sigPos = (tSec * 0.95) % (spine.length - 1);
+          const segIdx = Math.floor(sigPos);
+          const segF = sigPos - segIdx;
+          const pA = pts[spine[segIdx]], pB = pts[spine[segIdx + 1]];
+          const sigX = lerp(pA.px, pB.px, segF), sigY = lerp(pA.py, pB.py, segF);
+          const tailF = Math.max(0, segF - 0.35);
+          const tailX = lerp(pA.px, pB.px, tailF), tailY = lerp(pA.py, pB.py, tailF);
+          const sg = ctx.createLinearGradient(tailX, tailY, sigX, sigY);
+          sg.addColorStop(0, 'rgba(243,210,140,0)');
+          sg.addColorStop(1, 'rgba(255,250,232,0.92)');
+          ctx.strokeStyle = sg; ctx.lineWidth = 1.9;
+          ctx.beginPath(); ctx.moveTo(tailX, tailY); ctx.lineTo(sigX, sigY); ctx.stroke();
+          ctx.fillStyle = '#fffdf4';
+          ctx.beginPath(); ctx.arc(sigX, sigY, 2.2, 0, Math.PI * 2); ctx.fill();
+
+          // Periodic slender meteor streak across upper sky
+          const mCycle = (tSec * 0.28) % 1;
+          if (mCycle < 0.24) {
+            const mf = easeOutCubic(mCycle / 0.24);
+            const mx0 = c.x + c.w * 0.92, my0 = zoneTop + zoneH * 0.06;
+            const mx1 = c.x + c.w * 0.30, my1 = zoneTop + zoneH * 0.34;
+            const hx = lerp(mx0, mx1, mf), hy = lerp(my0, my1, mf);
+            const tx = lerp(mx0, mx1, Math.max(0, mf - 0.24)), ty = lerp(my0, my1, Math.max(0, mf - 0.24));
+            const ma = Math.sin((mCycle / 0.24) * Math.PI);
+            const mg = ctx.createLinearGradient(tx, ty, hx, hy);
+            mg.addColorStop(0, 'rgba(180,220,255,0)');
+            mg.addColorStop(1, `rgba(255,252,240,${(0.86 * ma).toFixed(3)})`);
+            ctx.strokeStyle = mg; ctx.lineWidth = 1.3;
+            ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke();
+            ctx.fillStyle = `rgba(255,255,255,${(0.95 * ma).toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(hx, hy, 1.5, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // Sirius rotating astronomical reticle
           const s0 = pts[0];
+          const retR = mobile ? 16 : 24;
           ctx.strokeStyle = 'rgba(243,210,140,0.36)'; ctx.lineWidth = 0.8;
-          ctx.beginPath();
-          ctx.arc(s0.px, s0.py, mobile ? 16 : 24, 0, Math.PI * 2);
-          ctx.stroke();
+          ctx.beginPath(); ctx.arc(s0.px, s0.py, retR, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(243,210,140,0.58)'; ctx.lineWidth = 0.9;
+          for (let tk = 0; tk < 4; tk++) {
+            const ta = tSec * 0.22 + (tk * Math.PI) / 2;
+            ctx.beginPath();
+            ctx.moveTo(s0.px + Math.cos(ta) * (retR - 3), s0.py + Math.sin(ta) * (retR - 3));
+            ctx.lineTo(s0.px + Math.cos(ta) * (retR + 4), s0.py + Math.sin(ta) * (retR + 4));
+            ctx.stroke();
+          }
 
           pts.forEach((pt, idx) => {
-            const tw = 0.86 + 0.14 * Math.sin(tSec * 2.4 + idx * 1.3);
+            const distToSig = Math.hypot(pt.px - sigX, pt.py - sigY);
+            const boost = Math.max(0, 1 - distToSig / 42) * 0.32;
+            const tw = 0.86 + 0.14 * Math.sin(tSec * 2.4 + idx * 1.3) + boost;
             if (pt.hero || pt.subHero) {
-              const hr = pt.hero ? (mobile ? 28 : 44) : (mobile ? 14 : 22);
+              const hr = (pt.hero ? (mobile ? 28 : 44) : (mobile ? 14 : 22)) * (1 + boost * 0.45);
               const hg = ctx.createRadialGradient(pt.px, pt.py, 1, pt.px, pt.py, hr);
               hg.addColorStop(0, 'rgba(255,253,245,0.95)');
-              hg.addColorStop(0.28, pt.hero ? 'rgba(175,220,255,0.45)' : 'rgba(243,210,140,0.30)');
+              hg.addColorStop(0.28, pt.hero ? 'rgba(175,220,255,0.48)' : 'rgba(243,210,140,0.34)');
               hg.addColorStop(1, 'rgba(140,190,255,0)');
               ctx.fillStyle = hg;
               ctx.beginPath(); ctx.arc(pt.px, pt.py, hr, 0, Math.PI * 2); ctx.fill();
 
               const spk = pt.hero ? (mobile ? 24 : 38) * tw : (mobile ? 11 : 17) * tw;
-              ctx.strokeStyle = pt.hero ? 'rgba(255,252,240,0.85)' : 'rgba(225,238,255,0.58)';
+              ctx.strokeStyle = pt.hero ? 'rgba(255,252,240,0.88)' : 'rgba(225,238,255,0.62)';
               ctx.lineWidth = pt.hero ? 1.15 : 0.85;
               ctx.beginPath();
               ctx.moveTo(pt.px - spk, pt.py); ctx.lineTo(pt.px + spk, pt.py);
               ctx.moveTo(pt.px, pt.py - spk); ctx.lineTo(pt.px, pt.py + spk);
               ctx.stroke();
-              drawFourPointStar(ctx, pt.px, pt.py, pt.r * 1.9, '#ffffff');
+              drawFourPointStar(ctx, pt.px, pt.py, pt.r * (1.9 + boost * 0.6), '#ffffff');
             } else {
-              ctx.fillStyle = `rgba(235,244,255,${0.86 * tw})`;
-              ctx.beginPath(); ctx.arc(pt.px, pt.py, pt.r, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = `rgba(235,244,255,${Math.min(1, 0.86 * tw)})`;
+              ctx.beginPath(); ctx.arc(pt.px, pt.py, pt.r * (1 + boost * 0.5), 0, Math.PI * 2); ctx.fill();
             }
 
             if (!mobile && pt.name.length > 2) {
@@ -1511,28 +1589,33 @@
 
           for (let r = 0; r < 14; r++) {
             const ang = Math.PI * 0.56 + (r / 13) * (Math.PI * 0.44);
-            const sway = Math.sin(tSec * 0.7 + r * 0.9) * 0.015;
-            const len = sunR * (1.28 + (r % 3) * 0.14);
+            const sway = Math.sin(tSec * 0.85 + r * 0.9) * 0.022;
+            const ext = 0.08 * Math.sin(tSec * 1.25 + r * 0.75);
+            const len = sunR * (1.26 + (r % 3) * 0.14 + ext);
             const x1 = sx + Math.cos(ang) * sunR * 0.99;
             const y1 = sy + Math.sin(ang) * sunR * 0.99;
             const x2 = sx + Math.cos(ang + sway) * len;
             const y2 = sy + Math.sin(ang + sway) * len;
             const rg = ctx.createLinearGradient(x1, y1, x2, y2);
-            rg.addColorStop(0, 'rgba(255,226,160,0.46)');
+            rg.addColorStop(0, `rgba(255,226,160,${(0.38 + 0.16 * Math.sin(tSec * 1.6 + r)).toFixed(3)})`);
             rg.addColorStop(1, 'rgba(255,160,80,0)');
             ctx.strokeStyle = rg;
-            ctx.lineWidth = r % 3 === 0 ? 1.6 : 0.85;
+            ctx.lineWidth = r % 3 === 0 ? 1.65 : 0.85;
             ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
           }
 
           const loops = [
-            { a1: 2.02, a2: 2.34, h: 0.24, col: 'rgba(255,176,92,0.72)', lw: 1.8 },
-            { a1: 2.06, a2: 2.30, h: 0.16, col: 'rgba(255,224,158,0.58)', lw: 1.1 },
-            { a1: 2.48, a2: 2.74, h: 0.18, col: 'rgba(255,148,74,0.62)', lw: 1.4 },
-            { a1: 1.78, a2: 1.96, h: 0.14, col: 'rgba(255,212,135,0.52)', lw: 1.1 }
+            { a1: 2.02, a2: 2.34, h: 0.24, col: 'rgba(255,176,92,0.72)', lw: 1.8, spd: 0.26, knots: 2 },
+            { a1: 2.06, a2: 2.30, h: 0.16, col: 'rgba(255,224,158,0.58)', lw: 1.1, spd: -0.32, knots: 1 },
+            { a1: 2.48, a2: 2.74, h: 0.18, col: 'rgba(255,148,74,0.62)', lw: 1.4, spd: 0.29, knots: 2 },
+            { a1: 1.78, a2: 1.96, h: 0.14, col: 'rgba(255,212,135,0.52)', lw: 1.1, spd: -0.35, knots: 1 }
           ];
+          const evalBez = (t, p0, p1, p2, p3) => {
+            const inv = 1 - t;
+            return inv * inv * inv * p0 + 3 * inv * inv * t * p1 + 3 * inv * t * t * p2 + t * t * t * p3;
+          };
           loops.forEach((lp, li) => {
-            const pulse = 1 + 0.05 * Math.sin(tSec * 1.8 + li * 1.4);
+            const pulse = 1 + 0.08 * Math.sin(tSec * 1.9 + li * 1.4);
             const x1 = sx + Math.cos(lp.a1) * sunR * 0.995;
             const y1 = sy + Math.sin(lp.a1) * sunR * 0.995;
             const x2 = sx + Math.cos(lp.a2) * sunR * 0.995;
@@ -1548,13 +1631,16 @@
             ctx.bezierCurveTo(cx1, cy1, cx2, cy2, x2, y2);
             ctx.stroke();
 
-            if (li === 0) {
-              const kt = (tSec * 0.22) % 1;
-              const inv = 1 - kt;
-              const kx = inv * inv * inv * x1 + 3 * inv * inv * kt * cx1 + 3 * inv * kt * kt * cx2 + kt * kt * kt * x2;
-              const ky = inv * inv * inv * y1 + 3 * inv * inv * kt * cy1 + 3 * inv * kt * kt * cy2 + kt * kt * kt * y2;
-              ctx.fillStyle = '#fff9e6';
-              ctx.beginPath(); ctx.arc(kx, ky, 2.4, 0, Math.PI * 2); ctx.fill();
+            // Multi-stream bidirectional plasma knots with trailing luminous arc
+            for (let k = 0; k < lp.knots; k++) {
+              let kt = ((tSec * lp.spd + k / lp.knots + li * 0.23) % 1 + 1) % 1;
+              const prevT = clamp(kt - (lp.spd > 0 ? 0.09 : -0.09), 0, 1);
+              const kx = evalBez(kt, x1, cx1, cx2, x2), ky = evalBez(kt, y1, cy1, cy2, y2);
+              const px = evalBez(prevT, x1, cx1, cx2, x2), py = evalBez(prevT, y1, cy1, cy2, y2);
+              ctx.strokeStyle = 'rgba(255,244,205,0.72)'; ctx.lineWidth = li === 0 ? 2.1 : 1.5;
+              ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(kx, ky); ctx.stroke();
+              ctx.fillStyle = '#fffdf0';
+              ctx.beginPath(); ctx.arc(kx, ky, li === 0 ? 2.5 : 1.9, 0, Math.PI * 2); ctx.fill();
             }
           });
 
@@ -1566,6 +1652,19 @@
           pg.addColorStop(1, '#fff2c4');
           ctx.fillStyle = pg;
           ctx.beginPath(); ctx.arc(sx, sy, sunR, 0, Math.PI * 2); ctx.fill();
+
+          // Breathing chromospheric flare blooms on the solar limb
+          [2.16, 2.60].forEach((fa, fi) => {
+            const fPulse = 0.55 + 0.45 * Math.sin(tSec * 2.1 + fi * 2.4);
+            const fx = sx + Math.cos(fa) * sunR, fy = sy + Math.sin(fa) * sunR;
+            const fr = (mobile ? 18 : 28) * (0.75 + 0.35 * fPulse);
+            const fg = ctx.createRadialGradient(fx, fy, 1, fx, fy, fr);
+            fg.addColorStop(0, `rgba(255,252,235,${(0.75 * fPulse).toFixed(3)})`);
+            fg.addColorStop(0.45, `rgba(255,196,105,${(0.32 * fPulse).toFixed(3)})`);
+            fg.addColorStop(1, 'rgba(255,140,60,0)');
+            ctx.fillStyle = fg;
+            ctx.beginPath(); ctx.arc(fx, fy, fr, 0, Math.PI * 2); ctx.fill();
+          });
 
           ctx.strokeStyle = 'rgba(255,244,210,0.88)'; ctx.lineWidth = 1.6;
           ctx.beginPath(); ctx.arc(sx, sy, sunR, Math.PI * 0.52, Math.PI * 1.05); ctx.stroke();
@@ -1602,10 +1701,11 @@
               ctx.lineTo(ax, limbY - 2);
             }
             ctx.closePath();
+            const shimmer = 0.78 + 0.22 * Math.sin(tSec * 1.35 + layer * 1.9);
             const ag = ctx.createLinearGradient(0, limbApexY - (mobile ? 64 : 108), 0, limbApexY + 10);
             ag.addColorStop(0, 'rgba(90,170,255,0)');
-            ag.addColorStop(0.45, layer === 0 ? 'rgba(64,238,196,0.18)' : 'rgba(92,210,255,0.14)');
-            ag.addColorStop(0.85, layer === 0 ? 'rgba(72,248,188,0.34)' : 'rgba(62,195,255,0.22)');
+            ag.addColorStop(0.45, layer === 0 ? `rgba(64,238,196,${(0.20 * shimmer).toFixed(3)})` : `rgba(92,210,255,${(0.16 * shimmer).toFixed(3)})`);
+            ag.addColorStop(0.85, layer === 0 ? `rgba(72,248,188,${(0.38 * shimmer).toFixed(3)})` : `rgba(62,195,255,${(0.25 * shimmer).toFixed(3)})`);
             ag.addColorStop(1, 'rgba(72,248,188,0)');
             ctx.fillStyle = ag;
             ctx.fill();
@@ -1640,9 +1740,12 @@
             [0.54, 0.75], [0.58, 0.78], [0.61, 0.76], [0.56, 0.83],
             [0.78, 0.84], [0.82, 0.86]
           ].forEach(([cxF, cyF], ci) => {
-            ctx.fillStyle = ci % 2 === 0 ? 'rgba(255,214,132,0.58)' : 'rgba(255,196,110,0.38)';
+            const twk = 0.48 + 0.52 * Math.sin(tSec * 2.2 + ci * 1.7);
+            ctx.fillStyle = ci % 2 === 0
+              ? `rgba(255,214,132,${(0.68 * twk).toFixed(3)})`
+              : `rgba(255,196,110,${(0.48 * twk).toFixed(3)})`;
             ctx.beginPath();
-            ctx.arc(c.x + c.w * cxF, zoneTop + zoneH * cyF, ci % 3 === 0 ? 1.7 : 1.1, 0, Math.PI * 2);
+            ctx.arc(c.x + c.w * cxF, zoneTop + zoneH * cyF, ci % 3 === 0 ? 1.8 : 1.15, 0, Math.PI * 2);
             ctx.fill();
           });
           ctx.restore();
@@ -1650,7 +1753,7 @@
           ctx.strokeStyle = 'rgba(215,244,255,0.92)'; ctx.lineWidth = 1.6;
           ctx.beginPath(); ctx.arc(ex, ey, earthR, Math.PI * 1.32, Math.PI * 1.68); ctx.stroke();
 
-          ctx.strokeStyle = 'rgba(243,210,140,0.55)'; ctx.lineWidth = 1.05;
+          ctx.strokeStyle = 'rgba(243,210,140,0.48)'; ctx.lineWidth = 1.0;
           ctx.setLineDash([4, 4]);
           ctx.beginPath();
           const gtAmp = mobile ? 20 : 32;
@@ -1664,17 +1767,32 @@
           ctx.stroke();
           ctx.setLineDash([]);
 
-          const satF = (tSec * 0.14) % 1;
+          // Orbiting satellite with luminous wake trail + periodic telemetry scan ring
+          const satF = (tSec * 0.16) % 1;
           const satX = c.x + satF * c.w;
           const satY = gtMid + Math.sin(satF * Math.PI * 2 - 0.5) * gtAmp;
-          ctx.fillStyle = 'rgba(130,220,255,0.12)';
+          const wakeStart = Math.max(0, satF - 0.16);
+          ctx.strokeStyle = 'rgba(255,232,168,0.72)'; ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          for (let s = 0; s <= 12; s++) {
+            const f = lerp(wakeStart, satF, s / 12);
+            const wx = c.x + f * c.w;
+            const wy = gtMid + Math.sin(f * Math.PI * 2 - 0.5) * gtAmp;
+            if (s === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+          }
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(130,220,255,0.14)';
           ctx.beginPath();
           ctx.moveTo(satX, satY);
-          ctx.lineTo(satX - 18, satY + 46);
-          ctx.lineTo(satX + 18, satY + 46);
+          ctx.lineTo(satX - 19, satY + 48);
+          ctx.lineTo(satX + 19, satY + 48);
           ctx.closePath(); ctx.fill();
+          const pingT = (tSec * 0.85) % 1;
+          ctx.strokeStyle = `rgba(130,228,255,${((1 - pingT) * 0.58).toFixed(3)})`;
+          ctx.lineWidth = 1.0;
+          ctx.beginPath(); ctx.arc(satX, satY, 3 + pingT * 18, 0, Math.PI * 2); ctx.stroke();
           ctx.fillStyle = '#fff9eb';
-          ctx.beginPath(); ctx.arc(satX, satY, 2.8, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(satX, satY, 2.9, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
 
         } else if (b.kind === 'luna') {
@@ -1708,23 +1826,50 @@
             { f: 0.72, r: mobile ? 10.5 : 15.0, yF: 0.72, hi: false },
             { f: 0.86, r: mobile ? 7.5 : 10.5, yF: 0.90, hi: false }
           ];
+          const sweepF = 0.10 + 0.80 * (0.5 - 0.5 * Math.cos(tSec * 0.78));
           phases.forEach(ph => {
             const py = zoneTop + zoneH * ph.yF;
-            if (ph.hi) {
-              const lg = ctx.createRadialGradient(cx, py, ph.r * 0.5, cx, py, ph.r * 2.2);
-              lg.addColorStop(0, 'rgba(244,238,220,0.26)');
+            const prox = Math.max(0, 1 - Math.abs(ph.yF - sweepF) / 0.22);
+            const env = Math.sin(ph.yF * Math.PI);
+            const wL = cx - ((mobile ? 24 : 44) + Math.sin(ph.yF * Math.PI * 4 - tSec * 1.2) * (mobile ? 18 : 34) * env);
+            const wR = cx + ((mobile ? 24 : 44) + Math.sin(ph.yF * Math.PI * 4 + tSec * 1.0) * (mobile ? 18 : 34) * env);
+
+            // Tidal-gravity coupling tethers linking lunar phase to instantaneous wave crests
+            ctx.strokeStyle = `rgba(243,210,140,${(0.12 + 0.38 * prox).toFixed(3)})`;
+            ctx.lineWidth = 0.8;
+            ctx.setLineDash([2, 3]);
+            ctx.beginPath();
+            ctx.moveTo(wL, py); ctx.lineTo(cx - ph.r - 4, py);
+            ctx.moveTo(cx + ph.r + 4, py); ctx.lineTo(wR, py);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = `rgba(195,228,255,${(0.35 + 0.55 * prox).toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(wL, py, 1.5 + prox * 1.1, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = `rgba(243,210,140,${(0.32 + 0.55 * prox).toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(wR, py, 1.5 + prox * 1.1, 0, Math.PI * 2); ctx.fill();
+
+            if (ph.hi || prox > 0.08) {
+              const glowR = ph.r * (ph.hi ? (2.15 + 0.28 * Math.sin(tSec * 1.35)) : (1.7 + 0.45 * prox));
+              const glowA = ph.hi ? (0.24 + 0.14 * prox) : (0.22 * prox);
+              const lg = ctx.createRadialGradient(cx, py, ph.r * 0.45, cx, py, glowR);
+              lg.addColorStop(0, `rgba(244,238,220,${glowA.toFixed(3)})`);
               lg.addColorStop(1, 'rgba(244,238,220,0)');
               ctx.fillStyle = lg;
-              ctx.beginPath(); ctx.arc(cx, py, ph.r * 2.2, 0, Math.PI * 2); ctx.fill();
+              ctx.beginPath(); ctx.arc(cx, py, glowR, 0, Math.PI * 2); ctx.fill();
             }
-            ctx.strokeStyle = ph.hi ? 'rgba(243,210,140,0.48)' : 'rgba(205,222,250,0.20)';
-            ctx.lineWidth = 0.75;
+            if (prox > 0.12) {
+              ctx.strokeStyle = `rgba(243,210,140,${(0.55 * prox).toFixed(3)})`;
+              ctx.lineWidth = 0.9;
+              ctx.beginPath(); ctx.arc(cx, py, ph.r + 4 + (1 - prox) * 4, 0, Math.PI * 2); ctx.stroke();
+            }
+            ctx.strokeStyle = ph.hi ? 'rgba(243,210,140,0.52)' : `rgba(205,222,250,${(0.22 + 0.32 * prox).toFixed(3)})`;
+            ctx.lineWidth = 0.8;
             ctx.beginPath();
             ctx.moveTo(cx - ph.r - 12, py); ctx.lineTo(cx - ph.r - 4, py);
             ctx.moveTo(cx + ph.r + 4, py); ctx.lineTo(cx + ph.r + 12, py);
             ctx.stroke();
 
-            drawPhaseDisc(cx, py, ph.r, ph.f, ph.hi);
+            drawPhaseDisc(cx, py, ph.r, ph.f, ph.hi || prox > 0.65);
           });
           ctx.restore();
         }
