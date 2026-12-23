@@ -138,6 +138,13 @@
     };
     window.addEventListener('pointerdown', trySkip, { passive: true });
     window.addEventListener('wheel', trySkip, { passive: true });
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && active) {
+        e.preventDefault();
+        e.stopPropagation();
+        trySkip();
+      }
+    }, true);
     return stageEl;
   }
 

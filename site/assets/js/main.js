@@ -1646,7 +1646,7 @@
     stepHeroLandmark(d);
   });
   document.addEventListener('keydown', e => {
-    if (modalOpen || cmdOpen || !heroLandmarkInView || window.scrollY > window.innerHeight * 0.6) return;
+    if (modalOpen || cmdOpen || lightboxOpen || body.classList.contains('wt-open') || !heroLandmarkInView || window.scrollY > window.innerHeight * 0.6) return;
     const ae = document.activeElement;
     if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable)) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -1916,6 +1916,7 @@
           if (typeof scrollFrame === 'function') scrollFrame();
           html.classList.remove('is-jumping');
           if (restartThemes) restartThemes();
+          if (typeof syncResearchGraphMotion === 'function') syncResearchGraphMotion();
         }
       });
       return;
@@ -2828,8 +2829,8 @@
      10. Controls: prev / next, keyboard on track
      ------------------------------------------------------------ */
   const btnPrev = qs('#paperPrev'), btnNext = qs('#paperNext');
-  if (btnPrev) btnPrev.addEventListener('click', () => goToPaper(currentPaper - 1));
-  if (btnNext) btnNext.addEventListener('click', () => goToPaper(currentPaper + 1));
+  if (btnPrev) btnPrev.addEventListener('click', () => { SFX.tick(); goToPaper(currentPaper - 1); });
+  if (btnNext) btnNext.addEventListener('click', () => { SFX.tick(); goToPaper(currentPaper + 1); });
   if (researchTrack) {
     let scrollRaf = 0;
     researchTrack.addEventListener('scroll', () => {
@@ -2907,6 +2908,7 @@
       clearSysAutoplay();
       stopHeroLandmarkAuto();
       cancelSysGlide();
+      stopCardVideos();
       if (methodRailFill) methodRailFill.style.setProperty('--mprog', '1');
       progressBar.style.setProperty('--progress', '0');
       html.classList.remove('has-cursor');
@@ -2942,12 +2944,14 @@
 
   if (motionToggle) {
     motionToggle.addEventListener('click', () => {
+      SFX.click();
       motionOn = !motionOn;
       try { localStorage.setItem('archive-motion', motionOn ? 'on' : 'off'); } catch (e) {}
       applyMotionState(false);
       Field.setMotion(motionOn);
       if (window.WorldTransit && window.WorldTransit.setMotion) window.WorldTransit.setMotion(motionOn);
       if (restartThemes) restartThemes();
+      if (typeof syncResearchGraphMotion === 'function') syncResearchGraphMotion();
       if (motionOn) {
         // restart every rAF loop that paused while motion was off, otherwise the custom
         // cursor ring freezes where it was clicked (on this very button) and, when the page
@@ -2972,6 +2976,7 @@
     });
   }
 
+  let stopCardVideos = () => {};
   function initCardVideoPreviews() {
     const cards = qsa('[data-video-preview]');
     if (!cards.length) return;
@@ -2983,6 +2988,7 @@
         if (vid) { try { vid.pause(); } catch (_) {} }
       });
     };
+    stopCardVideos = stopAll;
     cards.forEach(card => {
       const src = card.dataset.videoPreview;
       const fig = qs('.paper-fig, .sys-media', card);
@@ -3826,6 +3832,7 @@
      15. Research Knowledge Graph (Gallery / Graph Toggle)
      ------------------------------------------------------------ */
   let setResearchView = () => {};
+  let syncResearchGraphMotion = () => {};
   function initResearchGraph() {
     const sw = qs('#researchViewSwitch');
     const wrap = qs('#researchGraphWrap');
@@ -3994,17 +4001,31 @@
       });
     }
 
+    const graphStill = () => !motionOn || html.classList.contains('reduced') || document.hidden || body.classList.contains('wt-open');
     function loop(t) {
       raf = 0;
-      if (mode !== 'graph' || !visible || document.hidden) return;
-      if (motionOn && !html.classList.contains('reduced')) stepPhysics(t || 0);
+      if (mode !== 'graph' || !visible || graphStill()) return;
+      stepPhysics(t || 0);
       draw(t || 0);
       raf = requestAnimationFrame(loop);
     }
     function start() {
       if (mode !== 'graph' || !visible) return;
+      if (graphStill()) { draw(performance.now()); return; }
       if (!raf) raf = requestAnimationFrame(loop);
     }
+    syncResearchGraphMotion = () => {
+      if (mode !== 'graph') return;
+      if (graphStill()) {
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        draw(performance.now());
+      } else if (visible) {
+        start();
+      }
+    };
+    window.addEventListener('archive:lang', () => {
+      if (mode === 'graph') draw(performance.now());
+    });
 
     function hitTest(x, y) {
       for (let i = nodes.length - 1; i >= 0; i--) {
@@ -4272,7 +4293,52 @@
           },
           jump: () => {
             closeCmd();
-            card.scrollIntoView({ behavior: motionOn ? 'smooth' : 'auto', block: 'center' });
+            smoothJumpTo('#ideas');
+          }
+        });
+      });
+
+      // 3.5 Campus Landmarks (6, live from archive-data)
+      const lmData = getLandmarkData();
+      LANDMARK_ORDER.forEach((lid, i) => {
+        const b = lmData[lid];
+        if (!b) return;
+        const num = String(i + 1).padStart(2, '0');
+        out.push({
+          scope: 'all',
+          group: lang === 'en' ? 'CAMPUS LANDMARKS · 06' : '仙林地标 / LANDMARKS',
+          ico: 'L' + (i + 1),
+          title: b.title || lid,
+          sub: `${num} · ${b.subtitle || b.tag || 'NJUPT Xianlin'}`,
+          tag: 'LANDMARK',
+          kw: [lid, num, b.title, b.subtitle, b.tag, b.summary, 'landmark campus njupt xianlin 地标 仙林 南邮 校园'].filter(Boolean).join(' ').toLowerCase(),
+          run: () => {
+            closeCmd();
+            showDossierPlate(lid);
+            openLandmark(lid, null, null);
+          }
+        });
+      });
+
+      // 3.6 Interactive Method Labs (4)
+      const labSpecs = [
+        ['01', '规划师防线 · 批文引导 × 生态红线', 'Permit Defense · Permits vs. Redline', 'permit redline ca 规划 批文 红线 沙盘 lab'],
+        ['02', '盲区抓放工坊 · 遮挡战争迷雾 × 桌面推挤', 'Blind-Zone Push · Occlusion Fog & Tabletop Physics', 'occlusion push robotics 盲区 推挤 机器人 沙盘 lab'],
+        ['03', '子空间狙击手 · 极坐标正交擦除', 'Subspace Sniper · Polar Orthogonal Erasure', 'subspace erasure diffusion 擦除 子空间 狙击 lab'],
+        ['04', 'AI 测谎法庭 · 拆穿翻车的情感报告', 'AI Lie Court · Catch Flawed Emotion Reports', 'emotion valence protocol court 测谎 法庭 情绪 lab']
+      ];
+      labSpecs.forEach(([num, zhT, enT, kw], idx) => {
+        out.push({
+          scope: 'all',
+          group: lang === 'en' ? 'INTERACTIVE LABS · 04' : '互动实验室 / METHOD LABS',
+          ico: 'M' + (idx + 1),
+          title: lang === 'en' ? enT : zhT,
+          sub: lang === 'en' ? `Method Lab ${num} · Interactive Simulation` : `方法实验室 ${num} · 交互式微模拟`,
+          tag: 'LAB',
+          kw: `${num} ${zhT} ${enT} ${kw} method lab 实验 互动 模拟`.toLowerCase(),
+          run: () => {
+            closeCmd();
+            openMethodLab(idx, null, null);
           }
         });
       });
@@ -4322,10 +4388,9 @@
           kw: 'graph gallery knowledge map 图谱 画廊 脉络 节点',
           run: () => {
             closeCmd();
-            const sec = qs('#research');
-            if (sec) sec.scrollIntoView({ behavior: motionOn ? 'smooth' : 'auto' });
             const wrap = qs('#researchGraphWrap');
             setResearchView(wrap && wrap.hidden ? 'graph' : 'gallery');
+            smoothJumpTo('#research');
           }
         },
         {
@@ -4545,9 +4610,8 @@
         if (graphBtn) graphBtn.addEventListener('click', () => {
           SFX.click();
           closeCmd();
-          const sec = qs('#research');
-          if (sec) sec.scrollIntoView({ behavior: motionOn ? 'smooth' : 'auto' });
           setResearchView('graph');
+          smoothJumpTo('#research');
         });
         return;
       }
@@ -5246,6 +5310,24 @@
         };
       }
 
+      // 7.5 NJUPT Xianlin Campus Landmarks (6)
+      if (/(地标|仙林|图书馆|圆楼|战邮|体育馆|剧场|鼎山|南邮|校园|landmark|campus|njupt|library|rotunda|dingshan)/.test(qLow)) {
+        const lm = getLandmarkData();
+        const rows = LANDMARK_ORDER.map((lid, i) => {
+          const b = lm[lid];
+          return b ? `<li><strong>0${i + 1} · ${escHtml(b.title)}</strong> — ${escHtml(b.subtitle || b.tag || '')}</li>` : '';
+        }).join('');
+        const lmActions = LANDMARK_ORDER.slice(0, 4).map((lid, i) => ({
+          label: (lm[lid] && lm[lid].title) || lid,
+          primary: i === 0,
+          run: () => { closeCmd(); showDossierPlate(lid); openLandmark(lid, null, null); }
+        }));
+        return {
+          html: `<p>${isEn ? 'There are <strong>6 NJUPT Xianlin campus landmarks</strong> in the Hero showcase:' : '顶部 Hero 板块收录了 <strong>6 处南邮仙林校园地标</strong>：'}</p><ul>${rows}</ul>`,
+          actions: lmActions
+        };
+      }
+
       // 8. About / Contact / Now
       if (/(关于|联系|邮箱|作者|是谁|简介|github|gitee|更新|now|about|contact|email|who)/.test(qLow)) {
         const bio = qs('#about .about-bio')?.textContent.trim() || '';
@@ -5579,6 +5661,7 @@
     });
     document.addEventListener('keydown', e => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        if (body.classList.contains('wt-open')) return;
         e.preventDefault();
         if (cmdOpen) closeCmd(); else openCmd();
       } else if (cmdOpen && e.key === 'Escape') {
@@ -5985,6 +6068,7 @@
     initCardVideoPreviews();
     if (!motionOn) {
       applyMotionState(false);
+      if (window.WorldTransit && window.WorldTransit.setMotion) window.WorldTransit.setMotion(false);
       Field.init();
       startScrollLoop();
       syncWorldState();
