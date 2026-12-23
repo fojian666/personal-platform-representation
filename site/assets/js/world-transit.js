@@ -4256,7 +4256,7 @@
 
   function tickScrollWipes(now) {
     wipeRafId = 0;
-    if (document.hidden) return;
+    if (document.hidden || document.body.classList.contains('loading')) return;
     const reduced = document.documentElement.classList.contains('reduced');
     let anyVisible = false;
     const tSec = now * 0.001;
@@ -4277,7 +4277,7 @@
   }
 
   function kickScrollWipes() {
-    if (document.hidden) return;
+    if (document.hidden || document.body.classList.contains('loading')) return;
     if (document.documentElement.classList.contains('reduced')) {
       wipeEntries.forEach(e => { if (e.visible) drawWipeEntry(e, 1.2); });
       return;
@@ -4286,6 +4286,17 @@
     if (wipeEntries.some(e => e.visible)) {
       wipeRafId = requestAnimationFrame(tickScrollWipes);
     }
+  }
+
+  function resumeWipes() {
+    if (document.hidden || document.body.classList.contains('loading')) return;
+    const tSec = performance.now() * 0.001;
+    wipeEntries.forEach(e => {
+      if (!e.visible) return;
+      sizeWipeEntry(e);
+      drawWipeEntry(e, tSec);
+    });
+    kickScrollWipes();
   }
 
   function setMotion(on) {
@@ -4325,7 +4336,7 @@
           for (let j = 0; j < wipeEntries.length; j++) {
             if (wipeEntries[j].wipeEl === wipeEl) {
               wipeEntries[j].visible = vis;
-              if (vis) {
+              if (vis && !document.body.classList.contains('loading')) {
                 sizeWipeEntry(wipeEntries[j]);
                 drawWipeEntry(wipeEntries[j], performance.now() * 0.001);
               }
@@ -4422,5 +4433,5 @@
     scheduleMountScrollWipes();
   }
 
-  window.WorldTransit = { run, mountScrollWipes, setMotion };
+  window.WorldTransit = { run, mountScrollWipes, setMotion, resumeWipes };
 })();

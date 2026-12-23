@@ -339,7 +339,7 @@
 
     function scheduleIdlePreload() {
       let idx = 0;
-      const idle = window.requestIdleCallback || (fn => setTimeout(fn, 220));
+      const idle = window.requestIdleCallback || (fn => setTimeout(fn, 900));
       const next = () => {
         if (idx >= PRELOAD_ORDER.length) return;
         const key = PRELOAD_ORDER[idx++];
@@ -713,7 +713,7 @@
         ready = true;
         if (reduceDraw) draw(performance.now());
         else if (visible && !document.hidden) start();
-        scheduleIdlePreload();
+        setTimeout(scheduleIdlePreload, 2200);
         if (desiredKey !== 'gate') setFocus(desiredKey);
       });
     }

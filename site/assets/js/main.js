@@ -2944,6 +2944,10 @@
     if (loader) loader.classList.add('done');
     body.classList.remove('loading');
     body.classList.add('ready');
+    requestAnimationFrame(() => {
+      worldResumes.forEach(fn => fn());
+      if (window.WorldTransit && window.WorldTransit.resumeWipes) window.WorldTransit.resumeWipes();
+    });
     const hideDelay = motionOn ? 1150 : 450;
     setTimeout(() => { if (loader) loader.style.display = 'none'; }, hideDelay);
   }
@@ -3145,10 +3149,10 @@
     section.insertBefore(canvas, section.firstChild);
     const ctx = canvas.getContext && canvas.getContext('2d');
     if (!ctx) return;
-    let W = 0, H = 0, dpr = 1, pts = [], raf = 0, visible = false;
+    let W = 0, H = 0, dpr = 1, pts = [], raf = 0, visible = false, built = false;
     const mouse = { x: -1, y: -1 };
     const rnd = (a, b) => a + Math.random() * (b - a);
-    const still = () => !motionOn || html.classList.contains('reduced') || document.hidden || body.classList.contains('wt-open') || wipeOccluded;
+    const still = () => !motionOn || html.classList.contains('reduced') || document.hidden || body.classList.contains('wt-open') || body.classList.contains('loading') || wipeOccluded;
 
     function build() {
       const rect = section.getBoundingClientRect();
@@ -3223,26 +3227,49 @@
       draw(t);
       raf = requestAnimationFrame(loop);
     }
+    function ensureBuilt() {
+      if (built) return;
+      built = true;
+      build();
+      draw(0);
+    }
     function start() {
-      if (!visible || still()) return;
+      if (!visible || body.classList.contains('loading')) return;
+      ensureBuilt();
+      if (still()) return;
       if (!raf) raf = requestAnimationFrame(loop);
     }
 
-    build();
-    draw(0);
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(entries => {
         entries.forEach(en => { visible = en.isIntersecting; if (visible) start(); });
-      }, { threshold: 0.04 }).observe(section);
+      }, { threshold: 0.01, rootMargin: '280px 0px' }).observe(section);
     } else { visible = true; start(); }
     let rz = 0;
-    const rebuild = () => { clearTimeout(rz); rz = setTimeout(() => { build(); draw(0); start(); }, 140); };
+    const rebuild = () => {
+      if (!built) return;
+      clearTimeout(rz);
+      rz = setTimeout(() => {
+        const rect = section.getBoundingClientRect();
+        const nw = Math.max(320, Math.round(rect.width));
+        const nh = Math.max(480, Math.round(rect.height));
+        if (Math.abs(nw - W) <= 2 && Math.abs(nh - H) <= 2) return;
+        build(); draw(0); start();
+      }, 140);
+    };
     window.addEventListener('resize', debounce(rebuild, 120), { passive: true });
     if ('ResizeObserver' in window) {
       let roRaf = 0;
       new ResizeObserver(() => {
-        if (roRaf) return;
-        roRaf = requestAnimationFrame(() => { roRaf = 0; build(); draw(0); start(); });
+        if (!built || roRaf) return;
+        roRaf = requestAnimationFrame(() => {
+          roRaf = 0;
+          const rect = section.getBoundingClientRect();
+          const nw = Math.max(320, Math.round(rect.width));
+          const nh = Math.max(480, Math.round(rect.height));
+          if (Math.abs(nw - W) <= 2 && Math.abs(nh - H) <= 2) return;
+          build(); draw(0); start();
+        });
       }).observe(section);
     }
     section.addEventListener('pointermove', e => {
@@ -3251,7 +3278,7 @@
       mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
     }, { passive: true });
     section.addEventListener('pointerleave', () => { mouse.x = -1; mouse.y = -1; });
-    worldRestarts.push(() => { build(); draw(0); start(); });
+    worldRestarts.push(() => { if (!built) return; build(); draw(0); start(); });
     worldResumes.push(start);
   }
 
@@ -3273,9 +3300,9 @@
     const ctx = canvas.getContext && canvas.getContext('2d');
     if (!ctx) return;
 
-    let W = 0, H = 0, dpr = 1, raf = 0, visible = false, state = null, lastFrame = 0;
+    let W = 0, H = 0, dpr = 1, raf = 0, visible = false, state = null, lastFrame = 0, built = false;
     const mouse = { x: -1, y: -1, active: false };
-    const still = () => !motionOn || html.classList.contains('reduced') || document.hidden || body.classList.contains('wt-open') || wipeOccluded;
+    const still = () => !motionOn || html.classList.contains('reduced') || document.hidden || body.classList.contains('wt-open') || body.classList.contains('loading') || wipeOccluded;
 
     function build() {
       const rect = host.getBoundingClientRect();
@@ -3303,33 +3330,56 @@
       raf = requestAnimationFrame(loop);
     }
 
+    function ensureBuilt() {
+      if (built) return;
+      built = true;
+      build();
+      draw(0);
+    }
     function start() {
-      if (!visible || still()) return;
+      if (!visible || body.classList.contains('loading')) return;
+      ensureBuilt();
+      if (still()) return;
       if (!raf) raf = requestAnimationFrame(loop);
     }
 
-    build();
-    draw(0);
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(entries => {
         entries.forEach(en => {
           visible = en.isIntersecting;
           if (visible) start();
         });
-      }, { threshold: 0.02, rootMargin: '80px 0px' }).observe(section);
+      }, { threshold: 0.01, rootMargin: '280px 0px' }).observe(section);
     } else {
       visible = true;
       start();
     }
 
     let rz = 0;
-    const rebuild = () => { clearTimeout(rz); rz = setTimeout(() => { build(); draw(0); start(); }, 150); };
+    const rebuild = () => {
+      if (!built) return;
+      clearTimeout(rz);
+      rz = setTimeout(() => {
+        const rect = host.getBoundingClientRect();
+        const nw = Math.max(320, Math.round(rect.width));
+        const nh = Math.max(260, Math.min(2600, Math.round(rect.height)));
+        if (Math.abs(nw - W) <= 2 && Math.abs(nh - H) <= 2) return;
+        build(); draw(0); start();
+      }, 150);
+    };
     window.addEventListener('resize', debounce(rebuild, 120), { passive: true });
     if ('ResizeObserver' in window) {
       let roRaf = 0;
       new ResizeObserver(() => {
-        if (roRaf) return;
-        roRaf = requestAnimationFrame(() => { roRaf = 0; build(); draw(0); start(); });
+        if (!built || roRaf) return;
+        roRaf = requestAnimationFrame(() => {
+          roRaf = 0;
+          const rect = host.getBoundingClientRect();
+          const nw = Math.max(320, Math.round(rect.width));
+          const nh = Math.max(260, Math.min(2600, Math.round(rect.height)));
+          if (Math.abs(nw - W) <= 2 && Math.abs(nh - H) <= 2) return;
+          build(); draw(0); start();
+        });
       }).observe(host);
     }
 
@@ -3342,7 +3392,7 @@
     }, { passive: true });
     section.addEventListener('pointerleave', () => { mouse.active = false; mouse.x = -1; mouse.y = -1; });
 
-    worldRestarts.push(() => { build(); draw(0); start(); });
+    worldRestarts.push(() => { if (!built) return; build(); draw(0); start(); });
     worldResumes.push(start);
   }
 
