@@ -1589,60 +1589,86 @@
           return cv;
         };
 
-        // 1. LUNA: Pure domain-warped Apollo silver-gelatin lunar topography + Oren-Nayar raking terminator (zero stamped circles)
-        const lunaC = mkCvs(280, 280);
+        // 1. LUNA: Authentic fine-art silver-gelatin Near-Side Moon (smooth basalt Maria + luminous highlands + velvety Terminator)
+        const lunaC = mkCvs(300, 300);
         const lctx = lunaC.getContext('2d');
-        const lImg = lctx.createImageData(280, 280);
+        const lImg = lctx.createImageData(300, 300);
         const ld = lImg.data;
-        // Raking sunlight from right-front so the dark curved Terminator cuts cleanly across the cropped lunar limb
-        const lx = 0.94, ly = -0.14, lz = 0.31;
-        const heightAt = (nx, ny) => {
-          // Domain-warped lunar highlands + smooth flooded basalt Maria plains (no stamped rings)
-          const wx = fbm(nx * 2.4 + 3.1, ny * 2.4 + 1.7, 3) * 0.35;
-          const wy = fbm(nx * 2.4 + 7.9, ny * 2.4 + 5.3, 3) * 0.35;
-          const mare = fbm(nx * 2.1 + wx + 1.4, ny * 2.1 + wy + 2.2, 4);
-          // Smooth basalt Maria basins have low relief; bright anorthosite highlands have crisp ridged topography
-          const highlandMask = clamp((mare - 0.43) / 0.20, 0, 1);
-          const ridge = 1 - Math.abs(fbm(nx * 6.5 + wx * 1.4, ny * 6.5 + wy * 1.4, 4) - 0.5) * 2;
-          const micro = fbm(nx * 14.5 + 11.2, ny * 14.5 - 4.8, 3);
-          const pitted = Math.pow(clamp(1 - fbm(nx * 19.0 + 2.7, ny * 19.0 + 8.1, 2), 0, 1), 3.0);
-          return mare * 0.45 + highlandMask * (ridge * 0.36 + micro * 0.24 - pitted * 0.22) + micro * 0.06;
+        // Graceful waxing-gibbous/quarter raking sunlight from right-upper-front (serene curved Terminator)
+        const lx = 0.88, ly = -0.18, lz = 0.44;
+        // Real Near-Side Lunar Maria (Mare Crisium, Tranquillitatis, Serenitatis, Fecunditatis, Nectaris, Foecunditatis, Imbrium)
+        const mariaBlobs = [
+          [0.58, -0.22, 0.14, 0.12, 0.42],  // Mare Crisium (distinct oval near east limb)
+          [0.34,  0.04, 0.25, 0.20, 0.44],  // Mare Tranquillitatis
+          [0.20, -0.26, 0.22, 0.20, 0.40],  // Mare Serenitatis
+          [0.52,  0.14, 0.18, 0.22, 0.36],  // Mare Fecunditatis
+          [0.36,  0.26, 0.14, 0.14, 0.34],  // Mare Nectaris
+          [0.06, -0.48, 0.24, 0.10, 0.32],  // Mare Frigoris
+          [-0.18, -0.24, 0.34, 0.30, 0.42], // Mare Imbrium
+          [-0.42,  0.04, 0.32, 0.38, 0.40], // Oceanus Procellarum
+          [-0.14,  0.22, 0.22, 0.18, 0.36]  // Mare Nubium
+        ];
+        const mareDensity = (nx, ny) => {
+          // Gentle organic shoreline domain warp
+          const wx = (fbm(nx * 3.2 + 1.4, ny * 3.2 + 2.1, 3) - 0.5) * 0.18;
+          const wy = (fbm(nx * 3.2 + 6.7, ny * 3.2 + 4.3, 3) - 0.5) * 0.18;
+          const px = nx + wx, py = ny + wy;
+          let m = 0;
+          for (let k = 0; k < mariaBlobs.length; k++) {
+            const b = mariaBlobs[k];
+            const dx = (px - b[0]) / b[2], dy = (py - b[1]) / b[3];
+            const d2 = dx * dx + dy * dy;
+            if (d2 < 2.2) m += Math.exp(-d2 * 1.45) * b[4];
+          }
+          // Subtle fine mottled basalt texture inside maria
+          const mottle = fbm(px * 6.5 + 3.1, py * 6.5 - 2.4, 3);
+          return clamp(m * (0.78 + 0.44 * mottle), 0, 0.62);
         };
-        for (let py = 0; py < 280; py++) {
-          const ny = (py / 139.5) - 1;
-          for (let px = 0; px < 280; px++) {
-            const nx = (px / 139.5) - 1;
+        for (let py = 0; py < 300; py++) {
+          const ny = (py / 149.5) - 1;
+          for (let px = 0; px < 300; px++) {
+            const nx = (px / 149.5) - 1;
             const r2 = nx * nx + ny * ny;
-            const idx = (py * 280 + px) * 4;
+            const idx = (py * 300 + px) * 4;
             if (r2 > 1.0) { ld[idx + 3] = 0; continue; }
             const nz = Math.sqrt(Math.max(0, 1 - r2));
-            const eps = 0.012;
-            const h0 = heightAt(nx, ny);
-            const dhx = (heightAt(nx + eps, ny) - h0) / eps;
-            const dhy = (heightAt(nx, ny + eps) - h0) / eps;
-            const bump = 0.22;
+
+            // Whisper-gentle micro-relief ONLY (no crunchy black rock noise!)
+            const eps = 0.014;
+            const h0 = fbm(nx * 7.5 + 2.1, ny * 7.5 + 4.8, 3);
+            const dhx = (fbm((nx + eps) * 7.5 + 2.1, ny * 7.5 + 4.8, 3) - h0) / eps;
+            const dhy = (fbm(nx * 7.5 + 2.1, (ny + eps) * 7.5 + 4.8, 3) - h0) / eps;
+            const bump = 0.028; // ultra-delicate baryta-print lunar regolith grain
             let pnx = nx - dhx * bump, pny = ny - dhy * bump, pnz = nz;
             const invL = 1 / Math.sqrt(pnx * pnx + pny * pny + pnz * pnz);
             pnx *= invL; pny *= invL; pnz *= invL;
 
-            const ndl = pnx * lx + pny * ly + pnz * lz;
             const baseNdl = nx * lx + ny * ly + nz * lz;
-            const roughLit = Math.max(0, ndl);
-            const termMask = clamp((baseNdl + 0.05) / 0.16, 0, 1);
-            // Authentic Oren-Nayar powdery lunar regolith reflectance (bright right up to terminator, then steep shadow)
-            const shade = Math.pow(roughLit, 0.62) * termMask;
+            const ndl = pnx * lx + pny * ly + pnz * lz;
+            // Silky powdery lunar terminator falloff (bright velvet sunlit limb -> soft poetic shadow roll)
+            const lit = clamp((baseNdl + 0.04) / 1.04, 0, 1);
+            const microLit = clamp((ndl + 0.04) / 1.04, 0, 1);
+            const shade = Math.pow(lit * 0.72 + microLit * 0.28, 0.52) * clamp((baseNdl + 0.05) / 0.16, 0, 1);
 
-            const mareField = fbm(nx * 2.1 + 1.4, ny * 2.1 + 2.2, 4);
-            const fineGrain = (hash2(px * 0.8, py * 0.8) - 0.5) * 0.035;
-            const albedo = clamp(0.32 + Math.pow(clamp((mareField - 0.32) * 1.45, 0, 1), 1.2) * 0.68 + fineGrain, 0.24, 1.0);
+            // Albedo: luminous platinum-ivory highlands (0.94) vs smooth dark-slate basalt Maria (0.44)
+            const maria = mareDensity(nx, ny);
+            const highlandDetail = (fbm(nx * 9.0 + 5.2, ny * 9.0 - 1.8, 3) - 0.5) * 0.12;
+            // Subtle Tycho southern highland brightness glow (0.14, 0.66)
+            const tyD = Math.hypot(nx - 0.18, ny - 0.62);
+            const tyGlow = Math.exp(-tyD * tyD * 32) * 0.14;
+            const grain = (hash2(px * 0.9, py * 0.9) - 0.5) * 0.022;
+            const albedo = clamp(0.92 - maria * 0.78 + highlandDetail * (1 - maria) + tyGlow + grain, 0.36, 1.0);
 
-            const earthshine = (1 - termMask) * (0.016 + 0.022 * Math.pow(1 - nz, 2.4));
-            const lum = clamp(shade * albedo * 1.18 + earthshine, 0, 1);
-            const edgeAA = clamp((1 - Math.sqrt(r2)) * 65, 0, 1);
+            // Soft limb darkening + subtle cool-slate earthshine on dark hemisphere
+            const limbSoft = 0.86 + 0.14 * Math.pow(nz, 0.35);
+            const earthshine = (1 - clamp((baseNdl + 0.08) / 0.22, 0, 1)) * (0.024 + 0.028 * Math.pow(1 - nz, 2.2));
+            const lum = clamp(shade * albedo * limbSoft * 1.04 + earthshine, 0, 1);
+            const edgeAA = clamp((1 - Math.sqrt(r2)) * 72, 0, 1);
 
-            ld[idx]     = Math.round(clamp(lum * 242 + earthshine * 105, 0, 255));
-            ld[idx + 1] = Math.round(clamp(lum * 236 + earthshine * 128, 0, 255));
-            ld[idx + 2] = Math.round(clamp(lum * 224 + earthshine * 176, 0, 255));
+            // Warm silver-ivory highlights -> cool pearl-slate midtones -> deep midnight earthshine
+            ld[idx]     = Math.round(clamp(lum * 246 + earthshine * 95, 0, 255));
+            ld[idx + 1] = Math.round(clamp(lum * 241 + earthshine * 122, 0, 255));
+            ld[idx + 2] = Math.round(clamp(lum * 230 + earthshine * 172, 0, 255));
             ld[idx + 3] = Math.round(edgeAA * 255);
           }
         }
@@ -2122,33 +2148,46 @@
         } else if (b.kind === 'luna') {
           // 04 / LUNA 6 — Monumental Cropped Apollo Hasselblad Lunar Limb + Raking Regolith Relief + Brass Ephemeris
           ctx.save();
-          // Architectural monumental scale cropped off the left edge with clean headroom below top metadata
-          const moonR = mobile ? c.w * 0.64 : c.w * 0.74;
-          const mx = c.x + c.w * 0.12;
-          const my = artTop + artH * 0.54;
+          // Serene fine-art lunar portrait poised in the darkroom column (full circular poise, luminous crescent)
+          const moonR = mobile ? c.w * 0.37 : Math.min(c.w * 0.39, artH * 0.34);
+          const mx = cx - (mobile ? 10 : 12);
+          const my = artTop + artH * 0.48;
 
-          // Whisper darkroom lunar limb aureole
-          const aureole = ctx.createRadialGradient(mx + moonR * 0.52, my - moonR * 0.14, moonR * 0.65, mx, my, moonR * 1.48);
-          aureole.addColorStop(0, 'rgba(236,230,216,0.16)');
-          aureole.addColorStop(0.45, 'rgba(176,194,224,0.05)');
+          // Poetic winter-night moonlight aureole (soft silver-ivory atmospheric mist around lit crescent)
+          const aureole = ctx.createRadialGradient(mx + moonR * 0.48, my - moonR * 0.12, moonR * 0.62, mx, my, moonR * 1.72);
+          aureole.addColorStop(0, 'rgba(244,238,224,0.18)');
+          aureole.addColorStop(0.38, 'rgba(182,202,232,0.065)');
           aureole.addColorStop(1, 'rgba(0,0,0,0)');
           ctx.fillStyle = aureole;
-          ctx.beginPath(); ctx.arc(mx, my, moonR * 1.48, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(mx, my, moonR * 1.72, 0, Math.PI * 2); ctx.fill();
 
-          // Draw cached 3D heightmap-shaded Apollo silver-gelatin Moon (zero vector circle craters!)
+          // Preload high-resolution telescopic silver-gelatin Moon plate (falls back seamlessly to procedural plate until loaded)
+          if (!window.__wtLunaImg) {
+            const li = new Image();
+            li.decoding = 'async';
+            li.src = 'assets/img/luna-plate.webp?v=20261223m25';
+            window.__wtLunaImg = li;
+          }
+          const lunaSrc = (window.__wtLunaImg && window.__wtLunaImg.complete && window.__wtLunaImg.naturalWidth > 0)
+            ? window.__wtLunaImg
+            : plates.luna;
+
           ctx.save();
           ctx.translate(mx, my);
-          ctx.rotate(Math.sin(tSec * 0.16) * 0.018);
-          ctx.drawImage(plates.luna, -moonR, -moonR, moonR * 2, moonR * 2);
+          ctx.rotate(Math.sin(tSec * 0.12) * 0.014);
+          ctx.beginPath(); ctx.arc(0, 0, moonR, 0, Math.PI * 2); ctx.clip();
+          ctx.drawImage(lunaSrc, -moonR, -moonR, moonR * 2, moonR * 2);
           ctx.restore();
 
-          // Crisp silver-ivory sunlit crescent rim highlight
-          const rimG = ctx.createLinearGradient(mx + moonR * 0.6, my - moonR, mx + moonR, my + moonR * 0.8);
-          rimG.addColorStop(0, 'rgba(255,252,244,0.72)');
-          rimG.addColorStop(0.55, 'rgba(232,226,214,0.38)');
-          rimG.addColorStop(1, 'rgba(168,184,212,0.08)');
+          // Whisper earthshine outline + luminous sunlit limb edge
+          ctx.strokeStyle = 'rgba(176,198,232,0.12)'; ctx.lineWidth = 0.6;
+          ctx.beginPath(); ctx.arc(mx, my, moonR, 0, Math.PI * 2); ctx.stroke();
+          const rimG = ctx.createLinearGradient(mx + moonR * 0.5, my - moonR, mx + moonR, my + moonR * 0.8);
+          rimG.addColorStop(0, 'rgba(255,253,246,0.76)');
+          rimG.addColorStop(0.55, 'rgba(236,230,218,0.40)');
+          rimG.addColorStop(1, 'rgba(168,186,216,0.06)');
           ctx.strokeStyle = rimG; ctx.lineWidth = 0.85;
-          ctx.beginPath(); ctx.arc(mx, my, moonR, -Math.PI * 0.44, Math.PI * 0.42); ctx.stroke();
+          ctx.beginPath(); ctx.arc(mx, my, moonR, -Math.PI * 0.45, Math.PI * 0.43); ctx.stroke();
 
           // Precision Haute-Horlogerie Brass Ephemeris Vernier along right margin (29.53 D)
           const ruleX = c.x + c.w - (mobile ? 16 : 24);
