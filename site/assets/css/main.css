@@ -741,7 +741,7 @@ html.js .news li:nth-child(1){--i:0}html.js .news li:nth-child(2){--i:1}html.js 
 .paper[data-paper="p4"] .paper-fig::after{content:"FIG. 04 · ERASURE"}
 .paper[data-paper="p5"] .paper-fig::after{content:"FIG. 05 · READOUT"}
 .paper[data-paper="p6"] .paper-fig::after{content:"FIG. 06 · PROTOCOL"}
-.paper[data-paper="p7"] .paper-fig::after{content:"FIG. 07 · IN PREPARATION"}
+.paper[data-paper="p7"] .paper-fig::after{content:"FIG. 07 · CROSS-PROBING"}
 
 /* Reserved paper slot (p7 / WIP drafting plate) */
 .paper-wip{border-style:dashed}

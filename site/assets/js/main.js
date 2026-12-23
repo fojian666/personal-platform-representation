@@ -465,7 +465,7 @@
   // box before the (lazy-inserted) image decodes instead of shifting the layout.
   const PAPER_IMG_DIMS = {
     p1: [1500, 636], p2: [1500, 628], p3: [1500, 517],
-    p4: [1500, 500], p5: [1500, 1063], p6: [1500, 638]
+    p4: [1500, 500], p5: [1500, 1063], p6: [1500, 638], p7: [1500, 602]
   };
 
   /* ------------------------------------------------------------
@@ -4085,7 +4085,7 @@
       { id: 'p4', num: '04', cluster: 'geometry', rx: 0.66, ry: 0.3, mx: 0.73, my: 0.52 },
       { id: 'p5', num: '05', cluster: 'geometry', rx: 0.76, ry: 0.62, mx: 0.28, my: 0.75 },
       { id: 'p6', num: '06', cluster: 'eval', rx: 0.54, ry: 0.76, mx: 0.72, my: 0.76 },
-      { id: 'p7', num: '07', cluster: 'eval', wip: true, rx: 0.84, ry: 0.36, mx: 0.50, my: 0.90 }
+      { id: 'p7', num: '07', cluster: 'eval', rx: 0.84, ry: 0.36, mx: 0.50, my: 0.90 }
     ];
     const edges = [
       ['p2', 'p3', 'RGB-D / Tabletop 3D', 'RGB-D / 桌面三维几何'],
@@ -4093,7 +4093,9 @@
       ['p4', 'p5', 'Inference-Time Masking', '推理期零权重门控'],
       ['p5', 'p6', 'LLM Protocol Shift', 'LLM 协议与阈值偏移'],
       ['p4', 'p6', 'Representation Audit', '表征可审计性'],
-      ['p3', 'p6', 'Forensic Audit', '实验一致性审计']
+      ['p3', 'p6', 'Forensic Audit', '实验一致性审计'],
+      ['p6', 'p7', 'Protocol & Audit Design', '协议与可审计评测'],
+      ['p5', 'p7', 'LLM Verification Signal', 'LLM 校验与读出信号']
     ];
     let nodes = [];
 
@@ -4574,7 +4576,7 @@
       // 4. Sectors (6)
       const sectors = [
         ['#top', '00', 'Hero / Index', 'PAPER DESK', '返回顶部、粒子场与论文索引', 'Back to top, particle field & paper index', 'top hero home 顶部 首页'],
-        ['#research', '01', 'Research', 'LIQUID CHROME', '七篇论文画廊（含 1 篇撰写中预留）与交互式知识图谱', 'Seven working papers gallery (1 in preparation) & interactive knowledge graph', 'research papers 论文 研究 液态铬'],
+        ['#research', '01', 'Research', 'LIQUID CHROME', '七篇论文画廊与交互式知识图谱', 'Seven working papers gallery & interactive knowledge graph', 'research papers 论文 研究 液态铬'],
         ['#systems', '02', 'Systems', 'CONSTELLATION', '四个工程系统与交互星图', 'Four engineering systems & interactive starfield', 'systems 工程 系统 星图'],
         ['#ideas', '03', 'Ideas', 'HOLO CARD', '四条开放研究直觉与全息卡片', 'Four open research intuitions & holographic cards', 'ideas 想法 全息'],
         ['#methods', '04', 'Methods', 'CYBERPUNK', '方法论、能力边界与示波遥测', 'Methods, scope boundaries & oscilloscope telemetry', 'methods 方法 赛博 原则'],
@@ -5305,7 +5307,7 @@
       p4: ['p4', '04', 'centragate', 'centra', 'erasure', '擦除', '概念擦除', '扩散', 'diffusion', 'flux', '第四篇', '第4篇'],
       p5: ['p5', '05', 'unmute', '缄默', '语义', '路由', '多语言', '第五篇', '第5篇'],
       p6: ['p6', '06', 'relief', 'valence', '情绪', '效价', '评判', '协议依赖', '第六篇', '第6篇'],
-      p7: ['p7', '07', '第七篇', '第7篇', '撰写中', '预留', 'wip', 'upcoming', 'working paper 07']
+      p7: ['p7', '07', 'crossprobe', 'provenance', 'alignscore', '溯源', '交叉探测', '多智能体', '受限访问', '文本依赖', '第七篇', '第7篇']
     };
 
     function matchPapersInText(qLow) {

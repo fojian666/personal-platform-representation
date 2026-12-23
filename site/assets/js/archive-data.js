@@ -175,30 +175,32 @@
       tags: ["读出依赖", "最小对", "结构化诱发", "构念效度", "外部验证"]
     },
     p7: {
-      wip: true,
       num: "07",
-      kicker: "撰写中 / IN PREPARATION",
-      title: "Working Paper 07",
-      subtitle: "第 7 篇工作论文 · 撰写中预留位",
-      status: "撰写中 / 槽位预留",
-      pdf: "",
-      img: "",
-      video: "",
-      alt: "第 7 篇工作论文预留槽位",
-      caption: "Reserved slot for Working Paper 07 — figure, full PDF, and demo video will be mounted upon manuscript completion.",
-      problem: "第 7 篇工作论文正在撰写与实验收口中。此页面与编号 07 / 07 槽位已提前预留，待题目、主图、关键实验指标、全文 PDF 与演示视频就绪后即可原地替换发布。",
+      kicker: "多智能体 / 文本溯源",
+      title: "CrossProbe",
+      subtitle: "Same Facts, Same Source? 受限访问下的多智能体文本依赖交叉探测",
+      status: "工作论文 / 完整成稿",
+      pdf: "papers/p7-crossprobe.pdf",
+      img: "assets/img/p7-crossprobe.webp",
+      video: "videos/p7-crossprobe.mp4",
+      videoPreview: "videos/p7-crossprobe-preview.mp4",
+      videoCaption: "演示视频：受限访问交叉探测协议、主测试 AUROC 与 2×2 角色互换消融、9 配置跨家族稳健性与分诊结论（30s）。",
+      alt: "受限访问接口与 CrossProbe 单轮双向交叉探测协议总览：私有报道、摘要加四条非标题具体细节与固定 8 次互验",
+      caption: "Figure 1: Restricted-access interface and CrossProbe one-round reciprocal protocol — each agent holds one private article (<=768 tokens), exposes a summary plus 4 concrete non-headline details, and cross-verifies peer details under an 8-call budget.",
+      problem: "两篇报道可以在所有主要事实上完全一致，却来自各自独立的采写。当每个本地智能体只能私有持有单篇报道、协调者无法集中读取全文时，仅靠简短公开摘要很难区分“同源改写”与“独立报道”。我们形式化定义了受限访问文本溯源探测问题，并追问：双向细节交叉验证能否显著提升排序，以及排序提升是否足以支撑自动合并？",
       approach: [
-        "画廊卡片、详情抽屉、双语数据与知识图谱预留节点均已打通，后续只需填入正式元数据与素材。",
-        "静态资源接口已就绪：支持直接挂载主图（WebP）、全文 PDF（/papers/p7-*.pdf）与 30 秒演示视频（/videos/p7-*.mp4）。",
-        "在正式成稿接入前，本槽位不会参与批量 BibTeX 引用导出，以免产生占位引用。"
+        "CrossProbe 单轮双向协议：每个智能体私有持有单篇报道（≤768 词元），仅公开摘要与 4 条具体、非标题的细粒度事实槽位，并在固定 8 次调用预算下对同伴提出的细节做双向交叉核验。",
+        "跨家族严格评测：在自然同事件新闻对（Main Test N=97，81 簇）及两套外部迁移子集（Ext-Det N=89、Ext-Unl 9+/19-）上，横向评测 9 组开源配置（8 个不同检查点、覆盖 Qwen2.5 / Qwen3 / OLMo / Phi / Mistral 五大族系），并与同披露被动基线、匹配预算通用探测及 AlignScore（Track A）系统对比。",
+        "机制消融与分诊边界：通过 Qwen2.5-7B 与 OLMo-7B 的 2×2 提取器—核验器角色互换与有效槽位覆盖消融，证明受限访问性能主要由提取质量与有效槽位覆盖驱动；同时以训练集冻结阈值检验严格自动合并门控，明确将“事实佐证、成对排序、自动合并”三层决策解耦。"
       ],
       metrics: [
-        ["07 / 07", "研究档案预留编号"],
-        ["IN PREP", "论文撰写与实验收口中"],
-        ["READY", "图文 / PDF / 演示视频挂载接口已就绪"]
+        ["70.92% vs 62.21%", "9 配置宏平均 AUROC：9/9 胜 AlignScore (+8.71 pp)，9/9 胜被动基线 (+6.61 pp)"],
+        ["82.27% vs 71.20%", "主模型 Qwen2.5-7B (BF16) Main Test AUROC，显著领先 LLM Judge 与通用探测 (70.23%)"],
+        ["96.63% (86/89)", "主模型外部检出集 Ext-Det 召回率；外部未链接集 Ext-Unl AUROC 达 94.74%"],
+        ["1 / 9 配置通过", "严格自动合并联合门控（且置信区间跨零）：证明应部署为人工分诊层而非无监督自动合并"]
       ],
-      output: "槽位预留中；成稿后将同步更新画廊卡片、详情页、知识图谱连边与 BibTeX 引用。",
-      tags: ["撰写中", "预留槽位", "待接入 PDF", "待接入演示"]
+      output: "工作论文完整成稿（含 ACL 匿名版、UNMUTE 风格英文署名版与中文 KaTeX 复刻版），覆盖 9 组开源配置、2×2 机制消融与受限访问溯源三轴报告规范。",
+      tags: ["受限访问溯源", "单轮 8 次互验", "9 配置 5 模型家族", "2×2 角色消融", "分诊与合并解耦"]
     }
   };
 
@@ -372,30 +374,32 @@
       tags: ["Readout dependence", "Minimal pairs", "Structured elicitation", "Construct validity", "External validation"]
     },
     p7: {
-      wip: true,
       num: "07",
-      kicker: "In Preparation",
-      title: "Working Paper 07",
-      subtitle: "Seventh Working Paper · Reserved Slot",
-      status: "In preparation / slot reserved",
-      pdf: "",
-      img: "",
-      video: "",
-      alt: "Reserved slot for Working Paper 07",
-      caption: "Reserved slot for Working Paper 07 — figure, full PDF, and demo video will be mounted upon manuscript completion.",
-      problem: "Working Paper 07 is currently in progress. This 07 / 07 slot is reserved across the gallery, detail drawer, bilingual data store, and knowledge graph so the finished manuscript can drop straight into place.",
+      kicker: "Multi-Agent NLP / Provenance",
+      title: "CrossProbe",
+      subtitle: "Same Facts, Same Source? Multi-Agent Cross-Probing for Textual Dependence under Restricted Access",
+      status: "Working paper / draft complete",
+      pdf: "papers/p7-crossprobe.pdf",
+      img: "assets/img/p7-crossprobe.webp",
+      video: "videos/p7-crossprobe.mp4",
+      videoPreview: "videos/p7-crossprobe-preview.mp4",
+      videoCaption: "Demo video: restricted-access cross-probing protocol, primary AUROC & 2x2 role-swap ablation, 9-config robustness, and triage takeaways (30s).",
+      alt: "Restricted-access interface and CrossProbe one-round reciprocal protocol across siloed local agents",
+      caption: "Figure 1: Restricted-access interface and CrossProbe one-round reciprocal protocol — each agent holds one private article (<=768 tokens), exposes a summary plus 4 concrete non-headline details, and cross-verifies peer details under an 8-call budget.",
+      problem: "Two news reports can agree on every major fact yet come from independent reporting. When local agents hold siloed articles and a coordinator cannot centralize full texts, comparing brief public disclosures struggles to separate rewrites from independent coverage. We formalize restricted-access provenance probing and ask whether reciprocal detail verification improves ranking—and whether better ranking translates into reliable automatic merging.",
       approach: [
-        "Gallery card, modal drawer, bilingual data entries, and knowledge-graph node are wired and ready for drop-in replacement.",
-        "Asset slots are ready for a lead figure (WebP), hosted full-text PDF (/papers/p7-*.pdf), and 30s demo video (/videos/p7-*.mp4).",
-        "Excluded from bulk BibTeX export while in preparation so no placeholder citations are generated."
+        "CrossProbe one-round reciprocal protocol: each agent holds one private article (<=768 tokens), exposes a public summary plus four concrete, non-headline details, and cross-verifies the peer's details under a fixed eight-call budget.",
+        "Cross-family evaluation: tested across nine open-weight configurations (eight distinct checkpoints spanning Qwen2.5, Qwen3, OLMo, Phi, and Mistral) on natural same-event news pairs (Main Test N=97, 81 clusters) and stratified external transfer splits (Ext-Det N=89; Ext-Unl 9+/19-), benchmarked against passive baselines, matched-verifier generic probing, and same-disclosure AlignScore.",
+        "Mechanism ablation & triage framing: a 2x2 extractor-verifier role swap (Qwen2.5-7B vs. OLMo-7B) and valid-slot ablation show performance is driven far more by extraction quality than verifier choice, while frozen-threshold testing separates factual corroboration, pairwise ranking, and automated merge decisions."
       ],
       metrics: [
-        ["07 / 07", "Reserved archive slot"],
-        ["IN PREP", "Manuscript & experiments in progress"],
-        ["READY", "Figure, PDF & demo video hooks ready"]
+        ["70.92% vs 62.21%", "9-config macro AUROC: beats AlignScore in 9/9 (+8.71 pp) and passive baselines in 9/9 (+6.61 pp)"],
+        ["82.27% vs 71.20%", "Primary Qwen2.5-7B (BF16) Main Test AUROC vs. LLM Judge and generic probing (70.23%)"],
+        ["96.63% (86/89)", "Primary Ext-Det recall; 94.74% AUROC on External Unlinked (9+/19-)"],
+        ["1 / 9 configs", "Underpowered directional pass on the strict merge gate—deploy as a triage layer, not auto-merge"]
       ],
-      output: "Slot reserved; will populate gallery card, detail drawer, graph edges, and BibTeX entry once the draft is finalized.",
-      tags: ["In preparation", "Reserved slot", "PDF pending", "Demo pending"]
+      output: "Complete working paper (ACL anonymous, signed English full version, and Chinese KaTeX replica) with 9-config evaluation, 2x2 mechanism ablations, and three-axis provenance reporting guidelines.",
+      tags: ["Restricted-access provenance", "8-call reciprocal probe", "9 configs · 5 families", "2x2 role ablation", "Triage vs. auto-merge"]
     }
   };
 
