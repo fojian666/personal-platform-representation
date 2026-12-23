@@ -890,56 +890,46 @@
 
         ctx.globalAlpha = colP;
 
-        // Top metadata row (skip inner seam on mobile)
-        if (!mobile || i < 2) {
-          const topY = c.y + (mobile ? 22 : 44) + (c.y === 0 ? quadTopInset : 0);
-          ctx.fillStyle = 'rgba(222,238,255,0.90)';
-          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-          ctx.font = `600 ${mobile ? 10 : 11.5}px ${uiFont}`;
-          ctx.fillText(`${el.z} / ${el.sym}`, padX, topY);
-
-          if (!mobile) {
-            ctx.fillStyle = 'rgba(176,206,248,0.58)';
-            ctx.textAlign = 'right';
-            ctx.font = `500 10px ${uiFont}`;
-            ctx.fillText(el.cfg, rightX - 20, topY);
-          }
-          drawFourPointStar(ctx, rightX - 6, topY, mobile ? 7 : 8.5, 'rgba(218,236,255,0.82)');
-        }
-
-        // Upper focal band: high-precision quantum / crystallographic instrument emblem
-        const by = mobile ? (i < 2 ? c.y + c.h * 0.48 : c.y + c.h * 0.56) : (H * 0.235 + quadTopInset * 0.35);
-        const br = mobile ? 42 : Math.min(c.w * 0.245, 86);
+        // Full-bleed unframed macro optical-sculpture stage (fills entire column like GPT panorama)
+        const focalY = mobile ? (i < 2 ? c.y + c.h * 0.52 : c.y + c.h * 0.44) : (H * 0.43);
+        const spanW = c.w;
+        const spanH = c.h;
+        const scR = mobile ? Math.min(spanW, spanH) * 0.42 : Math.min(spanW * 0.44, H * 0.28);
 
         ctx.save();
-        ctx.translate(cx, by);
-
-        // Soft element-tinted radial halo
-        const halo = ctx.createRadialGradient(0, 0, br * 0.08, 0, 0, br * 1.48);
-        halo.addColorStop(0, el.glow);
-        halo.addColorStop(0.55, 'rgba(145,188,255,0.06)');
-        halo.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = halo;
-        ctx.beginPath(); ctx.arc(0, 0, br * 1.48, 0, Math.PI * 2); ctx.fill();
-
-        // Precision observatory instrument bezel ring (hairline ticks every 15deg)
-        const bezelR = br * 1.14;
-        ctx.strokeStyle = 'rgba(195,222,255,0.16)'; ctx.lineWidth = 0.85;
-        ctx.beginPath(); ctx.arc(0, 0, bezelR, 0, Math.PI * 2); ctx.stroke();
-        ctx.beginPath();
-        for (let d = 0; d < 24; d++) {
-          const a = (d * Math.PI) / 12;
-          const major = d % 6 === 0;
-          const r0 = bezelR - (major ? 6 : 3);
-          ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
-          ctx.lineTo(Math.cos(a) * bezelR, Math.sin(a) * bezelR);
-        }
-        ctx.stroke();
-
         if (el.kind === 'carbon') {
-          // 06 / C (SOLID) — Rotating 3D Faceted Diamond Prism + Spectral Dispersion Caustics
-          const yaw = tSec * 0.44;
-          const tilt = 0.28 + 0.08 * Math.sin(tSec * 0.65);
+          // 06 / C (SOLID) — Full-Bleed Giant 3D Cut-Diamond Monolith + Prismatic Caustic Dispersion Beams
+          const bgWash = ctx.createRadialGradient(cx, focalY, scR * 0.1, cx, focalY, Math.max(spanW, spanH) * 0.78);
+          bgWash.addColorStop(0, 'rgba(135,195,255,0.22)');
+          bgWash.addColorStop(0.45, 'rgba(42,78,150,0.12)');
+          bgWash.addColorStop(1, 'rgba(4,8,18,0)');
+          ctx.fillStyle = bgWash;
+          ctx.fillRect(c.x, c.y, spanW, spanH);
+
+          // Dramatic diagonal prism light shaft slashing across the full column
+          ctx.save();
+          ctx.translate(cx, focalY);
+          const shaftShift = Math.sin(tSec * 0.6) * spanW * 0.08;
+          for (let r = 0; r < 9; r++) {
+            const ra = -tSec * 0.16 + (r * Math.PI * 2) / 9 + Math.sin(tSec * 0.8 + r) * 0.07;
+            const len = Math.max(spanW, spanH) * (0.62 + 0.18 * Math.sin(tSec * 1.4 + r * 1.3));
+            const x2 = Math.cos(ra) * len + shaftShift, y2 = Math.sin(ra) * len;
+            const cg = ctx.createLinearGradient(0, 0, x2, y2);
+            const col = r % 4 === 0 ? 'rgba(110,224,255,0.46)'
+              : r % 4 === 1 ? 'rgba(210,165,255,0.36)'
+              : r % 4 === 2 ? 'rgba(255,255,255,0.44)'
+              : 'rgba(140,185,255,0.30)';
+            cg.addColorStop(0.08, col);
+            cg.addColorStop(0.55, col.replace(/0\.\d+\)/, '0.12)'));
+            cg.addColorStop(1, 'rgba(120,180,255,0)');
+            ctx.strokeStyle = cg;
+            ctx.lineWidth = r % 3 === 0 ? (mobile ? 4.5 : 8.5) : (mobile ? 1.8 : 3.2);
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(x2, y2); ctx.stroke();
+          }
+
+          // Giant rotating 3D brilliant-cut diamond monolith (octagonal girdle + crown table + deep pavilion)
+          const yaw = tSec * 0.42;
+          const tilt = 0.24 + 0.10 * Math.sin(tSec * 0.68);
           const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
           const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
           const proj = (x, y, z) => {
@@ -947,42 +937,31 @@
             const rz = x * sinY + z * cosY;
             const ry = y * cosT - rz * sinT;
             const rz2 = y * sinT + rz * cosT;
-            const sc = br / (2.75 - rz2 * 0.42);
+            const sc = scR * 1.28 / (2.55 - rz2 * 0.44);
             return { x: rx * sc, y: ry * sc, z: rz2, rx, ry, rz: rz2 };
           };
 
-          // Refracted chromatic dispersion caustic rays behind the diamond
-          for (let r = 0; r < 6; r++) {
-            const ra = -tSec * 0.14 + (r * Math.PI) / 3 + Math.sin(tSec * 0.9 + r) * 0.08;
-            const len = br * (0.98 + 0.22 * Math.sin(tSec * 1.3 + r * 1.6));
-            const x2 = Math.cos(ra) * len, y2 = Math.sin(ra) * len;
-            const cg = ctx.createLinearGradient(0, 0, x2, y2);
-            const tint = r % 3 === 0 ? 'rgba(138,216,255,0.44)' : r % 3 === 1 ? 'rgba(206,184,255,0.34)' : 'rgba(242,248,255,0.40)';
-            cg.addColorStop(0.25, tint);
-            cg.addColorStop(1, 'rgba(140,190,255,0)');
-            ctx.strokeStyle = cg;
-            ctx.lineWidth = r % 2 === 0 ? 2.4 : 1.3;
-            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(x2, y2); ctx.stroke();
+          const nSides = 8;
+          const table = [], girdle = [];
+          for (let k = 0; k < nSides; k++) {
+            const a = (k * Math.PI * 2) / nSides;
+            table.push(proj(Math.cos(a) * 0.72, -1.18, Math.sin(a) * 0.72));
+            girdle.push(proj(Math.cos(a + Math.PI / nSides) * 1.48, -0.26, Math.sin(a + Math.PI / nSides) * 1.48));
           }
+          const apexBot = proj(0, 1.98, 0);
+          const tableCenter = proj(0, -1.18, 0);
 
-          const apexTop = proj(0, -1.85, 0);
-          const apexBot = proj(0, 1.95, 0);
-          const girdle = [];
-          for (let k = 0; k < 6; k++) {
-            const a = (k * Math.PI) / 3;
-            girdle.push(proj(Math.cos(a) * 1.32, -0.10, Math.sin(a) * 1.32));
-          }
-
-          // Painter-sorted 12 diamond facets (6 crown + 6 pavilion)
           const faces = [];
-          for (let k = 0; k < 6; k++) {
-            const v1 = girdle[k], v2 = girdle[(k + 1) % 6];
-            faces.push({ pts: [apexTop, v1, v2], z: (apexTop.z + v1.z + v2.z) / 3, crown: true, idx: k });
-            faces.push({ pts: [apexBot, v2, v1], z: (apexBot.z + v1.z + v2.z) / 3, crown: false, idx: k });
+          for (let k = 0; k < nSides; k++) {
+            const kn = (k + 1) % nSides;
+            faces.push({ pts: [tableCenter, table[k], table[kn]], z: (tableCenter.z + table[k].z + table[kn].z) / 3, kind: 'table' });
+            faces.push({ pts: [table[k], girdle[k], table[kn]], z: (table[k].z + girdle[k].z + table[kn].z) / 3, kind: 'crown' });
+            faces.push({ pts: [table[kn], girdle[k], girdle[kn]], z: (table[kn].z + girdle[k].z + girdle[kn].z) / 3, kind: 'crown' });
+            faces.push({ pts: [apexBot, girdle[kn], girdle[k]], z: (apexBot.z + girdle[kn].z + girdle[k].z) / 3, kind: 'pav' });
           }
           faces.sort((a, b) => a.z - b.z);
-          const lx = Math.cos(tSec * 0.55) * 0.65, ly = -0.62, lz = 0.72;
-          let bestPt = apexTop, bestL = -1;
+          const lx = Math.cos(tSec * 0.65) * 0.72, ly = -0.58, lz = 0.74;
+          let glintPt = table[0], glintScore = -1;
           faces.forEach(fc => {
             const [p0, p1, p2] = fc.pts;
             const ux = p1.rx - p0.rx, uy = p1.ry - p0.ry, uz = p1.rz - p0.rz;
@@ -991,247 +970,382 @@
             const nl = Math.hypot(nx, ny, nz) || 1;
             nx /= nl; ny /= nl; nz /= nl;
             const lit = clamp(Math.abs(nx * lx + ny * ly + nz * lz), 0, 1);
-            const isFront = fc.z > -0.12;
+            const spec = Math.pow(lit, 3.2);
+            const isFront = fc.z > -0.18;
             ctx.beginPath();
             ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.closePath();
             if (isFront) {
               const fg = ctx.createLinearGradient(p0.x, p0.y, (p1.x + p2.x) * 0.5, (p1.y + p2.y) * 0.5);
-              const baseA = fc.crown ? (0.14 + lit * 0.54) : (0.08 + lit * 0.34);
-              fg.addColorStop(0, `rgba(232,244,255,${baseA.toFixed(3)})`);
-              fg.addColorStop(0.6, `rgba(116,174,242,${(baseA * 0.55).toFixed(3)})`);
-              fg.addColorStop(1, `rgba(18,34,66,${(0.32 + (1 - lit) * 0.28).toFixed(3)})`);
-              ctx.fillStyle = fg;
-              ctx.fill();
-              ctx.strokeStyle = `rgba(225,242,255,${(0.34 + lit * 0.54).toFixed(3)})`;
-              ctx.lineWidth = 1.05;
+              if (fc.kind === 'table') {
+                fg.addColorStop(0, `rgba(248,252,255,${(0.32 + spec * 0.62).toFixed(3)})`);
+                fg.addColorStop(1, `rgba(135,205,255,${(0.18 + lit * 0.35).toFixed(3)})`);
+              } else if (fc.kind === 'crown') {
+                fg.addColorStop(0, `rgba(235,246,255,${(0.22 + spec * 0.72).toFixed(3)})`);
+                fg.addColorStop(0.55, `rgba(115,185,255,${(0.14 + lit * 0.40).toFixed(3)})`);
+                fg.addColorStop(1, `rgba(14,28,58,${(0.36 + (1 - lit) * 0.34).toFixed(3)})`);
+              } else {
+                fg.addColorStop(0, `rgba(160,218,255,${(0.14 + spec * 0.56).toFixed(3)})`);
+                fg.addColorStop(0.65, `rgba(42,84,158,${(0.24 + lit * 0.25).toFixed(3)})`);
+                fg.addColorStop(1, 'rgba(8,16,36,0.68)');
+              }
+              ctx.fillStyle = fg; ctx.fill();
+              ctx.strokeStyle = `rgba(232,246,255,${(0.28 + lit * 0.62).toFixed(3)})`;
+              ctx.lineWidth = fc.kind === 'table' ? 1.35 : 1.0;
               ctx.stroke();
-              if (fc.crown && lit > bestL) { bestL = lit; bestPt = p1; }
+              if (fc.kind !== 'pav' && spec > glintScore) { glintScore = spec; glintPt = p1; }
             } else {
-              ctx.strokeStyle = 'rgba(155,202,255,0.16)';
-              ctx.lineWidth = 0.7;
-              ctx.stroke();
+              ctx.strokeStyle = 'rgba(135,192,255,0.16)'; ctx.lineWidth = 0.7; ctx.stroke();
             }
           });
-          drawFourPointStar(ctx, apexTop.x, apexTop.y, br * (0.17 + 0.05 * Math.sin(tSec * 2.2)), '#ffffff');
-          if (bestL > 0.35) drawFourPointStar(ctx, bestPt.x, bestPt.y, br * 0.14 * bestL, 'rgba(195,234,255,0.95)');
+
+          // Razor-sharp diamond specular star flares + drifting crystal dust
+          drawFourPointStar(ctx, glintPt.x, glintPt.y, scR * (0.28 + 0.16 * glintScore), '#ffffff');
+          drawFourPointStar(ctx, apexBot.x, apexBot.y, scR * (0.16 + 0.06 * Math.sin(tSec * 2.6)), 'rgba(185,232,255,0.92)');
+          for (let d = 0; d < 14; d++) {
+            const da = hash01(d * 17 + 1) * Math.PI * 2 + tSec * 0.12;
+            const dr = scR * (0.85 + hash01(d * 31 + 5) * 0.75);
+            const tw = 0.35 + 0.65 * Math.sin(tSec * 2.8 + d * 1.9);
+            ctx.fillStyle = d % 3 === 0 ? `rgba(185,235,255,${(0.75 * tw).toFixed(3)})` : `rgba(255,255,255,${(0.65 * tw).toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(Math.cos(da) * dr, Math.sin(da) * dr, mobile ? 1.2 : 1.8, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
 
         } else if (el.kind === 'neon') {
-          // 10 / Ne (GAS DISCHARGE) — Bent Quartz Neon Glass Infinity Tube + Liquid-Chrome Electrode Caps + Advancing Striations
-          const cyc = (tSec * 0.24) % 1;
-          const flick = (cyc > 0.88 && cyc < 0.90) || (cyc > 0.92 && cyc < 0.935) ? 0.62 : (0.94 + 0.06 * Math.sin(tSec * 7.5));
-          const tubePt = u => {
-            const a = u * Math.PI * 2;
-            const wobble = 1 + 0.025 * Math.sin(tSec * 1.4);
-            return [
-              Math.sin(a) * br * 0.94 * wobble,
-              Math.sin(2 * a) * br * 0.48 * wobble
-            ];
-          };
+          // 10 / Ne (GAS DISCHARGE) — Full-Column Neon Light Sculpture + Fluted Glass Refraction + High-Voltage Striations
+          const cyc = (tSec * 0.26) % 1;
+          const flick = (cyc > 0.87 && cyc < 0.892) || (cyc > 0.915 && cyc < 0.93) ? 0.56 : (0.93 + 0.07 * Math.sin(tSec * 8.2));
 
-          ctx.save();
-          ctx.rotate(-0.24 + Math.sin(tSec * 0.55) * 0.05);
+          // Deep saturated neon crimson-magenta atmospheric wall wash
+          const wall = ctx.createRadialGradient(cx, focalY, scR * 0.12, cx, focalY, Math.max(spanW, spanH) * 0.76);
+          wall.addColorStop(0, `rgba(255,74,42,${(0.42 * flick).toFixed(3)})`);
+          wall.addColorStop(0.38, `rgba(235,36,88,${(0.24 * flick).toFixed(3)})`);
+          wall.addColorStop(0.72, `rgba(88,12,48,${(0.16 * flick).toFixed(3)})`);
+          wall.addColorStop(1, 'rgba(6,4,14,0)');
+          ctx.fillStyle = wall;
+          ctx.fillRect(c.x, c.y, spanW, spanH);
 
-          // Subtle glass-tube ambient crimson-orange wash
-          const nw = ctx.createRadialGradient(0, 0, br * 0.1, 0, 0, br * 1.18);
-          nw.addColorStop(0, `rgba(255,82,48,${(0.24 * flick).toFixed(3)})`);
-          nw.addColorStop(0.55, `rgba(255,58,76,${(0.10 * flick).toFixed(3)})`);
-          nw.addColorStop(1, 'rgba(255,48,38,0)');
-          ctx.fillStyle = nw;
-          ctx.beginPath(); ctx.arc(0, 0, br * 1.18, 0, Math.PI * 2); ctx.fill();
-
-          const traceTube = () => {
-            ctx.beginPath();
-            const steps = 84;
-            for (let s = 0; s <= steps; s++) {
-              const [px, py] = tubePt(s / steps);
-              if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-            }
-            ctx.closePath();
-          };
-
-          // Multi-layer luminous neon glass tube (zero shadowBlur)
-          ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-          traceTube();
-          ctx.strokeStyle = `rgba(255,62,38,${(0.18 * flick).toFixed(3)})`; ctx.lineWidth = mobile ? 14 : 22; ctx.stroke();
-          traceTube();
-          ctx.strokeStyle = `rgba(255,94,54,${(0.42 * flick).toFixed(3)})`; ctx.lineWidth = mobile ? 7.5 : 11.5; ctx.stroke();
-          traceTube();
-          ctx.strokeStyle = `rgba(255,154,110,${(0.86 * flick).toFixed(3)})`; ctx.lineWidth = mobile ? 3.4 : 5.0; ctx.stroke();
-          traceTube();
-          ctx.strokeStyle = `rgba(255,248,240,${(0.98 * flick).toFixed(3)})`; ctx.lineWidth = mobile ? 1.3 : 1.9; ctx.stroke();
-
-          // Advancing positive-column glow-discharge striations inside the glass tube
-          const nStrat = 14;
-          for (let k = 0; k < nStrat; k++) {
-            const u = ((k / nStrat) + tSec * 0.24) % 1;
-            const [sx, sy] = tubePt(u);
-            const [sx2, sy2] = tubePt((u + 0.014) % 1);
-            ctx.strokeStyle = `rgba(255,255,248,${(0.85 * flick).toFixed(3)})`;
-            ctx.lineWidth = mobile ? 2.8 : 4.0;
-            ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx2, sy2); ctx.stroke();
+          // Fluted-glass vertical refraction ribs catching neon reflections across the full column
+          const nRibs = mobile ? 9 : 14;
+          const ribW = spanW / nRibs;
+          for (let r = 0; r < nRibs; r++) {
+            const rx = c.x + r * ribW;
+            const wave = 0.5 + 0.5 * Math.sin(r * 0.85 - tSec * 1.9);
+            const rg = ctx.createLinearGradient(rx, 0, rx + ribW, 0);
+            rg.addColorStop(0, 'rgba(255,255,255,0)');
+            rg.addColorStop(0.35, `rgba(255,118,86,${(0.05 + 0.09 * wave * flick).toFixed(3)})`);
+            rg.addColorStop(0.72, `rgba(255,52,118,${(0.03 + 0.06 * (1 - wave) * flick).toFixed(3)})`);
+            rg.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = rg;
+            ctx.fillRect(rx, c.y, ribW, spanH);
           }
 
-          // Liquid-chrome electrode caps mounted at tube bends (cathode & anode)
-          [0.25, 0.75].forEach((eu, ei) => {
-            const [ex, ey] = tubePt(eu);
-            const [ex2, ey2] = tubePt((eu + 0.01) % 1);
-            const ang = Math.atan2(ey2 - ey, ex2 - ex);
-            ctx.save();
-            ctx.translate(ex, ey);
-            ctx.rotate(ang);
-            const capW = mobile ? 11 : 16, capH = mobile ? 6.5 : 9.5;
-            const cg = ctx.createLinearGradient(0, -capH * 0.5, 0, capH * 0.5);
-            cg.addColorStop(0, '#eaf4ff');
-            cg.addColorStop(0.45, '#7e97bc');
-            cg.addColorStop(1, '#25344f');
+          ctx.save();
+          ctx.translate(cx, focalY);
+          const tubeH = mobile ? spanH * 0.33 : spanH * 0.275;
+          const tubeW = mobile ? spanW * 0.36 : spanW * 0.34;
+
+          // Architectural full-height neon tube #1: bold vertical S-helix rail (640 nm Neon Red-Orange)
+          const helixPt = u => {
+            const y = lerp(-tubeH * 1.06, tubeH * 0.92, u);
+            const x = Math.sin(u * Math.PI * 2.5 + tSec * 0.45) * tubeW * 0.68;
+            return [x, y];
+          };
+          const traceHelix = () => {
+            ctx.beginPath();
+            for (let s = 0; s <= 64; s++) {
+              const [px, py] = helixPt(s / 64);
+              if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+          };
+
+          // Architectural neon tube #2: tilted elliptical halo ring intersecting the helix (585 nm Warm Amber / Magenta)
+          const ringR1 = tubeW * 0.96, ringR2 = tubeH * 0.52;
+          const ringRot = -0.34 + Math.sin(tSec * 0.4) * 0.06;
+          const traceRing = () => {
+            ctx.beginPath();
+            ctx.ellipse(0, 0, ringR1, ringR2, ringRot, 0, Math.PI * 2);
+          };
+
+          ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+          // Render intersecting magenta-amber neon ring first
+          traceRing();
+          ctx.strokeStyle = `rgba(255,46,122,${(0.20 * flick).toFixed(3)})`; ctx.lineWidth = mobile ? 18 : 30; ctx.stroke();
+          traceRing();
+          ctx.strokeStyle = `rgba(255,92,148,${(0.46 * flick).toFixed(3)})`; ctx.lineWidth = mobile ? 8 : 13; ctx.stroke();
+          traceRing();
+          ctx.strokeStyle = `rgba(255,198,148,${(0.88 * flick).toFixed(3)})`; ctx.lineWidth = mobile ? 3.2 : 4.8; ctx.stroke();
+          traceRing();
+          ctx.strokeStyle = `rgba(255,250,242,${(0.98 * flick).toFixed(3)})`; ctx.lineWidth = mobile ? 1.3 : 1.9; ctx.stroke();
+
+          // Render foreground blazing 640nm neon-orange S-helix glass tube
+          traceHelix();
+          ctx.strokeStyle = `rgba(255,58,32,${(0.24 * flick).toFixed(3)})`; ctx.lineWidth = mobile ? 22 : 36; ctx.stroke();
+          traceHelix();
+          ctx.strokeStyle = `rgba(255,92,46,${(0.52 * flick).toFixed(3)})`; ctx.lineWidth = mobile ? 10 : 16; ctx.stroke();
+          traceHelix();
+          ctx.strokeStyle = `rgba(255,168,118,${(0.92 * flick).toFixed(3)})`; ctx.lineWidth = mobile ? 4.2 : 6.2; ctx.stroke();
+          traceHelix();
+          ctx.strokeStyle = `rgba(255,252,246,${(0.99 * flick).toFixed(3)})`; ctx.lineWidth = mobile ? 1.6 : 2.3; ctx.stroke();
+
+          // High-voltage glowing plasma discharge striations racing along both tubes
+          for (let k = 0; k < 14; k++) {
+            const u = ((k / 14) + tSec * 0.34) % 1;
+            const [sx, sy] = helixPt(u);
+            const [sx2, sy2] = helixPt(Math.min(1, u + 0.025));
+            ctx.strokeStyle = `rgba(255,255,250,${(0.92 * flick).toFixed(3)})`;
+            ctx.lineWidth = mobile ? 3.0 : 4.6;
+            ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx2, sy2); ctx.stroke();
+          }
+          for (let k = 0; k < 8; k++) {
+            const a = (k / 8) * Math.PI * 2 - tSec * 1.1;
+            const ex = Math.cos(a) * ringR1, ey = Math.sin(a) * ringR2;
+            const rx = ex * Math.cos(ringRot) - ey * Math.sin(ringRot);
+            const ry = ex * Math.sin(ringRot) + ey * Math.cos(ringRot);
+            ctx.fillStyle = `rgba(255,244,210,${(0.90 * flick).toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(rx, ry, mobile ? 2.0 : 2.9, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // Brushed liquid-chrome electrode mounts at top & bottom ends of the S-helix
+          [0, 1].forEach((eu, ei) => {
+            const [ex, ey] = helixPt(eu);
+            const capW = mobile ? 15 : 22, capH = mobile ? 9 : 13;
+            const cg = ctx.createLinearGradient(ex - capW * 0.5, ey, ex + capW * 0.5, ey);
+            cg.addColorStop(0, '#2a3852'); cg.addColorStop(0.42, '#eef5ff'); cg.addColorStop(1, '#314262');
             ctx.fillStyle = cg;
-            ctx.fillRect(-capW * 0.5, -capH * 0.5, capW, capH);
-            ctx.strokeStyle = 'rgba(230,244,255,0.72)'; ctx.lineWidth = 0.85;
-            ctx.strokeRect(-capW * 0.5, -capH * 0.5, capW, capH);
-            const sp = 0.5 + 0.5 * Math.sin(tSec * 4.5 + ei * Math.PI);
-            ctx.fillStyle = `rgba(255,222,188,${(0.75 * sp * flick).toFixed(3)})`;
-            ctx.beginPath(); ctx.arc(0, 0, mobile ? 2.0 : 2.8, 0, Math.PI * 2); ctx.fill();
-            ctx.restore();
+            ctx.fillRect(ex - capW * 0.5, ey - capH * 0.5, capW, capH);
+            ctx.strokeStyle = 'rgba(238,246,255,0.82)'; ctx.lineWidth = 1;
+            ctx.strokeRect(ex - capW * 0.5, ey - capH * 0.5, capW, capH);
+            const sp = 0.5 + 0.5 * Math.sin(tSec * 6.5 + ei * Math.PI);
+            drawFourPointStar(ctx, ex, ey, (mobile ? 8 : 13) * (0.65 + 0.45 * sp) * flick, '#fff4e4');
           });
           ctx.restore();
 
         } else if (el.kind === 'helium') {
-          // 02 / He (LIQUID) — Superfluid He-II Levitating Liquid Mirror + Frictionless Ripples + Rising Cryo Bubbles
-          for (let r = 0; r < 3; r++) {
-            const rf = (tSec * 0.34 + r / 3) % 1;
-            const rr = br * (0.56 + rf * 0.58);
-            const ra = (1 - rf) * (1 - rf) * 0.42;
-            ctx.strokeStyle = r % 2 === 0 ? `rgba(248,228,176,${ra.toFixed(3)})` : `rgba(165,220,255,${ra.toFixed(3)})`;
-            ctx.lineWidth = 1.05;
-            ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2); ctx.stroke();
-          }
+          // 02 / He (LIQUID) — Full-Column Superfluid He-II Anti-Gravity Fountain + Liquid-Mirror Wave Sea + Cryo Bubbles
+          const seaY = mobile ? c.y + c.h * 0.64 : H * 0.58;
 
-          for (let s = 0; s < 4; s++) {
-            const sa = tSec * (s % 2 === 0 ? 0.55 : -0.45) + (s * Math.PI) / 2;
-            ctx.save(); ctx.rotate(sa);
-            ctx.strokeStyle = s % 2 === 0 ? 'rgba(248,228,176,0.34)' : 'rgba(176,222,255,0.32)';
-            ctx.lineWidth = 1.0;
+          // Cryogenic golden-sapphire atmospheric aura
+          const heGlow = ctx.createRadialGradient(cx, seaY - scR * 0.5, 10, cx, seaY - scR * 0.3, Math.max(spanW, spanH) * 0.72);
+          heGlow.addColorStop(0, 'rgba(255,228,158,0.28)');
+          heGlow.addColorStop(0.42, 'rgba(92,188,255,0.18)');
+          heGlow.addColorStop(1, 'rgba(8,18,42,0)');
+          ctx.fillStyle = heGlow;
+          ctx.fillRect(c.x, c.y, spanW, spanH);
+
+          // Anti-gravity superfluid fountain vortex column rising from the sea to a hovering liquid crown
+          const jetTopY = mobile ? c.y + spanH * 0.14 : H * 0.14;
+          for (let f = 0; f < 5; f++) {
+            const ph = f * 1.25;
+            ctx.strokeStyle = f % 2 === 0 ? 'rgba(255,232,168,0.44)' : 'rgba(135,218,255,0.42)';
+            ctx.lineWidth = f === 0 ? (mobile ? 2.4 : 3.4) : (mobile ? 1.2 : 1.7);
             ctx.beginPath();
-            ctx.ellipse(0, 0, br * (0.78 + (s % 2) * 0.14), br * 0.30, 0, -0.9, 1.3);
+            for (let s = 0; s <= 40; s++) {
+              const u = s / 40;
+              const y = lerp(seaY + 12, jetTopY, u);
+              const flare = Math.pow(u, 2.2) * spanW * 0.34 + (1 - u) * spanW * 0.10;
+              const x = cx + Math.sin(u * Math.PI * 3.5 - tSec * 2.4 + ph) * flare;
+              if (s === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
             ctx.stroke();
-            ctx.restore();
           }
 
-          const baseR = br * 0.54;
+          // Hovering levitated superfluid liquid-mirror orb at fountain crown
+          const orbY = lerp(seaY, jetTopY, 0.58) + Math.sin(tSec * 1.6) * (mobile ? 4 : 8);
+          const orbR = scR * 0.62;
+          ctx.save();
+          ctx.translate(cx, orbY);
+          for (let r = 0; r < 3; r++) {
+            const rf = (tSec * 0.38 + r / 3) % 1;
+            const rr = orbR * (1.05 + rf * 1.25);
+            const ra = (1 - rf) * (1 - rf) * 0.45;
+            ctx.strokeStyle = r % 2 === 0 ? `rgba(255,234,174,${ra.toFixed(3)})` : `rgba(145,218,255,${ra.toFixed(3)})`;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.ellipse(0, 0, rr, rr * 0.42, Math.sin(tSec * 0.5) * 0.18, 0, Math.PI * 2); ctx.stroke();
+          }
           ctx.beginPath();
-          const steps = 72;
-          for (let s = 0; s <= steps; s++) {
-            const a = (s / steps) * Math.PI * 2;
-            const wob = Math.sin(a * 3 - tSec * 1.9) * (br * 0.032) + Math.cos(a * 5 + tSec * 1.4) * (br * 0.018);
-            const r = baseR + wob;
-            const px = Math.cos(a) * r, py = Math.sin(a) * r;
+          for (let s = 0; s <= 72; s++) {
+            const a = (s / 72) * Math.PI * 2;
+            const wob = Math.sin(a * 3 - tSec * 2.2) * (orbR * 0.06) + Math.cos(a * 5 + tSec * 1.7) * (orbR * 0.032);
+            const px = Math.cos(a) * (orbR + wob), py = Math.sin(a) * (orbR + wob);
             if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
           }
           ctx.closePath();
-          const lg = ctx.createRadialGradient(-baseR * 0.34, -baseR * 0.36, baseR * 0.06, 0, 0, baseR * 1.15);
-          lg.addColorStop(0, '#fffef7');
-          lg.addColorStop(0.22, '#f7e4b2');
-          lg.addColorStop(0.55, '#5da6e8');
-          lg.addColorStop(0.86, '#142a4f');
-          lg.addColorStop(1, 'rgba(165,222,255,0.75)');
+          const lg = ctx.createRadialGradient(-orbR * 0.34, -orbR * 0.36, orbR * 0.06, 0, 0, orbR * 1.18);
+          lg.addColorStop(0, '#ffffff');
+          lg.addColorStop(0.24, '#fae5ad');
+          lg.addColorStop(0.56, '#58b4ff');
+          lg.addColorStop(0.86, '#102850');
+          lg.addColorStop(1, 'rgba(185,232,255,0.85)');
           ctx.fillStyle = lg; ctx.fill();
-          ctx.strokeStyle = 'rgba(235,246,255,0.72)'; ctx.lineWidth = 1.25; ctx.stroke();
+          ctx.strokeStyle = 'rgba(242,250,255,0.85)'; ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,252,0.92)'; ctx.lineWidth = mobile ? 2.2 : 3.2; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.arc(0, 0, orbR * 0.78, Math.PI * 1.06, Math.PI * 1.46); ctx.stroke();
+          ctx.restore();
 
-          ctx.strokeStyle = 'rgba(255,254,248,0.88)'; ctx.lineWidth = mobile ? 1.8 : 2.6; ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.arc(0, 0, baseR * 0.78, Math.PI * 1.08, Math.PI * 1.44);
-          ctx.stroke();
+          // Full-width zero-viscosity liquid-mirror wave sea across lower column
+          for (let w = 0; w < 3; w++) {
+            const wy = seaY + w * (mobile ? 12 : 22);
+            ctx.beginPath();
+            for (let s = 0; s <= 40; s++) {
+              const f = s / 40;
+              const wx = c.x + f * spanW;
+              const amp = (mobile ? 7 : 13) * (1 - w * 0.18);
+              const dy = Math.sin(f * Math.PI * 3.2 + tSec * (1.8 - w * 0.35) + w * 1.7) * amp
+                + Math.cos(f * Math.PI * 6.0 - tSec * 1.1 + w) * (amp * 0.35);
+              if (s === 0) ctx.moveTo(wx, wy + dy); else ctx.lineTo(wx, wy + dy);
+            }
+            ctx.lineTo(c.x + spanW, c.y + spanH);
+            ctx.lineTo(c.x, c.y + spanH);
+            ctx.closePath();
+            const sg = ctx.createLinearGradient(0, wy - 14, 0, c.y + spanH);
+            sg.addColorStop(0, w === 0 ? 'rgba(248,224,158,0.24)' : w === 1 ? 'rgba(105,196,255,0.22)' : 'rgba(42,96,190,0.26)');
+            sg.addColorStop(0.35, 'rgba(16,34,72,0.45)');
+            sg.addColorStop(1, 'rgba(4,9,22,0.85)');
+            ctx.fillStyle = sg; ctx.fill();
+            ctx.strokeStyle = w === 0 ? 'rgba(255,240,192,0.72)' : 'rgba(170,224,255,0.44)';
+            ctx.lineWidth = w === 0 ? 1.5 : 1.0;
+            ctx.stroke();
+          }
 
-          for (let b = 0; b < 9; b++) {
-            const bf = (tSec * (0.24 + (b % 3) * 0.07) + hash01(b * 13 + 7)) % 1;
-            const bx = (hash01(b * 29 + 3) - 0.5) * br * 1.65 + Math.sin(tSec * 2.0 + b) * 5;
-            const byB = lerp(br * 0.96, -br * 0.98, bf);
-            const ba = Math.sin(bf * Math.PI) * 0.78;
-            const bRad = (mobile ? 1.8 : 2.6) + (b % 3) * 0.9;
-            ctx.strokeStyle = b % 2 === 0 ? `rgba(255,236,184,${ba.toFixed(3)})` : `rgba(190,234,255,${ba.toFixed(3)})`;
-            ctx.lineWidth = 0.9;
+          // 20 Rising glowing cryogenic micro-bubbles filling the column
+          for (let b = 0; b < 20; b++) {
+            const bf = (tSec * (0.22 + (b % 4) * 0.06) + hash01(b * 13 + 7)) % 1;
+            const bx = c.x + spanW * (0.10 + hash01(b * 29 + 3) * 0.80) + Math.sin(tSec * 2.1 + b) * 7;
+            const byB = lerp(c.y + spanH * 0.86, c.y + spanH * 0.10, bf);
+            const ba = Math.sin(bf * Math.PI) * 0.82;
+            const bRad = (mobile ? 1.8 : 2.8) + (b % 3) * 1.2;
+            ctx.strokeStyle = b % 2 === 0 ? `rgba(255,238,184,${ba.toFixed(3)})` : `rgba(175,232,255,${ba.toFixed(3)})`;
+            ctx.lineWidth = 1.0;
             ctx.beginPath(); ctx.arc(bx, byB, bRad, 0, Math.PI * 2); ctx.stroke();
-            ctx.fillStyle = `rgba(255,255,255,${(ba * 0.7).toFixed(3)})`;
-            ctx.beginPath(); ctx.arc(bx - bRad * 0.3, byB - bRad * 0.3, bRad * 0.28, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = `rgba(255,255,255,${(ba * 0.78).toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(bx - bRad * 0.3, byB - bRad * 0.3, bRad * 0.3, 0, Math.PI * 2); ctx.fill();
           }
 
         } else {
-          // 01 / H (PLASMA) — Interweaving H-alpha (656 nm) & H-beta (486 nm) Ionized Plasma Filaments + Stellar Ignition Core
-          const ribbons = [
-            { colOut: 'rgba(255,72,126,0.22)', colIn: 'rgba(255,152,186,0.86)', rot: 0.18, freq: 2.2, spd: 1.15, amp: 0.38 },
-            { colOut: 'rgba(72,226,255,0.20)', colIn: 'rgba(165,244,255,0.84)', rot: -0.46, freq: 2.6, spd: -1.05, amp: 0.34 },
-            { colOut: 'rgba(255,98,148,0.16)', colIn: 'rgba(255,212,228,0.72)', rot: 0.92, freq: 1.9, spd: 0.88, amp: 0.30 },
-            { colOut: 'rgba(116,188,255,0.16)', colIn: 'rgba(210,238,255,0.70)', rot: -1.12, freq: 2.4, spd: -0.92, amp: 0.28 }
-          ];
+          // 01 / H (PLASMA) — Full-Column Stellar H-alpha / H-beta Magnetic Plasma Storm + Polar Relativistic Jets
+          const hGlow = ctx.createRadialGradient(cx, focalY, scR * 0.08, cx, focalY, Math.max(spanW, spanH) * 0.78);
+          hGlow.addColorStop(0, 'rgba(255,92,152,0.34)');
+          hGlow.addColorStop(0.38, 'rgba(68,218,255,0.20)');
+          hGlow.addColorStop(0.75, 'rgba(92,28,118,0.14)');
+          hGlow.addColorStop(1, 'rgba(6,8,20,0)');
+          ctx.fillStyle = hGlow;
+          ctx.fillRect(c.x, c.y, spanW, spanH);
+
+          // Full-height sweeping H-alpha (656 nm magenta) & H-beta (486 nm cyan) ionized aurora curtains
           ctx.lineCap = 'round';
-          ribbons.forEach((rb, ri) => {
-            ctx.save();
-            ctx.rotate(rb.rot + Math.sin(tSec * 0.35 + ri) * 0.14);
-            const drawFil = () => {
+          for (let r = 0; r < 6; r++) {
+            const isAlpha = r % 2 === 0;
+            const spd = (isAlpha ? 1.25 : -1.15) * (0.85 + (r % 3) * 0.18);
+            const traceArc = () => {
               ctx.beginPath();
-              const steps = 44;
-              for (let s = 0; s <= steps; s++) {
-                const f = (s / steps) * 2 - 1;
-                const env = Math.cos(f * Math.PI * 0.5);
-                const px = f * br * 1.02;
-                const py = Math.sin(f * Math.PI * rb.freq + tSec * rb.spd + ri * 1.7) * br * rb.amp * env;
-                if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              for (let s = 0; s <= 48; s++) {
+                const u = s / 48;
+                const y = lerp(c.y - 10, c.y + spanH + 10, u);
+                const pinch = 0.22 + 0.78 * Math.abs(u - 0.44);
+                const x = cx + Math.sin(u * Math.PI * (2.6 + (r % 2) * 0.9) + tSec * spd + r * 1.15) * spanW * 0.44 * pinch;
+                if (s === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
               }
             };
-            drawFil();
-            ctx.strokeStyle = rb.colOut; ctx.lineWidth = mobile ? 8 : 13; ctx.stroke();
-            drawFil();
-            ctx.strokeStyle = rb.colIn; ctx.lineWidth = mobile ? 1.25 : 1.75; ctx.stroke();
-            ctx.restore();
-          });
-
-          const igT = (tSec * 0.46) % 1;
-          const igR = br * (0.18 + easeOutCubic(igT) * 0.92);
-          const igA = (1 - igT) * (1 - igT);
-          ctx.strokeStyle = `rgba(255,126,168,${(0.48 * igA).toFixed(3)})`;
-          ctx.lineWidth = 1.15;
-          ctx.beginPath(); ctx.arc(0, 0, igR, 0, Math.PI * 2); ctx.stroke();
-
-          for (let p = 0; p < 10; p++) {
-            const pf = (tSec * 0.32 + p / 10) % 1;
-            const pa = p * 1.9 + pf * 4.4;
-            const pr = br * (0.16 + pf * 0.86);
-            const paA = Math.sin(pf * Math.PI) * 0.9;
-            ctx.fillStyle = p % 2 === 0 ? `rgba(255,148,184,${paA.toFixed(3)})` : `rgba(135,238,255,${paA.toFixed(3)})`;
-            ctx.beginPath(); ctx.arc(Math.cos(pa) * pr, Math.sin(pa) * pr, mobile ? 1.5 : 2.1, 0, Math.PI * 2); ctx.fill();
+            traceArc();
+            ctx.strokeStyle = isAlpha ? 'rgba(255,64,126,0.18)' : 'rgba(64,226,255,0.16)';
+            ctx.lineWidth = mobile ? 14 : 24;
+            ctx.stroke();
+            traceArc();
+            ctx.strokeStyle = isAlpha ? 'rgba(255,134,178,0.78)' : 'rgba(155,242,255,0.76)';
+            ctx.lineWidth = mobile ? 1.4 : 2.1;
+            ctx.stroke();
           }
 
-          const cPulse = 1 + 0.14 * Math.sin(tSec * 2.4);
-          const hg = ctx.createRadialGradient(0, 0, 1, 0, 0, br * 0.34 * cPulse);
-          hg.addColorStop(0, '#ffffff');
-          hg.addColorStop(0.28, 'rgba(165,244,255,0.82)');
-          hg.addColorStop(0.62, 'rgba(255,86,142,0.34)');
-          hg.addColorStop(1, 'rgba(255,72,126,0)');
-          ctx.fillStyle = hg;
-          ctx.beginPath(); ctx.arc(0, 0, br * 0.34 * cPulse, 0, Math.PI * 2); ctx.fill();
-          drawFourPointStar(ctx, 0, 0, br * 0.24 * cPulse, '#ffffff');
+          // Twin diagonal polar relativistic plasma jets shooting from the protostellar core
+          ctx.save();
+          ctx.translate(cx, focalY);
+          const jetAng = -0.62 + Math.sin(tSec * 0.45) * 0.08;
+          ctx.rotate(jetAng);
+          const jetLen = Math.max(spanW, spanH) * 0.68;
+          const jg = ctx.createLinearGradient(-jetLen, 0, jetLen, 0);
+          jg.addColorStop(0, 'rgba(72,226,255,0)');
+          jg.addColorStop(0.32, 'rgba(115,236,255,0.34)');
+          jg.addColorStop(0.5, 'rgba(255,255,255,0.92)');
+          jg.addColorStop(0.68, 'rgba(255,112,164,0.38)');
+          jg.addColorStop(1, 'rgba(255,72,128,0)');
+          ctx.strokeStyle = jg;
+          ctx.lineWidth = mobile ? 5 : 9;
+          ctx.beginPath(); ctx.moveTo(-jetLen, 0); ctx.lineTo(jetLen, 0); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,0.82)';
+          ctx.lineWidth = mobile ? 1.3 : 2.0;
+          ctx.beginPath(); ctx.moveTo(-jetLen * 0.72, 0); ctx.lineTo(jetLen * 0.72, 0); ctx.stroke();
+
+          // Expanding Balmer ignition shockwaves
+          for (let w = 0; w < 2; w++) {
+            const igT = (tSec * 0.48 + w * 0.5) % 1;
+            const igR = scR * (0.22 + easeOutCubic(igT) * 1.45);
+            const igA = (1 - igT) * (1 - igT);
+            ctx.strokeStyle = w === 0 ? `rgba(255,112,164,${(0.56 * igA).toFixed(3)})` : `rgba(115,236,255,${(0.50 * igA).toFixed(3)})`;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.arc(0, 0, igR, 0, Math.PI * 2); ctx.stroke();
+          }
+
+          // 22 Spiraling ionized hydrogen plasma sparks
+          for (let p = 0; p < 22; p++) {
+            const pf = (tSec * (0.28 + (p % 3) * 0.08) + p / 22) % 1;
+            const pa = p * 1.7 + pf * 4.8;
+            const pr = scR * (0.14 + pf * 1.38);
+            const paA = Math.sin(pf * Math.PI) * 0.92;
+            ctx.fillStyle = p % 2 === 0 ? `rgba(255,134,178,${paA.toFixed(3)})` : `rgba(128,240,255,${paA.toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(Math.cos(pa) * pr, Math.sin(pa) * pr, mobile ? 1.5 : 2.3, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // Blazing protostellar ignition core
+          const cPulse = 1 + 0.16 * Math.sin(tSec * 2.8);
+          const coreG = ctx.createRadialGradient(0, 0, 1, 0, 0, scR * 0.62 * cPulse);
+          coreG.addColorStop(0, '#ffffff');
+          coreG.addColorStop(0.22, 'rgba(175,246,255,0.88)');
+          coreG.addColorStop(0.54, 'rgba(255,78,138,0.44)');
+          coreG.addColorStop(1, 'rgba(255,64,126,0)');
+          ctx.fillStyle = coreG;
+          ctx.beginPath(); ctx.arc(0, 0, scR * 0.62 * cPulse, 0, Math.PI * 2); ctx.fill();
+          drawFourPointStar(ctx, 0, 0, scR * 0.42 * cPulse, '#ffffff');
+          ctx.restore();
         }
         ctx.restore();
 
-        // Compact physical spec readout beneath emblem on desktop
-        if (!mobile) {
-          ctx.fillStyle = 'rgba(176,208,248,0.52)';
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.font = `500 9.5px ${uiFont}`;
-          ctx.fillText(el.spec, cx, by + br * 1.34);
+        // Soft bottom legibility scrim so spectrum barcode & serif titles stay razor-sharp over full-bleed visuals
+        const legScrim = ctx.createLinearGradient(0, c.y + spanH * 0.62, 0, c.y + spanH);
+        legScrim.addColorStop(0, 'rgba(4,8,18,0)');
+        legScrim.addColorStop(0.58, 'rgba(4,8,18,0.62)');
+        legScrim.addColorStop(1, 'rgba(4,8,18,0.88)');
+        ctx.fillStyle = legScrim;
+        ctx.fillRect(c.x, c.y + spanH * 0.62, spanW, spanH * 0.38);
+
+        // Top metadata row drawn ON TOP of full-bleed artwork (skip inner seam on mobile)
+        if (!mobile || i < 2) {
+          const topY = c.y + (mobile ? 22 : 44) + (c.y === 0 ? quadTopInset : 0);
+          ctx.fillStyle = 'rgba(232,244,255,0.92)';
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.font = `600 ${mobile ? 10 : 11.5}px ${uiFont}`;
+          ctx.fillText(`${el.z} / ${el.sym}`, padX, topY);
+
+          if (!mobile) {
+            ctx.fillStyle = 'rgba(202,226,255,0.68)';
+            ctx.textAlign = 'right';
+            ctx.font = `500 10px ${uiFont}`;
+            ctx.fillText(el.cfg, rightX - 20, topY);
+          }
+          drawFourPointStar(ctx, rightX - 6, topY, mobile ? 7 : 8.5, 'rgba(228,242,255,0.88)');
         }
 
-        // Lower section: Authentic Atomic Emission Spectrum Barcode + Serif Title + Mass
+        // Lower section: Authentic Atomic Emission Spectrum Barcode + Serif Title + Physical Spec
         if (!mobile || i >= 2) {
-          const nameY = mobile ? c.y + c.h - 68 : H * 0.77;
+          const nameY = mobile ? c.y + c.h - 68 : H * 0.78;
 
           const spW = mobile ? Math.min(c.w - 34, 126) : Math.min(c.w * 0.56, 178);
           const spH = mobile ? 4 : 5;
           const spX = cx - spW * 0.5;
           const spY = nameY - (mobile ? 26 : 38);
-          ctx.fillStyle = 'rgba(2,5,12,0.78)';
+          ctx.fillStyle = 'rgba(2,5,12,0.82)';
           ctx.fillRect(spX, spY, spW, spH);
-          ctx.strokeStyle = 'rgba(190,218,255,0.22)'; ctx.lineWidth = 0.75;
+          ctx.strokeStyle = 'rgba(205,228,255,0.28)'; ctx.lineWidth = 0.75;
           ctx.strokeRect(spX, spY, spW, spH);
           el.lines.forEach(ln => {
             const frac = clamp((ln.nm - 380) / 320, 0.03, 0.97);
@@ -1240,19 +1354,19 @@
             ctx.globalAlpha = colP * ln.a;
             ctx.fillStyle = ln.col;
             ctx.fillRect(lx - 0.9, spY + 0.5, 1.8, spH - 1);
-            ctx.globalAlpha = colP * ln.a * 0.28;
-            ctx.fillRect(lx - 2.4, spY - 1.5, 4.8, spH + 3);
+            ctx.globalAlpha = colP * ln.a * 0.34;
+            ctx.fillRect(lx - 2.6, spY - 1.5, 5.2, spH + 3);
             ctx.restore();
           });
 
-          ctx.fillStyle = 'rgba(240,246,255,0.96)';
+          ctx.fillStyle = 'rgba(244,248,255,0.98)';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.font = `500 ${mobile ? 20 : clamp(c.w * 0.12, 28, 44)}px ${serifFont}`;
           ctx.fillText(el.name, cx, nameY);
 
-          ctx.fillStyle = 'rgba(186,214,255,0.72)';
+          ctx.fillStyle = 'rgba(198,222,255,0.78)';
           ctx.font = `500 ${mobile ? 8.5 : 10.5}px ${uiFont}`;
-          ctx.fillText(el.mass, cx, nameY + (mobile ? 17 : 28));
+          ctx.fillText(mobile ? el.mass : `${el.spec}  ·  ${el.mass}`, cx, nameY + (mobile ? 17 : 28));
         }
 
         ctx.restore();
