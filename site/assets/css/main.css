@@ -87,7 +87,7 @@ html[lang="zh-CN"] .brand-name{font-weight:500}
 .container{width:100%;max-width:var(--maxw);margin:0 auto;padding-left:var(--pad);padding-right:var(--pad)}
 
 /* ---------- grain / progress / cursor ---------- */
-.grain{position:fixed;inset:0;z-index:80;pointer-events:none;opacity:.32;mix-blend-mode:multiply;background-image:url("../img/noise.png");background-size:180px 180px}
+.grain{position:fixed;inset:0;z-index:80;pointer-events:none;opacity:.18;background-image:url("../img/noise.png");background-size:180px 180px}
 .progress{position:fixed;top:0;left:0;right:0;height:2px;z-index:88;background:transparent;pointer-events:none}
 .progress span{display:block;height:100%;width:100%;background:var(--accent);transform-origin:0 50%;transform:scaleX(var(--progress,0))}
 
@@ -1025,7 +1025,7 @@ html.reduced .hero-title em{background-image:none !important;color:var(--cyber-m
 /* ============================================================
    CYBER — 03→04 SIGNAL BRIDGE + LIGHT-SECTION COHESION
    ============================================================ */
-html[data-cyber="b"] body::after{content:"";position:fixed;inset:0;z-index:65;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,146,170,.045) 0 1px,transparent 1px 4px);mix-blend-mode:multiply}
+html[data-cyber="b"] body::after{content:"";position:fixed;inset:0;z-index:65;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,146,170,.032) 0 1px,transparent 1px 4px)}
 /* Motion toggle inherits per-world --nav-pill-* tokens; cyber neon accent applies only on 04 Methods. */
 
 /* ---- 03 → 04 bridge (injected by initCyberUI before #methods) ---- */
@@ -1140,12 +1140,11 @@ html[data-cyber="b"] #research{
     linear-gradient(180deg,#05070c 0%,#090c13 46%,#060810 100%);
 }
 html[data-cyber="b"] #research::before{background-image:repeating-linear-gradient(90deg,rgba(200,214,244,.42) 0 1px,transparent 1px 28px);opacity:.55}
-html[data-cyber="b"] #research::after{content:"";position:absolute;right:-10%;top:12%;width:min(64vw,780px);aspect-ratio:1;z-index:0;pointer-events:none;opacity:.48;border-radius:50%;
+html[data-cyber="b"] #research::after{content:"";position:absolute;right:-10%;top:12%;width:min(64vw,780px);aspect-ratio:1;z-index:0;pointer-events:none;opacity:.44;border-radius:50%;
   background:
-    radial-gradient(closest-side at 36% 32%,rgba(255,255,255,.92),transparent 54%),
-    radial-gradient(closest-side at 68% 64%,rgba(150,176,232,.72),transparent 60%),
-    radial-gradient(closest-side at 44% 82%,rgba(70,86,128,.8),transparent 64%);
-  filter:blur(36px);animation:chromeDrift 18s ease-in-out infinite alternate}
+    radial-gradient(closest-side at 36% 32%,rgba(255,255,255,.58) 0%,rgba(255,255,255,.18) 38%,transparent 76%),
+    radial-gradient(closest-side at 68% 64%,rgba(150,176,232,.46) 0%,rgba(150,176,232,.14) 44%,transparent 80%),
+    radial-gradient(closest-side at 44% 82%,rgba(70,86,128,.52) 0%,rgba(70,86,128,.16) 46%,transparent 82%)}
 @keyframes chromeDrift{0%{transform:translate3d(0,0,0) scale(1) rotate(0deg)}100%{transform:translate3d(-5%,3%,0) scale(1.08) rotate(9deg)}}
 html[data-cyber="b"] #research > .container,html[data-cyber="b"] #research > .research-pin{position:relative;z-index:1}
 html[data-cyber="b"] #research .research-intro .sec-title span{
@@ -1265,9 +1264,11 @@ html[data-cyber="b"] #ideas{
     linear-gradient(180deg,#07050f 0%,#0b0718 56%,#080512 100%);
 }
 html[data-cyber="b"] #ideas::before{background-image:repeating-linear-gradient(90deg,rgba(206,186,255,.42) 0 1px,transparent 1px 28px);opacity:.55}
-html[data-cyber="b"] #ideas::after{content:"";position:absolute;left:5%;top:12%;width:90%;height:76%;z-index:0;pointer-events:none;opacity:.26;border-radius:50%;
-  background:conic-gradient(from 0deg at 50% 50%,rgba(255,122,217,.2),rgba(255,233,138,.1),rgba(125,255,208,.14),rgba(119,168,255,.16),rgba(201,139,255,.2),rgba(255,122,217,.2));
-  filter:blur(90px);animation:holoAmbient 24s linear infinite}
+html[data-cyber="b"] #ideas::after{content:"";position:absolute;left:5%;top:12%;width:90%;height:76%;z-index:0;pointer-events:none;opacity:.34;border-radius:50%;
+  background:
+    radial-gradient(ellipse 46% 42% at 28% 36%,rgba(255,122,217,.18) 0%,rgba(255,122,217,.06) 48%,transparent 78%),
+    radial-gradient(ellipse 48% 44% at 72% 38%,rgba(125,255,208,.14) 0%,rgba(119,168,255,.06) 50%,transparent 80%),
+    radial-gradient(ellipse 52% 46% at 52% 68%,rgba(201,139,255,.18) 0%,rgba(255,233,138,.05) 52%,transparent 82%)}
 @keyframes holoAmbient{to{transform:rotate(360deg)}}
 html[data-cyber="b"] #ideas > .container{position:relative;z-index:1}
 html[data-cyber="b"] #ideas .sec-title span{
@@ -1415,16 +1416,15 @@ html[data-cyber="b"] .numbers{
     linear-gradient(180deg,#060810 0%,#0a0d15 55%,#060810 100%);
 }
 html[data-cyber="b"] .numbers::before{top:0;height:8px;background:repeating-linear-gradient(90deg,rgba(200,214,244,.4) 0 1px,transparent 1px 28px);opacity:.55}
-html[data-cyber="b"] .numbers::after{content:"";position:absolute;left:-8%;bottom:-14%;width:min(54vw,620px);aspect-ratio:1;z-index:0;pointer-events:none;opacity:.34;border-radius:50%;
-  background:radial-gradient(closest-side at 40% 36%,rgba(255,255,255,.9),transparent 54%),radial-gradient(closest-side at 66% 62%,rgba(150,176,232,.7),transparent 60%),radial-gradient(closest-side at 46% 80%,rgba(70,86,128,.8),transparent 64%);
-  filter:blur(38px);-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 45%,transparent 78%);mask-image:linear-gradient(to bottom,#000 0%,#000 45%,transparent 78%);animation:chromeDrift 21s ease-in-out infinite alternate-reverse}
+html[data-cyber="b"] .numbers::after{content:"";position:absolute;left:-8%;bottom:-14%;width:min(54vw,620px);aspect-ratio:1;z-index:0;pointer-events:none;opacity:.32;border-radius:50%;
+  background:radial-gradient(closest-side at 40% 36%,rgba(255,255,255,.54) 0%,rgba(255,255,255,.16) 40%,transparent 76%),radial-gradient(closest-side at 66% 62%,rgba(150,176,232,.44) 0%,rgba(150,176,232,.14) 44%,transparent 80%),radial-gradient(closest-side at 46% 80%,rgba(70,86,128,.5) 0%,rgba(70,86,128,.16) 46%,transparent 82%);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 45%,transparent 78%);mask-image:linear-gradient(to bottom,#000 0%,#000 45%,transparent 78%)}
 html[data-cyber="b"] .numbers > .container{position:relative;z-index:1}
 html[data-cyber="b"] .numbers .container::before{color:#9fb0d0;background-image:linear-gradient(#c9d6f0,#c9d6f0)}
 
 /* ---------- 01 RESEARCH & NOW: Obsidian Chrome Glass cards ---------- */
 html[data-cyber="b"] #research .paper{
   background:linear-gradient(155deg,rgba(19,23,34,.92) 0%,rgba(11,14,22,.95) 54%,rgba(16,20,30,.92) 100%);
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   color:#e9eef8;
   border:1px solid rgba(212,224,244,.22);border-radius:8px;
   box-shadow:0 28px 64px -32px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.14);
@@ -2139,7 +2139,7 @@ html[data-world="vapor"]{
   background-color:var(--cmd-bg);background-image:var(--cmd-aurora);
   color:var(--cmd-ink);border:1px solid transparent;
   box-shadow:inset 0 1px 0 var(--cmd-rim),var(--cmd-shadow);
-  backdrop-filter:blur(24px) saturate(175%);-webkit-backdrop-filter:blur(24px) saturate(175%);
+  backdrop-filter:blur(14px) saturate(145%);-webkit-backdrop-filter:blur(14px) saturate(145%);
   transform:rotate(var(--drag-tilt,0deg));
   transition:transform .34s cubic-bezier(.22,1.25,.36,1),opacity .22s var(--ease),padding .28s var(--ease),border-radius .28s var(--ease),background-color .38s var(--ease),color .38s var(--ease),box-shadow .38s var(--ease);
 }
@@ -2148,16 +2148,16 @@ html[data-world="vapor"]{
   background:var(--cmd-prism);
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
   -webkit-mask-composite:xor;mask-composite:exclude;
-  animation:prismSpin 7s linear infinite;opacity:.88;transition:opacity .25s ease;
+  animation:prismSpin 7s linear infinite paused;opacity:.88;transition:opacity .25s ease;
 }
 .float-tab::after{
-  content:"";position:absolute;inset:-6px;border-radius:inherit;pointer-events:none;z-index:-1;
-  background:var(--cmd-prism);filter:blur(16px);opacity:.22;
-  animation:prismSpin 7s linear infinite;transition:opacity .28s ease;
+  content:"";position:absolute;inset:-2px;border-radius:inherit;pointer-events:none;z-index:-1;
+  box-shadow:0 0 20px -2px rgba(130,175,255,.32),0 0 12px -2px rgba(216,138,255,.22);
+  opacity:.42;transition:opacity .28s ease;
 }
 .float-tab:hover{transform:translateY(-3px) scale(1.02)}
-.float-tab:hover::before{opacity:1}
-.float-tab:hover::after{opacity:.38}
+.float-tab:hover::before,.float-tab.is-dragging::before{opacity:1;animation-play-state:running}
+.float-tab:hover::after{opacity:.72}
 .float-tab.is-dragging{cursor:grabbing;transform:scale(1.04) rotate(var(--drag-tilt,0deg));transition:none !important}
 .float-tab.is-hidden{opacity:0;pointer-events:none;transform:scale(.76);transition:transform .16s ease,opacity .14s ease !important}
 .float-tab.is-landing{animation:tabLandingPop .36s cubic-bezier(.22,1.28,.36,1) both}
@@ -2219,7 +2219,7 @@ body.loading .float-tab,body.loading .mini-hud,body.modal-open .float-tab,body.l
   color:var(--cmd-ink);
   border:1px solid var(--cmd-border);
   box-shadow:inset 0 1px 0 var(--cmd-rim),var(--cmd-shadow);
-  backdrop-filter:blur(30px) saturate(175%);-webkit-backdrop-filter:blur(30px) saturate(175%);
+  backdrop-filter:blur(16px) saturate(145%);-webkit-backdrop-filter:blur(16px) saturate(145%);
   transform-origin:center center;
   transition:background-color .4s var(--ease),border-color .4s var(--ease),color .4s var(--ease),box-shadow .4s var(--ease),border-radius .4s var(--ease);
 }
@@ -2847,9 +2847,10 @@ body.loading .float-tab,body.loading .mini-hud,body.modal-open .float-tab,body.l
 }
 .wipe-layer.w-holo .wipe-decor{
   background:
-    conic-gradient(from 120deg at 50% 50%,rgba(125,249,255,.16),rgba(196,130,255,.20),rgba(255,140,210,.16),rgba(125,249,255,.16));
-  filter:blur(40px);
-  opacity:.75;
+    radial-gradient(ellipse 52% 48% at 32% 38%,rgba(125,249,255,.16) 0%,transparent 72%),
+    radial-gradient(ellipse 54% 48% at 68% 42%,rgba(196,130,255,.20) 0%,transparent 74%),
+    radial-gradient(ellipse 56% 46% at 50% 72%,rgba(255,140,210,.16) 0%,transparent 76%);
+  opacity:.85;
 }
 .wipe-layer.w-holo .wipe-title .wc{
   background:linear-gradient(105deg,#9cf6ff 0%,#e2c4ff 48%,#ff9fe0 100%);

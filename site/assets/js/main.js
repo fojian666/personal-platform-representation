@@ -2515,6 +2515,8 @@
         cursor.style.setProperty('--rx', cur.x + 'px');
         cursor.style.setProperty('--ry', cur.y + 'px');
         cursor.classList.add('visible');
+      } else {
+        updateCursorLoop();
       }
     };
     document.addEventListener('mousemove', syncPointer, { passive: true });
@@ -2809,10 +2811,12 @@
     const navProbeY = 34;
     let navWipe = null;
     let probeWipe = null;
+    let anyWipeCover = false;
     const WIPE_GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/+#◈✦';
     for (let i = 0; i < worldWipes.length; i++) {
       const w = worldWipes[i];
       const r = w.el.getBoundingClientRect();
+      if (r.top <= 2 && r.bottom >= vh - 2) anyWipeCover = true;
       const travel = Math.max(1, r.height - vh);
       const wp = clamp(-r.top / travel, 0, 1);
       if (Math.abs(wp - w.lastP) > 0.0005) {
@@ -2875,6 +2879,10 @@
       const cutY = (1 - wp) * vh;
       if (r.top <= navProbeY && r.bottom >= navProbeY) navWipe = { w, cutY };
       if (r.top <= probeY && r.bottom >= probeY) probeWipe = { w, cutY };
+    }
+    if (anyWipeCover !== wipeOccluded) {
+      wipeOccluded = anyWipeCover;
+      if (!wipeOccluded) worldResumes.forEach(fn => fn());
     }
 
     const world = probeWorldAt(probeY, probeWipe);
@@ -3140,7 +3148,7 @@
     let W = 0, H = 0, dpr = 1, pts = [], raf = 0, visible = false;
     const mouse = { x: -1, y: -1 };
     const rnd = (a, b) => a + Math.random() * (b - a);
-    const still = () => !motionOn || html.classList.contains('reduced') || document.hidden || body.classList.contains('wt-open');
+    const still = () => !motionOn || html.classList.contains('reduced') || document.hidden || body.classList.contains('wt-open') || wipeOccluded;
 
     function build() {
       const rect = section.getBoundingClientRect();
@@ -3244,8 +3252,11 @@
     }, { passive: true });
     section.addEventListener('pointerleave', () => { mouse.x = -1; mouse.y = -1; });
     worldRestarts.push(() => { build(); draw(0); start(); });
+    worldResumes.push(start);
   }
 
+  let wipeOccluded = false;
+  const worldResumes = [];
   const worldRestarts = [];
   restartThemes = () => { worldRestarts.forEach(fn => fn()); };
   document.addEventListener('visibilitychange', () => {
@@ -3262,9 +3273,9 @@
     const ctx = canvas.getContext && canvas.getContext('2d');
     if (!ctx) return;
 
-    let W = 0, H = 0, dpr = 1, raf = 0, visible = false, state = null;
+    let W = 0, H = 0, dpr = 1, raf = 0, visible = false, state = null, lastFrame = 0;
     const mouse = { x: -1, y: -1, active: false };
-    const still = () => !motionOn || html.classList.contains('reduced') || document.hidden || body.classList.contains('wt-open');
+    const still = () => !motionOn || html.classList.contains('reduced') || document.hidden || body.classList.contains('wt-open') || wipeOccluded;
 
     function build() {
       const rect = host.getBoundingClientRect();
@@ -3285,7 +3296,10 @@
     function loop(t) {
       raf = 0;
       if (!visible || still()) return;
-      draw(t);
+      if (!lastFrame || (t - lastFrame) >= 32) {
+        lastFrame = t;
+        draw(t);
+      }
       raf = requestAnimationFrame(loop);
     }
 
@@ -3329,6 +3343,7 @@
     section.addEventListener('pointerleave', () => { mouse.active = false; mouse.x = -1; mouse.y = -1; });
 
     worldRestarts.push(() => { build(); draw(0); start(); });
+    worldResumes.push(start);
   }
 
   /* 01 Research: Liquid Chrome contour ribbons */
@@ -3375,28 +3390,31 @@
           return y;
         };
 
+        if (s.gradW !== W) {
+          s.gradW = W;
+          const gTint = ctx.createLinearGradient(0, 0, W, 0);
+          gTint.addColorStop(0, 'rgba(130,164,255,0)');
+          gTint.addColorStop(0.22, 'rgba(166,196,255,0.16)');
+          gTint.addColorStop(0.5, 'rgba(242,247,255,0.28)');
+          gTint.addColorStop(0.78, 'rgba(150,180,255,0.16)');
+          gTint.addColorStop(1, 'rgba(130,164,255,0)');
+          const gCool = ctx.createLinearGradient(0, 0, W, 0);
+          gCool.addColorStop(0, 'rgba(195,212,245,0)');
+          gCool.addColorStop(0.28, 'rgba(220,232,255,0.14)');
+          gCool.addColorStop(0.52, 'rgba(140,175,255,0.22)');
+          gCool.addColorStop(0.8, 'rgba(220,232,255,0.12)');
+          gCool.addColorStop(1, 'rgba(195,212,245,0)');
+          s.gradTint = gTint;
+          s.gradCool = gCool;
+        }
         for (let i = 0; i < s.ribbons.length; i++) {
           const rb = s.ribbons[i];
-          const grad = ctx.createLinearGradient(0, rb.yBase, W, rb.yBase);
-          if (rb.tint) {
-            grad.addColorStop(0, 'rgba(130,164,255,0)');
-            grad.addColorStop(0.22, 'rgba(166,196,255,0.16)');
-            grad.addColorStop(0.5, 'rgba(242,247,255,0.28)');
-            grad.addColorStop(0.78, 'rgba(150,180,255,0.16)');
-            grad.addColorStop(1, 'rgba(130,164,255,0)');
-          } else {
-            grad.addColorStop(0, 'rgba(195,212,245,0)');
-            grad.addColorStop(0.28, 'rgba(220,232,255,0.14)');
-            grad.addColorStop(0.52, 'rgba(140,175,255,0.22)');
-            grad.addColorStop(0.8, 'rgba(220,232,255,0.12)');
-            grad.addColorStop(1, 'rgba(195,212,245,0)');
-          }
           ctx.beginPath();
           for (let x = -step; x <= W + step; x += step) {
             const y = waveY(rb, x);
             if (x === -step) ctx.moveTo(x, y); else ctx.lineTo(x, y);
           }
-          ctx.strokeStyle = grad;
+          ctx.strokeStyle = rb.tint ? s.gradTint : s.gradCool;
           ctx.lineWidth = rb.width;
           ctx.stroke();
         }
@@ -6211,14 +6229,21 @@
 
   let cursorLoopActive = false;
   function updateCursorLoop() {
-    if (!motionOn || cursorLoopActive) return;
+    if (!finePointer || !cursor || !motionOn || cursorLoopActive) return;
     cursorLoopActive = true;
     const loop = () => {
-      if (!motionOn) { cursorLoopActive = false; return; }
+      if (!motionOn || document.hidden) { cursorLoopActive = false; return; }
       updateCursor();
+      if (Math.abs(cur.x - cur.rx) < 0.05 && Math.abs(cur.y - cur.ry) < 0.05) {
+        cur.rx = cur.x; cur.ry = cur.y;
+        cursor.style.setProperty('--rx', cur.rx.toFixed(1) + 'px');
+        cursor.style.setProperty('--ry', cur.ry.toFixed(1) + 'px');
+        cursorLoopActive = false;
+        return;
+      }
       requestAnimationFrame(loop);
     };
-    loop();
+    requestAnimationFrame(loop);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

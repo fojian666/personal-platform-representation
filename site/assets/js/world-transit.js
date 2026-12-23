@@ -150,9 +150,71 @@
 
   function getCrispDpr(W, H) {
     const raw = Math.max(1, window.devicePixelRatio || 1);
-    const maxDpr = W <= 640 ? 3 : 2.5;
+    const maxDpr = 2;
     const budgetDpr = Math.sqrt(6000000 / Math.max(1, W * H));
     return Math.max(1, Math.min(raw, maxDpr, budgetDpr));
+  }
+
+  // Offscreen high-quality plate/logo baker: runs bicubic downsample ONCE per size/image,
+  // then blits at 1:1 Retina resolution on every animation frame (zero perceptible quality loss).
+  const bakedPlates = new Map();
+  function clearBakedCaches() {
+    bakedPlates.clear();
+    paperBake = null;
+  }
+  function drawBakedCover(targetCtx, img, rx, ry, rw, rh, focusY, overscan) {
+    if (!img || !img.complete || !img.naturalWidth) return false;
+    const fy = focusY == null ? 0.5 : focusY;
+    const ov = overscan || 1.05;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const pw = Math.max(1, Math.round(rw * ov * dpr));
+    const ph = Math.max(1, Math.round(rh * ov * dpr));
+    const key = (img.currentSrc || img.src) + '|' + pw + 'x' + ph + '|' + fy.toFixed(2);
+    let oc = bakedPlates.get(key);
+    if (!oc) {
+      if (bakedPlates.size > 24) bakedPlates.clear();
+      oc = document.createElement('canvas');
+      oc.width = pw;
+      oc.height = ph;
+      const octx = oc.getContext('2d');
+      const ir = img.naturalWidth / img.naturalHeight;
+      const rr = rw / rh;
+      let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+      if (ir > rr) {
+        sw = img.naturalHeight * rr;
+        sx = (img.naturalWidth - sw) * 0.5;
+      } else {
+        sh = img.naturalWidth / rr;
+        sy = (img.naturalHeight - sh) * fy;
+      }
+      octx.imageSmoothingEnabled = true;
+      octx.imageSmoothingQuality = 'high';
+      octx.drawImage(img, sx, sy, sw, sh, 0, 0, pw, ph);
+      bakedPlates.set(key, oc);
+    }
+    targetCtx.drawImage(oc, rx, ry, rw, rh);
+    return true;
+  }
+  function drawBakedLogo(targetCtx, img, dx, dy, dw, dh) {
+    if (!img || !img.complete || !img.naturalWidth) return false;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const pw = Math.max(1, Math.round(dw * dpr));
+    const ph = Math.max(1, Math.round(dh * dpr));
+    const key = 'logo|' + (img.currentSrc || img.src) + '|' + pw + 'x' + ph;
+    let oc = bakedPlates.get(key);
+    if (!oc) {
+      if (bakedPlates.size > 24) bakedPlates.clear();
+      oc = document.createElement('canvas');
+      oc.width = pw;
+      oc.height = ph;
+      const octx = oc.getContext('2d');
+      octx.imageSmoothingEnabled = true;
+      octx.imageSmoothingQuality = 'high';
+      octx.drawImage(img, 0, 0, pw, ph);
+      bakedPlates.set(key, oc);
+    }
+    targetCtx.drawImage(oc, dx, dy, dw, dh);
+    return true;
   }
 
   let cachedDims = { W: 1280, H: 720, dpr: 1 };
@@ -540,10 +602,40 @@
       window.__wtHaikuImg = hi;
     }
 
-    const paperPat = ctx.createPattern(window.__wtPaperTile, 'repeat');
     const serifFont = '"EB Garamond", "Instrument Serif", Georgia, serif';
     const uiFont = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "LXGW WenKai", sans-serif';
     const cjkFont = '"LXGW WenKai", "Noto Serif SC", "Songti SC", serif';
+
+    // Offscreen-bake static 4-column cotton-rag paper base + spine shadows once per size/DPR
+    const pbDpr = getCrispDpr(W, H);
+    const pbKey = W + 'x' + H + '@' + pbDpr.toFixed(2) + ':' + (mobile ? 1 : 0);
+    if (!paperBake || paperBake.key !== pbKey) {
+      const bc = document.createElement('canvas');
+      bc.width = Math.round(W * pbDpr);
+      bc.height = Math.round(H * pbDpr);
+      const bctx = bc.getContext('2d');
+      bctx.setTransform(pbDpr, 0, 0, pbDpr, 0, 0);
+      const bPat = bctx.createPattern(window.__wtPaperTile, 'repeat');
+      for (let i = 0; i < 4; i++) {
+        const c = quadCell(i, W, H);
+        bctx.fillStyle = colTones[i];
+        bctx.fillRect(c.x, c.y, c.w + 1, c.h + 1);
+        if (bPat) {
+          bctx.fillStyle = bPat;
+          bctx.fillRect(c.x, c.y, c.w + 1, c.h + 1);
+        }
+        if (!mobile && i > 0) {
+          const spG = bctx.createLinearGradient(c.x, 0, c.x + 26, 0);
+          spG.addColorStop(0, 'rgba(38,26,16,0.065)');
+          spG.addColorStop(0.35, 'rgba(38,26,16,0.020)');
+          spG.addColorStop(1, 'rgba(38,26,16,0)');
+          bctx.fillStyle = spG;
+          bctx.fillRect(c.x, c.y, 26, c.h);
+        }
+      }
+      paperBake = { key: pbKey, canvas: bc };
+    }
+    ctx.drawImage(paperBake.canvas, 0, 0, W, H);
 
     for (let i = 0; i < 4; i++) {
       const c = quadCell(i, W, H);
@@ -556,24 +648,6 @@
 
       ctx.save();
       ctx.beginPath(); ctx.rect(c.x, c.y, c.w + 0.5, c.h + 0.5); ctx.clip();
-
-      // Warm archival cotton-rag base + tiled laid-paper fiber texture
-      ctx.fillStyle = colTones[i];
-      ctx.fillRect(c.x, c.y, c.w + 1, c.h + 1);
-      if (paperPat) {
-        ctx.fillStyle = paperPat;
-        ctx.fillRect(c.x, c.y, c.w + 1, c.h + 1);
-      }
-
-      // Subtle folio spine shadow along left seam of each column (gives tactile bound-book depth)
-      if (!mobile && i > 0) {
-        const spG = ctx.createLinearGradient(c.x, 0, c.x + 26, 0);
-        spG.addColorStop(0, 'rgba(38,26,16,0.065)');
-        spG.addColorStop(0.35, 'rgba(38,26,16,0.020)');
-        spG.addColorStop(1, 'rgba(38,26,16,0)');
-        ctx.fillStyle = spG;
-        ctx.fillRect(c.x, c.y, 26, c.h);
-      }
 
       // Whisper archival ledger hairlines
       ctx.strokeStyle = 'rgba(27,23,18,0.028)';
@@ -2784,23 +2858,7 @@
         { side: 'SIDE B · 04', year: '2021', title: ['ONE LAST KISS'], artist: '宇多田光 · Evangelion 3.0+1.0', kind: 'kiss', accent: '234,186,218', cjk: false }
       ];
 
-      const drawCover = (img, rx, ry, rw, rh, focusY) => {
-        if (!img || !img.complete || !img.naturalWidth) return false;
-        const ir = img.naturalWidth / img.naturalHeight;
-        const rr = rw / rh;
-        let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
-        if (ir > rr) {
-          sw = img.naturalHeight * rr;
-          sx = (img.naturalWidth - sw) * 0.5;
-        } else {
-          sh = img.naturalWidth / rr;
-          sy = (img.naturalHeight - sh) * (focusY == null ? 0.5 : focusY);
-        }
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(img, sx, sy, sw, sh, rx, ry, rw, rh);
-        return true;
-      };
+      const drawCover = (img, rx, ry, rw, rh, focusY) => drawBakedCover(ctx, img, rx, ry, rw, rh, focusY, 1.045);
 
       for (let i = 0; i < 4; i++) {
         const tr = tracks[i];
@@ -3136,21 +3194,7 @@
         { code: '04', tag: 'JAPAN · TOUGE', name: 'HORIZON 6', sub: 'Playground Games · 2026', kind: 'horizon6', accent: '255,68,92', year: '2026' }
       ];
 
-      const drawCover = (img, rx, ry, rw, rh, focusY) => {
-        if (!img || !img.complete || !img.naturalWidth) return false;
-        const ir = img.naturalWidth / img.naturalHeight;
-        const rr = rw / rh;
-        let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
-        if (ir > rr) {
-          sw = img.naturalHeight * rr;
-          sx = (img.naturalWidth - sw) * 0.5;
-        } else {
-          sh = img.naturalWidth / rr;
-          sy = (img.naturalHeight - sh) * (focusY == null ? 0.5 : focusY);
-        }
-        ctx.drawImage(img, sx, sy, sw, sh, rx, ry, rw, rh);
-        return true;
-      };
+      const drawCover = (img, rx, ry, rw, rh, focusY) => drawBakedCover(ctx, img, rx, ry, rw, rh, focusY, 1.055);
 
       for (let i = 0; i < 4; i++) {
         const g = games[i];
@@ -3469,11 +3513,7 @@
               dw = dh * lr;
             }
             drawH = dh;
-            ctx.save();
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = 'high';
-            ctx.drawImage(logoImg, cx - dw * 0.5, nameY - dh * 0.5, dw, dh);
-            ctx.restore();
+            drawBakedLogo(ctx, logoImg, cx - dw * 0.5, nameY - dh * 0.5, dw, dh);
           } else {
             ctx.fillStyle = 'rgba(246,244,238,0.97)';
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -3568,23 +3608,7 @@
         { code: 'TYO', glyph: '京', city: 'Tokyo', coord: '35.68°N  139.69°E', tz: 'UTC+9', off: 9, kind: 'tokyo', accent: '240,98,92', idx: '04' }
       ];
 
-      const drawCover = (img, rx, ry, rw, rh, focusY) => {
-        if (!img || !img.complete || !img.naturalWidth) return false;
-        const ir = img.naturalWidth / img.naturalHeight;
-        const rr = rw / rh;
-        let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
-        if (ir > rr) {
-          sw = img.naturalHeight * rr;
-          sx = (img.naturalWidth - sw) * 0.5;
-        } else {
-          sh = img.naturalWidth / rr;
-          sy = (img.naturalHeight - sh) * (focusY == null ? 0.5 : focusY);
-        }
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(img, sx, sy, sw, sh, rx, ry, rw, rh);
-        return true;
-      };
+      const drawCover = (img, rx, ry, rw, rh, focusY) => drawBakedCover(ctx, img, rx, ry, rw, rh, focusY, 1.045);
 
       for (let i = 0; i < 4; i++) {
         const ct = cities[i];
@@ -4377,6 +4401,7 @@
     if (!wipeEntries.length) return;
     clearTimeout(wipeResizeTimer);
     wipeResizeTimer = setTimeout(() => {
+      clearBakedCaches();
       const tSec = performance.now() * 0.001;
       wipeEntries.forEach(e => {
         if (!e.visible) return;
