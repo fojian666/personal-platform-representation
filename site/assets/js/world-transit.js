@@ -4241,7 +4241,7 @@
       if (!e.visible) continue;
       anyVisible = true;
       if (!active) {
-        const rawWp = e.wipeEl.style.getPropertyValue('--wp');
+        const rawWp = e.wipeEl.style.getPropertyValue('--p');
         const wp = rawWp ? parseFloat(rawWp) : 0;
         if ((e.isFrom && wp >= 0.999) || (e.isTo && wp <= 0.001)) continue;
         drawWipeEntry(e, tSec);
@@ -4337,8 +4337,8 @@
         wipeEl,
         layer,
         world,
-        isFrom: layer.classList.contains('wipe-from'),
-        isTo: layer.classList.contains('wipe-to'),
+        isFrom: layer.classList.contains('is-from'),
+        isTo: layer.classList.contains('is-to'),
         canvas: c,
         ctx: c.getContext('2d', { alpha: false }),
         W: 0,
