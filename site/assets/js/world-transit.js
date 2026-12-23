@@ -3358,19 +3358,7 @@
 
         ctx.globalAlpha = colP;
 
-        // 3. Whisper single-character CJK watermark floating in the dark negative space
-        if (!mobile) {
-          ctx.save();
-          ctx.fillStyle = 'rgba(232,238,248,0.055)';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          const wmSize = clamp(c.w * 0.56, 110, 190);
-          ctx.font = `300 ${wmSize}px ${cjkSerif}`;
-          ctx.fillText(ct.glyph, cx, H * 0.27);
-          ctx.restore();
-        }
-
-        // 4. Living architectural signature motion overlays — unmistakable yet refined (zero shadowBlur)
+        // 3 & 4. Rich living architectural & atmospheric overlays — museum-grade detail (zero shadowBlur)
         ctx.save();
         if (ct.kind === 'shanghai') {
           // A. Drifting advection mist veils gliding lazily across the Lujiazui base
@@ -3379,19 +3367,19 @@
             const my = c.y + c.h * (0.50 + m * 0.05);
             const mg = ctx.createLinearGradient(cx - c.w * 0.55 + drift, my, cx + c.w * 0.55 + drift, my);
             mg.addColorStop(0, 'rgba(182,198,220,0)');
-            mg.addColorStop(0.5, `rgba(196,210,228,${(0.11 - m * 0.03).toFixed(3)})`);
+            mg.addColorStop(0.5, `rgba(196,210,228,${(0.12 - m * 0.03).toFixed(3)})`);
             mg.addColorStop(1, 'rgba(182,198,220,0)');
             ctx.fillStyle = mg;
             ctx.fillRect(c.x, my - 18, c.w, 36);
           }
 
-          // B. Undulating liquid champagne-amber Huangpu River reflection bands (12 harmonic lines)
-          for (let r = 0; r < 12; r++) {
-            const frac = r / 11;
-            const ry = c.y + c.h * (0.575 + frac * 0.18);
+          // B. Undulating liquid champagne-amber Huangpu River reflection bands (14 harmonic lines)
+          for (let r = 0; r < 14; r++) {
+            const frac = r / 13;
+            const ry = c.y + c.h * (0.572 + frac * 0.19);
             const shiftX = Math.sin(tSec * 1.15 + r * 0.72) * (4 + frac * 7);
-            const len = (mobile ? 18 : 34) + frac * (mobile ? 24 : 52) + Math.sin(tSec * 1.6 + r * 1.1) * 7;
-            const alpha = (0.34 - frac * 0.18) * (0.72 + 0.28 * Math.sin(tSec * 1.4 + r * 0.9));
+            const len = (mobile ? 18 : 34) + frac * (mobile ? 24 : 54) + Math.sin(tSec * 1.6 + r * 1.1) * 7;
+            const alpha = (0.36 - frac * 0.19) * (0.72 + 0.28 * Math.sin(tSec * 1.4 + r * 0.9));
             ctx.strokeStyle = `rgba(244,208,136,${alpha.toFixed(3)})`;
             ctx.lineWidth = 0.85 + frac * 0.5;
             ctx.beginPath();
@@ -3400,27 +3388,67 @@
             ctx.stroke();
           }
 
-          // C. Minimal architectural elevation datum line + expanding summit beacon on Shanghai Tower
+          // C. Two tiny slow-gliding Huangpu River ferry lights with whisper wakes
+          for (let f = 0; f < 2; f++) {
+            const dir = f === 0 ? 1 : -1;
+            const prog = ((tSec * (0.028 + f * 0.009) + f * 0.52) % 1);
+            const fx = c.x + (dir === 1 ? prog : 1 - prog) * c.w;
+            const fy = c.y + c.h * (0.592 + f * 0.034);
+            const fa = Math.sin(prog * Math.PI) * 0.85;
+            ctx.strokeStyle = `rgba(238,204,142,${(fa * 0.34).toFixed(3)})`;
+            ctx.lineWidth = 0.7;
+            ctx.beginPath();
+            ctx.moveTo(fx, fy + 1.5);
+            ctx.lineTo(fx - dir * (mobile ? 14 : 26), fy + 2.5);
+            ctx.stroke();
+            ctx.fillStyle = `rgba(255,232,178,${fa.toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(fx, fy, 1.4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = f === 0 ? `rgba(255,96,88,${(fa * 0.8).toFixed(3)})` : `rgba(98,228,176,${(fa * 0.8).toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(fx - dir * 3.5, fy, 0.95, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // D. Architectural elevation scale (632m Shanghai Tower) + sweeping altitude node + summit strobe
           const ax = c.x + c.w * 0.598, ay = c.y + c.h * 0.246;
           const baseLineY = c.y + c.h * 0.555;
-          ctx.strokeStyle = 'rgba(232,196,132,0.22)';
+          ctx.strokeStyle = 'rgba(232,196,132,0.24)';
           ctx.lineWidth = 0.7;
           ctx.beginPath(); ctx.moveTo(ax, ay + 6); ctx.lineTo(ax, baseLineY); ctx.stroke();
+          if (!mobile) {
+            const scaleX = ax + 12;
+            ctx.strokeStyle = 'rgba(232,196,132,0.28)';
+            ctx.beginPath(); ctx.moveTo(scaleX, ay); ctx.lineTo(scaleX, baseLineY); ctx.stroke();
+            for (let t = 0; t <= 6; t++) {
+              const ty = ay + (t / 6) * (baseLineY - ay);
+              ctx.beginPath(); ctx.moveTo(scaleX, ty); ctx.lineTo(scaleX + (t % 3 === 0 ? 5 : 2.5), ty); ctx.stroke();
+            }
+            ctx.fillStyle = 'rgba(232,196,132,0.62)';
+            ctx.font = `400 8.5px ${uiFont}`;
+            ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+            ctx.fillText('632m', scaleX + 8, ay);
+          }
           const sweepY = baseLineY - ((tSec * 0.22) % 1) * (baseLineY - ay);
-          ctx.fillStyle = 'rgba(248,220,156,0.72)';
+          ctx.fillStyle = 'rgba(248,220,156,0.78)';
           ctx.beginPath(); ctx.arc(ax, sweepY, 1.5, 0, Math.PI * 2); ctx.fill();
 
           const ringP = (tSec * 0.55) % 1;
-          ctx.strokeStyle = `rgba(255,242,212,${((1 - ringP) * 0.58).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(255,242,212,${((1 - ringP) * 0.62).toFixed(3)})`;
           ctx.lineWidth = 0.9;
-          ctx.beginPath(); ctx.arc(ax, ay, 2 + ringP * 18, 0, Math.PI * 2); ctx.stroke();
-          ctx.fillStyle = 'rgba(255,248,226,0.92)';
+          ctx.beginPath(); ctx.arc(ax, ay, 2 + ringP * 20, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,248,226,0.95)';
           ctx.beginPath(); ctx.arc(ax, ay, 1.8, 0, Math.PI * 2); ctx.fill();
+
+          // E. Subtle breathing skyline window micro-glints
+          const winPts = [[0.27,0.44],[0.52,0.41],[0.59,0.34],[0.61,0.42],[0.65,0.40],[0.48,0.48]];
+          winPts.forEach(([wx, wy], wi) => {
+            const wa = 0.22 + 0.45 * (0.5 + 0.5 * Math.sin(tSec * (1.2 + wi * 0.35) + wi * 1.9));
+            ctx.fillStyle = `rgba(255,226,164,${wa.toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(c.x + c.w * wx, c.y + c.h * wy, 1.05, 0, Math.PI * 2); ctx.fill();
+          });
 
         } else if (ct.kind === 'hongkong') {
           // A. Sweeping Fan Ho volumetric mist-light shaft slicing the Kowloon canyon
           const sway = Math.sin(tSec * 0.42) * 14;
-          const pulseA = 0.11 + 0.045 * Math.sin(tSec * 0.85);
+          const pulseA = 0.12 + 0.045 * Math.sin(tSec * 0.85);
           const bx1 = c.x + c.w * 0.35 + sway, by1 = c.y + c.h * 0.24;
           const bx2 = c.x + c.w * 0.43 + sway;
           const bx3 = c.x + c.w * 0.74 + sway * 1.3, by3 = c.y + c.h * 0.76;
@@ -3435,87 +3463,181 @@
           ctx.lineTo(bx3, by3); ctx.lineTo(bx4, by3);
           ctx.closePath(); ctx.fill();
 
-          // B. Illuminated drifting rain-mist motes falling through the canyon light beam
-          for (let m = 0; m < (mobile ? 12 : 22); m++) {
+          // B. Restrained vertical Kowloon neon-frame wireframes anchored to canyon walls
+          if (!mobile) {
+            const signs = [
+              { x: 0.16, y: 0.34, w: 12, h: 46, col: '242,84,112', side: -1, ph: 0.4 },
+              { x: 0.80, y: 0.30, w: 11, h: 38, col: '88,214,172', side: 1, ph: 2.1 },
+              { x: 0.78, y: 0.46, w: 13, h: 52, col: '244,174,98', side: 1, ph: 4.0 }
+            ];
+            signs.forEach(sg => {
+              const sx = c.x + c.w * sg.x, sy = c.y + c.h * sg.y;
+              const flicker = 0.52 + 0.34 * Math.sin(tSec * 1.9 + sg.ph) + (Math.sin(tSec * 17 + sg.ph) > 0.94 ? -0.28 : 0);
+              ctx.strokeStyle = `rgba(${sg.col},${Math.max(0.15, flicker * 0.58).toFixed(3)})`;
+              ctx.lineWidth = 0.85;
+              ctx.strokeRect(sx, sy, sg.w, sg.h);
+              // Mounting bracket struts to building facade
+              ctx.strokeStyle = 'rgba(218,228,244,0.20)';
+              ctx.lineWidth = 0.65;
+              const wallX = sg.side < 0 ? c.x : c.x + c.w;
+              const edgeX = sg.side < 0 ? sx : sx + sg.w;
+              ctx.beginPath();
+              ctx.moveTo(edgeX, sy + 8); ctx.lineTo(wallX, sy + 8);
+              ctx.moveTo(edgeX, sy + sg.h - 8); ctx.lineTo(wallX, sy + sg.h - 8);
+              ctx.stroke();
+              // Inner vertical neon tube bar
+              ctx.strokeStyle = `rgba(${sg.col},${Math.max(0.12, flicker * 0.72).toFixed(3)})`;
+              ctx.lineWidth = 1.1;
+              ctx.beginPath();
+              ctx.moveTo(sx + sg.w * 0.5, sy + 6);
+              ctx.lineTo(sx + sg.w * 0.5, sy + sg.h - 6);
+              ctx.stroke();
+            });
+          }
+
+          // C. Illuminated drifting rain-mist motes falling through the canyon light beam
+          for (let m = 0; m < (mobile ? 12 : 24); m++) {
             const seed = m * 1.913;
             const prog = (tSec * (0.12 + (m % 4) * 0.032) + seed) % 1;
             const spread = (Math.sin(seed * 7.7) * 0.5 + 0.5);
             const mx = (bx1 + (bx4 - bx1) * prog) + spread * ((bx2 - bx1) + (bx3 - bx4 - (bx2 - bx1)) * prog);
             const my = by1 + prog * (by3 - by1);
-            const ma = Math.sin(prog * Math.PI) * 0.62;
+            const ma = Math.sin(prog * Math.PI) * 0.64;
             ctx.fillStyle = `rgba(236,244,252,${ma.toFixed(3)})`;
             ctx.beginPath(); ctx.arc(mx, my, (m % 3 === 0 ? 1.4 : 0.85), 0, Math.PI * 2); ctx.fill();
           }
 
-          // C. Subtle crimson & jade neon wet-asphalt reflection ripples
-          for (let nr = 0; nr < 5; nr++) {
-            const ny = c.y + c.h * (0.68 + nr * 0.025);
-            const nw = (mobile ? 18 : 30) + Math.sin(tSec * 1.8 + nr * 1.3) * 8;
-            const na = 0.22 + 0.12 * Math.sin(tSec * 2.1 + nr);
-            ctx.strokeStyle = nr % 2 === 0 ? `rgba(242,84,112,${na.toFixed(3)})` : `rgba(88,214,172,${(na * 0.8).toFixed(3)})`;
+          // D. Raindrop concentric puddle ripples on the wet canyon asphalt
+          for (let rp = 0; rp < 3; rp++) {
+            const p = ((tSec * 0.42 + rp / 3) % 1);
+            const rx = c.x + c.w * (0.38 + rp * 0.12);
+            const ry = c.y + c.h * (0.77 + rp * 0.025);
+            ctx.strokeStyle = `rgba(226,238,248,${((1 - p) * 0.34).toFixed(3)})`;
+            ctx.lineWidth = 0.75;
+            ctx.beginPath();
+            ctx.ellipse(rx, ry, 3 + p * 18, 1 + p * 5.2, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          // E. Subtle crimson & jade neon wet-asphalt reflection ripples
+          for (let nr = 0; nr < 6; nr++) {
+            const ny = c.y + c.h * (0.68 + nr * 0.022);
+            const nw = (mobile ? 18 : 32) + Math.sin(tSec * 1.8 + nr * 1.3) * 8;
+            const na = 0.24 + 0.12 * Math.sin(tSec * 2.1 + nr);
+            ctx.strokeStyle = nr % 2 === 0 ? `rgba(242,84,112,${na.toFixed(3)})` : `rgba(88,214,172,${(na * 0.82).toFixed(3)})`;
             ctx.lineWidth = 1.0;
             ctx.beginPath(); ctx.moveTo(cx - nw * 0.5 + Math.sin(tSec + nr) * 6, ny); ctx.lineTo(cx + nw * 0.5 + Math.sin(tSec + nr) * 6, ny); ctx.stroke();
           }
 
         } else if (ct.kind === 'singapore') {
-          // A. Equatorial latitude astrolabe arc slowly breathing above Marina Bay
+          // A. Equatorial latitude astrolabe arc with precision degree ticks + zenith plumb line
           const hy = c.y + c.h * 0.502;
-          const arcR = mobile ? c.w * 0.48 : Math.min(c.w * 0.54, 190);
-          ctx.strokeStyle = 'rgba(198,184,244,0.22)';
+          const arcR = mobile ? c.w * 0.48 : Math.min(c.w * 0.54, 192);
+          const arcCy = hy + arcR * 0.12;
+          ctx.strokeStyle = 'rgba(198,184,244,0.24)';
           ctx.lineWidth = 0.8;
           ctx.beginPath();
-          ctx.arc(cx, hy + arcR * 0.12, arcR, Math.PI * 1.12, Math.PI * 1.88);
+          ctx.arc(cx, arcCy, arcR, Math.PI * 1.12, Math.PI * 1.88);
           ctx.stroke();
 
-          // Orbiting luminous satellite / equatorial meridian marker along the arc
-          const mAng = Math.PI * (1.16 + ((tSec * 0.09) % 0.68));
+          // Fine celestial degree ticks along the arc
+          for (let tk = 0; tk <= 12; tk++) {
+            const ang = Math.PI * (1.14 + (tk / 12) * 0.72);
+            const major = tk % 3 === 0;
+            const r1 = arcR - (major ? 6 : 3);
+            ctx.strokeStyle = major ? 'rgba(218,210,252,0.44)' : 'rgba(198,184,244,0.20)';
+            ctx.lineWidth = major ? 0.85 : 0.55;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(ang) * r1, arcCy + Math.sin(ang) * r1);
+            ctx.lineTo(cx + Math.cos(ang) * arcR, arcCy + Math.sin(ang) * arcR);
+            ctx.stroke();
+          }
+
+          // Orbiting luminous equatorial meridian marker along the arc
+          const mAng = Math.PI * (1.16 + ((tSec * 0.085) % 0.68));
           const ox = cx + Math.cos(mAng) * arcR;
-          const oy = hy + arcR * 0.12 + Math.sin(mAng) * arcR;
-          ctx.fillStyle = 'rgba(228,220,255,0.88)';
+          const oy = arcCy + Math.sin(mAng) * arcR;
+          ctx.strokeStyle = 'rgba(218,210,255,0.24)';
+          ctx.lineWidth = 0.7;
+          ctx.beginPath(); ctx.arc(ox, oy, 5.5, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = 'rgba(236,230,255,0.92)';
           ctx.beginPath(); ctx.arc(ox, oy, 1.9, 0, Math.PI * 2); ctx.fill();
 
-          // B. Cantilevered SkyPark scanning vector beam across Marina Bay Sands
+          // B. Ultra-delicate Spectra Marina Bay sky light beams sweeping slowly above the bay
+          for (let lb = 0; lb < 2; lb++) {
+            const baseX = c.x + c.w * (0.44 + lb * 0.14);
+            const tilt = Math.sin(tSec * (0.26 + lb * 0.09) + lb * 1.8) * 0.24 + (lb === 0 ? -0.18 : 0.20);
+            const topX = baseX + Math.sin(tilt) * c.h * 0.34;
+            const topY = hy - c.h * 0.34;
+            const lg = ctx.createLinearGradient(baseX, hy, topX, topY);
+            lg.addColorStop(0, lb === 0 ? 'rgba(186,168,248,0.16)' : 'rgba(148,218,244,0.13)');
+            lg.addColorStop(1, 'rgba(186,168,248,0)');
+            ctx.strokeStyle = lg;
+            ctx.lineWidth = mobile ? 5 : 9;
+            ctx.beginPath(); ctx.moveTo(baseX, hy); ctx.lineTo(topX, topY); ctx.stroke();
+          }
+
+          // C. Cantilevered SkyPark scanning vector beam across Marina Bay Sands
           const spanP = (tSec * 0.34) % 1;
-          const sx1 = c.x + c.w * 0.22, sx2 = c.x + c.w * 0.78;
-          const beamX = sx1 + (sx2 - sx1) * spanP;
+          const sx1 = c.x + c.w * 0.20, sx2 = c.x + c.w * 0.80;
           const hg = ctx.createLinearGradient(sx1, hy, sx2, hy);
           hg.addColorStop(0, 'rgba(196,184,244,0.04)');
-          hg.addColorStop(Math.max(0, Math.min(1, spanP)), 'rgba(232,224,255,0.68)');
+          hg.addColorStop(Math.max(0, Math.min(1, spanP)), 'rgba(232,224,255,0.72)');
           hg.addColorStop(1, 'rgba(196,184,244,0.04)');
           ctx.strokeStyle = hg;
-          ctx.lineWidth = 1.0;
+          ctx.lineWidth = 1.05;
           ctx.beginPath(); ctx.moveTo(sx1, hy); ctx.lineTo(sx2, hy); ctx.stroke();
 
-          // C. Gentle mirror harmonic water ripples spreading beneath the three curved towers
-          for (let wr = 0; wr < 6; wr++) {
-            const p = ((tSec * 0.28 + wr / 6) % 1);
+          // D. Gentle mirror harmonic water ripples + shimmering bay micro-bokeh
+          for (let wr = 0; wr < 7; wr++) {
+            const p = ((tSec * 0.26 + wr / 7) % 1);
             const ry = hy + 6 + p * (c.h * 0.22);
-            const rw = (mobile ? 28 : 48) + p * (mobile ? 76 : 132);
+            const rw = (mobile ? 28 : 48) + p * (mobile ? 76 : 136);
             const ra = (1 - p) * 0.28;
             ctx.strokeStyle = `rgba(196,184,244,${ra.toFixed(3)})`;
             ctx.lineWidth = 0.85;
             ctx.beginPath(); ctx.moveTo(cx - rw * 0.5, ry); ctx.lineTo(cx + rw * 0.5, ry); ctx.stroke();
           }
+          for (let bk = 0; bk < 8; bk++) {
+            const bx = c.x + c.w * (0.34 + bk * 0.045);
+            const by = hy + 3 + (bk % 3) * 4;
+            const ba = 0.18 + 0.38 * (0.5 + 0.5 * Math.sin(tSec * (1.3 + bk * 0.27) + bk));
+            ctx.fillStyle = `rgba(226,216,255,${ba.toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(bx, by, 1.0, 0, Math.PI * 2); ctx.fill();
+          }
 
-          // D. Rising silver-violet equatorial mist sparks around the Supertree canopies
+          // E. Rising silver-violet equatorial mist sparks around the Supertree canopies
           for (let sp = 0; sp < (mobile ? 8 : 14); sp++) {
             const seed = sp * 2.13;
             const prog = (tSec * (0.09 + (sp % 3) * 0.03) + seed) % 1;
             const px = c.x + c.w * (0.64 + (Math.sin(seed * 5.2) * 0.5 + 0.5) * 0.24) + Math.sin(tSec * 0.8 + seed) * 5;
             const py = hy - prog * c.h * 0.20;
-            const pa = Math.sin(prog * Math.PI) * 0.55;
+            const pa = Math.sin(prog * Math.PI) * 0.58;
             ctx.fillStyle = `rgba(218,200,255,${pa.toFixed(3)})`;
-            ctx.beginPath(); ctx.arc(px, py, 1.2, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(px, py, 1.25, 0, Math.PI * 2); ctx.fill();
           }
 
         } else if (ct.kind === 'tokyo') {
-          // A. Dual-ring expanding vermilion aviation beacon pulsing on Tokyo Tower apex
+          // A. Dual-ring expanding vermilion aviation beacon + 333m precision registration crosshair
           const ax = c.x + c.w * 0.625, ay = c.y + c.h * 0.312;
           const pulse = Math.pow(Math.max(0, Math.sin(tSec * 1.57)), 4);
+          if (!mobile) {
+            ctx.strokeStyle = 'rgba(240,98,92,0.28)';
+            ctx.lineWidth = 0.7;
+            ctx.beginPath();
+            ctx.moveTo(ax + 12, ay); ctx.lineTo(ax + 34, ay);
+            ctx.moveTo(ax, ay - 22); ctx.lineTo(ax, ay - 9);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(244,126,118,0.68)';
+            ctx.font = `400 8.5px ${uiFont}`;
+            ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+            ctx.fillText('333m', ax + 38, ay);
+          }
+
           const ring1 = (tSec * 0.52) % 1;
           const ring2 = (tSec * 0.52 + 0.5) % 1;
           [ring1, ring2].forEach(rp => {
-            ctx.strokeStyle = `rgba(255,92,82,${((1 - rp) * 0.62).toFixed(3)})`;
+            ctx.strokeStyle = `rgba(255,92,82,${((1 - rp) * 0.64).toFixed(3)})`;
             ctx.lineWidth = 0.95;
             ctx.beginPath(); ctx.arc(ax, ay, 3 + rp * (mobile ? 18 : 28), 0, Math.PI * 2); ctx.stroke();
           });
@@ -3524,17 +3646,34 @@
           ctx.fillStyle = `rgba(255,196,184,${(0.68 + pulse * 0.32).toFixed(3)})`;
           ctx.beginPath(); ctx.arc(ax, ay, 2.0, 0, Math.PI * 2); ctx.fill();
 
-          // B. Animated ruby taillight pulses cascading down the blurred highway ribbon
+          // B. Two-way highway light streams (ruby taillights flowing down + warm white headlights rising)
           for (let tl = 0; tl < 6; tl++) {
             const p = ((tSec * 0.24 + tl / 6) % 1);
-            const tx = c.x + c.w * (0.515 + p * 0.065) + Math.sin(p * 6 + tl) * 2;
+            const tx = c.x + c.w * (0.515 + p * 0.065) + Math.sin(p * 6 + tl) * 1.8;
             const ty = c.y + c.h * (0.72 + p * 0.22);
-            const ta = Math.sin(p * Math.PI) * 0.78;
+            const ta = Math.sin(p * Math.PI) * 0.80;
             ctx.fillStyle = `rgba(255,78,68,${ta.toFixed(3)})`;
             ctx.beginPath(); ctx.arc(tx, ty, 1.5 + p * 0.9, 0, Math.PI * 2); ctx.fill();
           }
+          for (let hl = 0; hl < 4; hl++) {
+            const p = ((tSec * 0.20 + hl / 4 + 0.3) % 1);
+            const hx = c.x + c.w * (0.562 - p * 0.048);
+            const hy = c.y + c.h * (0.93 - p * 0.20);
+            const ha = Math.sin(p * Math.PI) * 0.66;
+            ctx.fillStyle = `rgba(255,238,210,${ha.toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(hx, hy, 1.25, 0, Math.PI * 2); ctx.fill();
+          }
 
-          // C. Living angled backlit raindrops gliding smoothly across the dark window glass
+          // C. Saul Leiter glass-window bokeh droplets catching faint vermilion & indigo city glow
+          const drops = [[0.22,0.28,3.6],[0.31,0.44,2.4],[0.78,0.24,3.0],[0.84,0.48,4.2],[0.26,0.62,2.8],[0.76,0.64,3.2]];
+          drops.forEach(([dx, dy, dr], di) => {
+            const da = 0.14 + 0.10 * Math.sin(tSec * 0.9 + di * 1.7);
+            ctx.strokeStyle = di % 2 === 0 ? `rgba(255,156,142,${da.toFixed(3)})` : `rgba(186,214,250,${da.toFixed(3)})`;
+            ctx.lineWidth = 0.7;
+            ctx.beginPath(); ctx.arc(c.x + c.w * dx, c.y + c.h * dy, dr, 0, Math.PI * 2); ctx.stroke();
+          });
+
+          // D. Living angled backlit raindrops gliding smoothly across the dark window glass
           for (let rn = 0; rn < (mobile ? 12 : 24); rn++) {
             const seed = rn * 2.17;
             const spd = 0.14 + (rn % 4) * 0.055;
