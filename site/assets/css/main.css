@@ -443,7 +443,6 @@ html.js .sys-media img.loaded{opacity:1}
   .sys-media{border-right:0;border-bottom:1px solid var(--rule);aspect-ratio:16/10}
 }
 html.reduced .sys{opacity:1 !important;transform:none !important}
-html.reduced .sys-progress{display:none}
 
 /* ============================================================
    IDEAS
@@ -1120,7 +1119,6 @@ html.reduced .paper-fig img,html.reduced .sys-media img{opacity:1 !important}
 html.reduced .research-pin{height:auto !important}
 html.reduced .research-sticky{position:static !important;height:auto !important;overflow:visible;padding:8px 0 0}
 html.reduced .research-track{overflow-x:auto;transform:none !important;padding-bottom:22px}
-html.reduced .research-progress{display:none}
 html.reduced .marquee-track{animation:none !important}
 html.reduced .m-anim{opacity:1 !important;transform:none !important}
 html.reduced .modal-panel{clip-path:none !important}

@@ -1758,10 +1758,36 @@
     dossierIO.observe(hero);
     startHeroLandmarkAuto();
   }
+  const LANDMARK_SHORT_TAG = {
+    zh: { b1: '彩虹台阶 / 藏书', b2: '校史 · 通信馆', b3: '红色记忆 / 樱花', b4: '主馆 / 典礼场', b5: '演艺 / 思政堂', b6: '校园地标 / 全景' },
+    en: { b1: 'Rainbow Steps', b2: 'History · Telecom', b3: 'Plaza · Blossoms', b4: 'Main Arena', b5: 'Youth Theater', b6: 'Campus Summit' }
+  };
   function syncDossierLang() {
-    if (dossierPeekField) {
-      const db = getLandmarkData()[dossierActive];
-      if (db) dossierPeekField.textContent = db.kicker || '';
+    const data = getLandmarkData();
+    const isEn = lang === 'en';
+    if (dossierEl) {
+      dossierEl.setAttribute('aria-label', isEn ? 'Xianlin campus landmarks' : '仙林地标索引');
+      const headLabel = qs('.dossier-head span:first-child', dossierEl);
+      if (headLabel) headLabel.textContent = isEn ? 'XIANLIN LANDMARKS / CAMPUS INDEX' : '仙林地标 / CAMPUS INDEX';
+      const tags = isEn ? LANDMARK_SHORT_TAG.en : LANDMARK_SHORT_TAG.zh;
+      qsa('.dossier-row[data-landmark]', dossierEl).forEach(row => {
+        const id = row.dataset.landmark;
+        const b = data[id];
+        if (!b) return;
+        const tEl = qs('.d-title', row);
+        const sEl = qs('.d-status', row);
+        if (tEl) tEl.textContent = b.title;
+        if (sEl) sEl.textContent = tags[id] || b.kicker || '';
+      });
+    }
+    const db = data[dossierActive];
+    if (db) {
+      if (dossierPeekCap) {
+        const activeRow = dossierEl && qs(`.dossier-row[data-landmark="${dossierActive}"]`, dossierEl);
+        const fig = (activeRow && activeRow.dataset.fig) || 'LANDMARK';
+        dossierPeekCap.textContent = `LANDMARK ${db.num} · ${fig}`;
+      }
+      if (dossierPeekField) dossierPeekField.textContent = db.kicker || '';
     }
     syncHeroLandmarkBar();
     layoutDossier();
@@ -2191,6 +2217,24 @@
         }
         return;
       }
+      if (el.tagName === 'ARTICLE' && el.classList.contains('idea')) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = htmlStr;
+        const sTop = tmp.querySelector('.idea-top'), dTop = el.querySelector('.idea-top');
+        if (sTop && dTop) dTop.innerHTML = sTop.innerHTML;
+        const sH3 = tmp.querySelector('h3'), dH3 = el.querySelector('h3');
+        if (sH3 && dH3) {
+          dH3.textContent = sH3.textContent;
+          el.setAttribute('aria-label', (l === 'en' ? 'Open idea dossier: ' : '展开想法详情：') + sH3.textContent);
+        }
+        const sP = tmp.querySelector('p'), dP = el.querySelector('p');
+        if (sP && dP) dP.textContent = sP.textContent;
+        const sMeta = tmp.querySelector('.idea-meta'), dMeta = el.querySelector('.idea-meta');
+        if (sMeta && dMeta) dMeta.innerHTML = sMeta.innerHTML;
+        const cueSpan = el.querySelector('.idea-foot-cue span');
+        if (cueSpan) cueSpan.textContent = l === 'en' ? 'OPEN IDEA DOSSIER' : '展开思考档案';
+        return;
+      }
       el.innerHTML = htmlStr;
     };
     if (!(isInitial && l === 'zh')) {
@@ -2248,6 +2292,23 @@
       setMeta('meta[property="og:description"]', m.ogDescription[l]);
       const mc = qs('.modal-close');
       if (mc && m.modalCloseAria) mc.setAttribute('aria-label', m.modalCloseAria[l]);
+    }
+    if (l === 'en') {
+      const mLead = qs('#methods .sec-lead');
+      if (mLead) mLead.textContent = 'Formulas on paper stay abstract until you push them yourself. Each of the four research lines below includes a playable mini-lab — click any row to test the mechanism directly.';
+      const mEn = [
+        ['Spatial Simulation · Planner’s Line', 'Urban growth follows zoning permits rather than past land-use momentum alone. Place ecological levees and steer new cells into planned corridors to feel the core ParcelBridge-CA trade-off firsthand.'],
+        ['Blind-Spot Placement · Tabletop Billiards', 'A single-view camera cannot see behind an object, making naive placements collide. Launch sliders like billiards and sweep radar pulses through occluded shadows to see how Verso and AnisoShift find safe slots.'],
+        ['Precision Erasure · Subspace Sniper', 'Erasing a target concept from a diffusion model risks damaging innocent visuals. Sweep the sector onto red targets, spare cyan anchors, and tune gate angle τ to feel CentraGate’s erasure–utility balance.'],
+        ['Protocol Audit · AI Affect Courtroom', 'When an LLM labels a review neutral or positive, opposing sentiments may have canceled out or sarcasm slipped past. Step in as auditor with three probes across five tricky cases from Relief and UNMUTE.']
+      ];
+      qsa('#methods .method-body').forEach((mb, idx) => {
+        const pair = mEn[idx];
+        if (!pair) return;
+        const h3 = qs('h3', mb), p = qs('p', mb);
+        if (h3) h3.textContent = pair[0];
+        if (p) p.textContent = pair[1];
+      });
     }
     syncDossierLang();
     syncDockLang();
@@ -2491,35 +2552,41 @@
   }
 
   function initMagnetic() {
-    if (!finePointer || !motionOn) return;
+    if (!finePointer) return;
     qsa('.magnetic').forEach(el => {
+      if (el.dataset.magWired === '1') return;
+      el.dataset.magWired = '1';
       let raf = null, tx = 0, ty = 0, cx = 0, cy = 0, active = false;
       const max = parseFloat(el.dataset.mag || '9');
       const step = () => {
+        if (!motionOn) { active = false; tx = 0; ty = 0; cx = 0; cy = 0; el.style.translate = ''; raf = null; return; }
         cx = lerp(cx, tx, 0.22); cy = lerp(cy, ty, 0.22);
         el.style.translate = `${cx.toFixed(2)}px ${cy.toFixed(2)}px`;
         if (active || Math.abs(cx) > 0.05 || Math.abs(cy) > 0.05) raf = requestAnimationFrame(step);
         else { el.style.translate = ''; raf = null; }
       };
       el.addEventListener('pointermove', e => {
-        if (e.pointerType !== 'mouse') return;
+        if (!motionOn || e.pointerType !== 'mouse') return;
         const r = el.getBoundingClientRect();
         const dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
         const dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
         tx = clamp(dx, -1, 1) * max; ty = clamp(dy, -1, 1) * max * 0.7;
         active = true; if (!raf) raf = requestAnimationFrame(step);
       });
-      el.addEventListener('pointerleave', () => { active = false; tx = 0; ty = 0; if (!raf) raf = requestAnimationFrame(step); });
+      el.addEventListener('pointerleave', () => { active = false; tx = 0; ty = 0; if (!motionOn) { el.style.translate = ''; return; } if (!raf) raf = requestAnimationFrame(step); });
     });
   }
 
   function initTilt() {
-    if (!finePointer || !motionOn) return;
+    if (!finePointer) return;
     qsa('.tilt').forEach(el => {
+      if (el.dataset.tiltWired === '1') return;
+      el.dataset.tiltWired = '1';
       const inner = qs('.tilt-inner', el);
       if (!inner) return;
-      let raf = null, rx = 0, ry = 0, trx = 0, tryy = 0, active = false, leaveTimer = null;
+      let raf = null, rx = 0, ry = 0, trx = 0, tryy = 0, active = false;
       const step = () => {
+        if (!motionOn) { active = false; trx = 0; tryy = 0; rx = 0; ry = 0; inner.style.transform = ''; raf = null; return; }
         rx = lerp(rx, trx, 0.12); ry = lerp(ry, tryy, 0.12);
         inner.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${active ? 1.015 : 1})`;
         if (active || Math.abs(rx) > 0.03 || Math.abs(ry) > 0.03) raf = requestAnimationFrame(step);
@@ -2527,7 +2594,7 @@
       };
       const card = el.closest('.sys') || el;
       card.addEventListener('pointermove', e => {
-        if (e.pointerType !== 'mouse') return;
+        if (!motionOn || e.pointerType !== 'mouse') return;
         const r = el.getBoundingClientRect();
         const px = (e.clientX - r.left) / r.width - 0.5;
         const py = (e.clientY - r.top) / r.height - 0.5;
@@ -2536,6 +2603,7 @@
       });
       card.addEventListener('pointerleave', () => {
         active = false; trx = 0; tryy = 0;
+        if (!motionOn) { inner.style.transform = ''; return; }
         if (!raf) raf = requestAnimationFrame(step);
       });
     });
