@@ -1899,9 +1899,12 @@
     }
   }
 
+  let midTimer = 0;
+
   function run(opts) {
     ensureStage();
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    if (midTimer) { clearTimeout(midTimer); midTimer = 0; }
 
     const fromWorld = WORLD_META[opts.fromWorld] ? opts.fromWorld : 'paper';
     const toWorld = WORLD_META[opts.toWorld] ? opts.toWorld : 'chrome';
@@ -1964,7 +1967,10 @@
           stageEl.classList.add('is-hold');
           if (typeof st.onMidpoint === 'function') {
             const midFn = st.onMidpoint;
-            setTimeout(() => { midFn(); }, 28);
+            midTimer = setTimeout(() => {
+              midTimer = 0;
+              if (active === st) midFn();
+            }, 28);
           }
         }
       } else if (elapsed < st.enterMs + st.holdMs + st.exitMs) {
@@ -2040,17 +2046,18 @@
   function sizeWipeEntry(entry) {
     const rect = entry.layer.getBoundingClientRect();
     const W = Math.max(320, Math.round(rect.width || window.innerWidth || 1280));
-    const H = Math.max(320, Math.round(rect.height || window.innerHeight || 720));
+    const H = Math.max(160, Math.round(rect.height || window.innerHeight || 720));
     const dpr = getCrispDpr(W, H);
     const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
     if (entry.W === W && entry.H === H && entry.dpr === dpr && entry.canvas.width === cw && entry.canvas.height === ch) return false;
+    const needParts = !entry.parts || Math.abs(entry.W - W) > 4 || Math.abs(entry.H - H) > 140;
     entry.W = W;
     entry.H = H;
     entry.dpr = dpr;
     entry.canvas.width = cw;
     entry.canvas.height = ch;
     entry.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    entry.parts = buildParticles(entry.world, W, H);
+    if (needParts) entry.parts = buildParticles(entry.world, W, H);
     return true;
   }
 
@@ -2061,6 +2068,7 @@
 
   function tickScrollWipes(now) {
     wipeRafId = 0;
+    if (document.hidden) return;
     const reduced = document.documentElement.classList.contains('reduced');
     let anyVisible = false;
     const tSec = now * 0.001;
@@ -2072,21 +2080,45 @@
         drawWipeEntry(e, tSec);
       }
     }
-    if (anyVisible && !reduced) {
+    if (anyVisible && !reduced && !document.hidden) {
       wipeRafId = requestAnimationFrame(tickScrollWipes);
     }
   }
 
   function kickScrollWipes() {
-    if (wipeRafId) return;
+    if (document.hidden) return;
     if (document.documentElement.classList.contains('reduced')) {
       wipeEntries.forEach(e => { if (e.visible) drawWipeEntry(e, 1.2); });
       return;
     }
+    if (wipeRafId) return;
     if (wipeEntries.some(e => e.visible)) {
       wipeRafId = requestAnimationFrame(tickScrollWipes);
     }
   }
+
+  function setMotion(on) {
+    if (!on && wipeRafId) {
+      cancelAnimationFrame(wipeRafId);
+      wipeRafId = 0;
+    }
+    requestAnimationFrame(() => {
+      const tSec = on ? performance.now() * 0.001 : 1.2;
+      wipeEntries.forEach(e => {
+        sizeWipeEntry(e);
+        drawWipeEntry(e, tSec);
+      });
+      if (on) kickScrollWipes();
+    });
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (wipeRafId) { cancelAnimationFrame(wipeRafId); wipeRafId = 0; }
+    } else {
+      kickScrollWipes();
+    }
+  });
 
   function mountScrollWipes() {
     const layers = document.querySelectorAll('.world-wipe .wipe-layer');
@@ -2185,5 +2217,5 @@
     scheduleMountScrollWipes();
   }
 
-  window.WorldTransit = { run, mountScrollWipes };
+  window.WorldTransit = { run, mountScrollWipes, setMotion };
 })();

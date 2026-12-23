@@ -1915,6 +1915,7 @@
         onComplete: () => {
           if (typeof scrollFrame === 'function') scrollFrame();
           html.classList.remove('is-jumping');
+          if (restartThemes) restartThemes();
         }
       });
       return;
@@ -2945,6 +2946,7 @@
       try { localStorage.setItem('archive-motion', motionOn ? 'on' : 'off'); } catch (e) {}
       applyMotionState(false);
       Field.setMotion(motionOn);
+      if (window.WorldTransit && window.WorldTransit.setMotion) window.WorldTransit.setMotion(motionOn);
       if (restartThemes) restartThemes();
       if (motionOn) {
         // restart every rAF loop that paused while motion was off, otherwise the custom
@@ -3021,7 +3023,7 @@
     let W = 0, H = 0, dpr = 1, pts = [], raf = 0, visible = false;
     const mouse = { x: -1, y: -1 };
     const rnd = (a, b) => a + Math.random() * (b - a);
-    const still = () => !motionOn || html.classList.contains('reduced') || document.hidden;
+    const still = () => !motionOn || html.classList.contains('reduced') || document.hidden || body.classList.contains('wt-open');
 
     function build() {
       const rect = section.getBoundingClientRect();
@@ -3145,7 +3147,7 @@
 
     let W = 0, H = 0, dpr = 1, raf = 0, visible = false, state = null;
     const mouse = { x: -1, y: -1, active: false };
-    const still = () => !motionOn || html.classList.contains('reduced') || document.hidden;
+    const still = () => !motionOn || html.classList.contains('reduced') || document.hidden || body.classList.contains('wt-open');
 
     function build() {
       const rect = host.getBoundingClientRect();
@@ -5035,6 +5037,7 @@
     }
 
     function jumpToEl(sel) {
+      if (cmdOpen) closeCmd();
       smoothJumpTo(sel);
     }
 
