@@ -3370,75 +3370,182 @@
           ctx.restore();
         }
 
-        // 4. Nine-still, one-living restrained ambient overlays (zero shadowBlur)
+        // 4. Living architectural signature motion overlays — unmistakable yet refined (zero shadowBlur)
         ctx.save();
         if (ct.kind === 'shanghai') {
-          // Ultra-fine champagne-amber river shimmer + tiny Shanghai Tower aviation strobe
-          for (let r = 0; r < 4; r++) {
-            const ry = c.y + c.h * (0.60 + r * 0.036);
-            const len = (mobile ? 18 : 30) * (1 - r * 0.16) + Math.sin(tSec * 0.9 + r * 1.4) * 5;
-            const alpha = 0.22 + 0.12 * Math.sin(tSec * 0.8 + r * 1.8);
-            ctx.strokeStyle = `rgba(238,204,142,${alpha.toFixed(3)})`;
-            ctx.lineWidth = 0.85;
+          // A. Drifting advection mist veils gliding lazily across the Lujiazui base
+          for (let m = 0; m < 2; m++) {
+            const drift = Math.sin(tSec * (0.28 + m * 0.14) + m * 2.1) * c.w * 0.18;
+            const my = c.y + c.h * (0.50 + m * 0.05);
+            const mg = ctx.createLinearGradient(cx - c.w * 0.55 + drift, my, cx + c.w * 0.55 + drift, my);
+            mg.addColorStop(0, 'rgba(182,198,220,0)');
+            mg.addColorStop(0.5, `rgba(196,210,228,${(0.11 - m * 0.03).toFixed(3)})`);
+            mg.addColorStop(1, 'rgba(182,198,220,0)');
+            ctx.fillStyle = mg;
+            ctx.fillRect(c.x, my - 18, c.w, 36);
+          }
+
+          // B. Undulating liquid champagne-amber Huangpu River reflection bands (12 harmonic lines)
+          for (let r = 0; r < 12; r++) {
+            const frac = r / 11;
+            const ry = c.y + c.h * (0.575 + frac * 0.18);
+            const shiftX = Math.sin(tSec * 1.15 + r * 0.72) * (4 + frac * 7);
+            const len = (mobile ? 18 : 34) + frac * (mobile ? 24 : 52) + Math.sin(tSec * 1.6 + r * 1.1) * 7;
+            const alpha = (0.34 - frac * 0.18) * (0.72 + 0.28 * Math.sin(tSec * 1.4 + r * 0.9));
+            ctx.strokeStyle = `rgba(244,208,136,${alpha.toFixed(3)})`;
+            ctx.lineWidth = 0.85 + frac * 0.5;
             ctx.beginPath();
-            ctx.moveTo(cx - len * 0.5, ry);
-            ctx.lineTo(cx + len * 0.5, ry);
+            ctx.moveTo(cx + shiftX - len * 0.5, ry);
+            ctx.lineTo(cx + shiftX + len * 0.5, ry);
             ctx.stroke();
           }
-          // Subtle white summit strobe on Shanghai Tower (right of center)
-          const strobe = Math.pow(Math.max(0, Math.sin(tSec * 1.8)), 10);
-          if (strobe > 0.05) {
-            ctx.fillStyle = `rgba(255,248,232,${(strobe * 0.78).toFixed(3)})`;
-            ctx.beginPath();
-            ctx.arc(c.x + c.w * 0.598, c.y + c.h * 0.246, 1.5, 0, Math.PI * 2);
-            ctx.fill();
-          }
+
+          // C. Minimal architectural elevation datum line + expanding summit beacon on Shanghai Tower
+          const ax = c.x + c.w * 0.598, ay = c.y + c.h * 0.246;
+          const baseLineY = c.y + c.h * 0.555;
+          ctx.strokeStyle = 'rgba(232,196,132,0.22)';
+          ctx.lineWidth = 0.7;
+          ctx.beginPath(); ctx.moveTo(ax, ay + 6); ctx.lineTo(ax, baseLineY); ctx.stroke();
+          const sweepY = baseLineY - ((tSec * 0.22) % 1) * (baseLineY - ay);
+          ctx.fillStyle = 'rgba(248,220,156,0.72)';
+          ctx.beginPath(); ctx.arc(ax, sweepY, 1.5, 0, Math.PI * 2); ctx.fill();
+
+          const ringP = (tSec * 0.55) % 1;
+          ctx.strokeStyle = `rgba(255,242,212,${((1 - ringP) * 0.58).toFixed(3)})`;
+          ctx.lineWidth = 0.9;
+          ctx.beginPath(); ctx.arc(ax, ay, 2 + ringP * 18, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,248,226,0.92)';
+          ctx.beginPath(); ctx.arc(ax, ay, 1.8, 0, Math.PI * 2); ctx.fill();
+
         } else if (ct.kind === 'hongkong') {
-          // Slow breathing diagonal light-mist shaft drift echoing Fan Ho
-          const shift = Math.sin(tSec * 0.35) * 8;
-          const sg = ctx.createLinearGradient(c.x + c.w * 0.34 + shift, c.y + c.h * 0.30, c.x + c.w * 0.62 + shift, c.y + c.h * 0.68);
-          sg.addColorStop(0, 'rgba(220,234,244,0)');
-          sg.addColorStop(0.5, 'rgba(220,234,244,0.06)');
-          sg.addColorStop(1, 'rgba(220,234,244,0)');
-          ctx.fillStyle = sg;
+          // A. Sweeping Fan Ho volumetric mist-light shaft slicing the Kowloon canyon
+          const sway = Math.sin(tSec * 0.42) * 14;
+          const pulseA = 0.11 + 0.045 * Math.sin(tSec * 0.85);
+          const bx1 = c.x + c.w * 0.35 + sway, by1 = c.y + c.h * 0.24;
+          const bx2 = c.x + c.w * 0.43 + sway;
+          const bx3 = c.x + c.w * 0.74 + sway * 1.3, by3 = c.y + c.h * 0.76;
+          const bx4 = c.x + c.w * 0.46 + sway * 1.3;
+          const beamG = ctx.createLinearGradient(bx1, by1, (bx3 + bx4) * 0.5, by3);
+          beamG.addColorStop(0, `rgba(226,238,248,${pulseA.toFixed(3)})`);
+          beamG.addColorStop(0.55, `rgba(226,238,248,${(pulseA * 0.55).toFixed(3)})`);
+          beamG.addColorStop(1, 'rgba(226,238,248,0)');
+          ctx.fillStyle = beamG;
           ctx.beginPath();
-          ctx.moveTo(c.x + c.w * 0.36 + shift, c.y + c.h * 0.28);
-          ctx.lineTo(c.x + c.w * 0.44 + shift, c.y + c.h * 0.28);
-          ctx.lineTo(c.x + c.w * 0.68 + shift, c.y + c.h * 0.72);
-          ctx.lineTo(c.x + c.w * 0.50 + shift, c.y + c.h * 0.72);
-          ctx.closePath();
-          ctx.fill();
-        } else if (ct.kind === 'singapore') {
-          // Serene Sugimoto horizon breathing datum line
-          const breathe = 0.14 + 0.10 * Math.sin(tSec * 0.55);
-          const hy = c.y + c.h * 0.502;
-          const hg = ctx.createLinearGradient(c.x + c.w * 0.1, hy, c.x + c.w * 0.9, hy);
-          hg.addColorStop(0, 'rgba(196,184,240,0)');
-          hg.addColorStop(0.5, `rgba(218,210,248,${breathe.toFixed(3)})`);
-          hg.addColorStop(1, 'rgba(196,184,240,0)');
-          ctx.strokeStyle = hg;
-          ctx.lineWidth = 0.75;
-          ctx.beginPath(); ctx.moveTo(c.x + c.w * 0.1, hy); ctx.lineTo(c.x + c.w * 0.9, hy); ctx.stroke();
-        } else if (ct.kind === 'tokyo') {
-          // Authentic vermilion aviation beacon pulsing gently on ~2s rhythm at Tokyo Tower apex
-          const pulse = Math.pow(Math.max(0, Math.sin(tSec * 1.57)), 6);
-          const ax = c.x + c.w * 0.625, ay = c.y + c.h * 0.312;
-          if (pulse > 0.04) {
-            ctx.fillStyle = `rgba(255,78,66,${(pulse * 0.32).toFixed(3)})`;
-            ctx.beginPath(); ctx.arc(ax, ay, 7.5, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = `rgba(255,156,142,${(pulse * 0.92).toFixed(3)})`;
-            ctx.beginPath(); ctx.arc(ax, ay, 1.8, 0, Math.PI * 2); ctx.fill();
+          ctx.moveTo(bx1, by1); ctx.lineTo(bx2, by1);
+          ctx.lineTo(bx3, by3); ctx.lineTo(bx4, by3);
+          ctx.closePath(); ctx.fill();
+
+          // B. Illuminated drifting rain-mist motes falling through the canyon light beam
+          for (let m = 0; m < (mobile ? 12 : 22); m++) {
+            const seed = m * 1.913;
+            const prog = (tSec * (0.12 + (m % 4) * 0.032) + seed) % 1;
+            const spread = (Math.sin(seed * 7.7) * 0.5 + 0.5);
+            const mx = (bx1 + (bx4 - bx1) * prog) + spread * ((bx2 - bx1) + (bx3 - bx4 - (bx2 - bx1)) * prog);
+            const my = by1 + prog * (by3 - by1);
+            const ma = Math.sin(prog * Math.PI) * 0.62;
+            ctx.fillStyle = `rgba(236,244,252,${ma.toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(mx, my, (m % 3 === 0 ? 1.4 : 0.85), 0, Math.PI * 2); ctx.fill();
           }
-          // Whisper vertical rain droplets sliding slowly down the dark glass
-          for (let rn = 0; rn < (mobile ? 5 : 9); rn++) {
+
+          // C. Subtle crimson & jade neon wet-asphalt reflection ripples
+          for (let nr = 0; nr < 5; nr++) {
+            const ny = c.y + c.h * (0.68 + nr * 0.025);
+            const nw = (mobile ? 18 : 30) + Math.sin(tSec * 1.8 + nr * 1.3) * 8;
+            const na = 0.22 + 0.12 * Math.sin(tSec * 2.1 + nr);
+            ctx.strokeStyle = nr % 2 === 0 ? `rgba(242,84,112,${na.toFixed(3)})` : `rgba(88,214,172,${(na * 0.8).toFixed(3)})`;
+            ctx.lineWidth = 1.0;
+            ctx.beginPath(); ctx.moveTo(cx - nw * 0.5 + Math.sin(tSec + nr) * 6, ny); ctx.lineTo(cx + nw * 0.5 + Math.sin(tSec + nr) * 6, ny); ctx.stroke();
+          }
+
+        } else if (ct.kind === 'singapore') {
+          // A. Equatorial latitude astrolabe arc slowly breathing above Marina Bay
+          const hy = c.y + c.h * 0.502;
+          const arcR = mobile ? c.w * 0.48 : Math.min(c.w * 0.54, 190);
+          ctx.strokeStyle = 'rgba(198,184,244,0.22)';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.arc(cx, hy + arcR * 0.12, arcR, Math.PI * 1.12, Math.PI * 1.88);
+          ctx.stroke();
+
+          // Orbiting luminous satellite / equatorial meridian marker along the arc
+          const mAng = Math.PI * (1.16 + ((tSec * 0.09) % 0.68));
+          const ox = cx + Math.cos(mAng) * arcR;
+          const oy = hy + arcR * 0.12 + Math.sin(mAng) * arcR;
+          ctx.fillStyle = 'rgba(228,220,255,0.88)';
+          ctx.beginPath(); ctx.arc(ox, oy, 1.9, 0, Math.PI * 2); ctx.fill();
+
+          // B. Cantilevered SkyPark scanning vector beam across Marina Bay Sands
+          const spanP = (tSec * 0.34) % 1;
+          const sx1 = c.x + c.w * 0.22, sx2 = c.x + c.w * 0.78;
+          const beamX = sx1 + (sx2 - sx1) * spanP;
+          const hg = ctx.createLinearGradient(sx1, hy, sx2, hy);
+          hg.addColorStop(0, 'rgba(196,184,244,0.04)');
+          hg.addColorStop(Math.max(0, Math.min(1, spanP)), 'rgba(232,224,255,0.68)');
+          hg.addColorStop(1, 'rgba(196,184,244,0.04)');
+          ctx.strokeStyle = hg;
+          ctx.lineWidth = 1.0;
+          ctx.beginPath(); ctx.moveTo(sx1, hy); ctx.lineTo(sx2, hy); ctx.stroke();
+
+          // C. Gentle mirror harmonic water ripples spreading beneath the three curved towers
+          for (let wr = 0; wr < 6; wr++) {
+            const p = ((tSec * 0.28 + wr / 6) % 1);
+            const ry = hy + 6 + p * (c.h * 0.22);
+            const rw = (mobile ? 28 : 48) + p * (mobile ? 76 : 132);
+            const ra = (1 - p) * 0.28;
+            ctx.strokeStyle = `rgba(196,184,244,${ra.toFixed(3)})`;
+            ctx.lineWidth = 0.85;
+            ctx.beginPath(); ctx.moveTo(cx - rw * 0.5, ry); ctx.lineTo(cx + rw * 0.5, ry); ctx.stroke();
+          }
+
+          // D. Rising silver-violet equatorial mist sparks around the Supertree canopies
+          for (let sp = 0; sp < (mobile ? 8 : 14); sp++) {
+            const seed = sp * 2.13;
+            const prog = (tSec * (0.09 + (sp % 3) * 0.03) + seed) % 1;
+            const px = c.x + c.w * (0.64 + (Math.sin(seed * 5.2) * 0.5 + 0.5) * 0.24) + Math.sin(tSec * 0.8 + seed) * 5;
+            const py = hy - prog * c.h * 0.20;
+            const pa = Math.sin(prog * Math.PI) * 0.55;
+            ctx.fillStyle = `rgba(218,200,255,${pa.toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(px, py, 1.2, 0, Math.PI * 2); ctx.fill();
+          }
+
+        } else if (ct.kind === 'tokyo') {
+          // A. Dual-ring expanding vermilion aviation beacon pulsing on Tokyo Tower apex
+          const ax = c.x + c.w * 0.625, ay = c.y + c.h * 0.312;
+          const pulse = Math.pow(Math.max(0, Math.sin(tSec * 1.57)), 4);
+          const ring1 = (tSec * 0.52) % 1;
+          const ring2 = (tSec * 0.52 + 0.5) % 1;
+          [ring1, ring2].forEach(rp => {
+            ctx.strokeStyle = `rgba(255,92,82,${((1 - rp) * 0.62).toFixed(3)})`;
+            ctx.lineWidth = 0.95;
+            ctx.beginPath(); ctx.arc(ax, ay, 3 + rp * (mobile ? 18 : 28), 0, Math.PI * 2); ctx.stroke();
+          });
+          ctx.fillStyle = `rgba(255,86,74,${(0.28 + pulse * 0.34).toFixed(3)})`;
+          ctx.beginPath(); ctx.arc(ax, ay, 7.5 + pulse * 3, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = `rgba(255,196,184,${(0.68 + pulse * 0.32).toFixed(3)})`;
+          ctx.beginPath(); ctx.arc(ax, ay, 2.0, 0, Math.PI * 2); ctx.fill();
+
+          // B. Animated ruby taillight pulses cascading down the blurred highway ribbon
+          for (let tl = 0; tl < 6; tl++) {
+            const p = ((tSec * 0.24 + tl / 6) % 1);
+            const tx = c.x + c.w * (0.515 + p * 0.065) + Math.sin(p * 6 + tl) * 2;
+            const ty = c.y + c.h * (0.72 + p * 0.22);
+            const ta = Math.sin(p * Math.PI) * 0.78;
+            ctx.fillStyle = `rgba(255,78,68,${ta.toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(tx, ty, 1.5 + p * 0.9, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // C. Living angled backlit raindrops gliding smoothly across the dark window glass
+          for (let rn = 0; rn < (mobile ? 12 : 24); rn++) {
             const seed = rn * 2.17;
-            const prog = (tSec * (0.04 + (rn % 3) * 0.015) + seed) % 1;
-            const rx = c.x + ((Math.sin(seed * 9.1) * 0.5 + 0.5) * 0.84 + 0.08) * c.w;
+            const spd = 0.14 + (rn % 4) * 0.055;
+            const prog = (tSec * spd + seed) % 1;
+            const rx = c.x + ((Math.sin(seed * 9.1) * 0.5 + 0.5) * 0.92 + 0.04) * c.w + prog * 10;
             const ry = c.y + prog * c.h;
-            const rlen = 16 + (rn % 3) * 10;
-            ctx.strokeStyle = `rgba(206,222,248,${(0.11 * Math.sin(prog * Math.PI)).toFixed(3)})`;
-            ctx.lineWidth = 0.65;
-            ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx, ry + rlen); ctx.stroke();
+            const rlen = 18 + (rn % 3) * 14;
+            const ra = (0.14 + (rn % 3) * 0.06) * Math.sin(prog * Math.PI);
+            ctx.strokeStyle = `rgba(210,226,252,${ra.toFixed(3)})`;
+            ctx.lineWidth = 0.7 + (rn % 2) * 0.25;
+            ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + 2, ry + rlen); ctx.stroke();
           }
         }
         ctx.restore();
@@ -3450,10 +3557,17 @@
           ctx.font = `500 10.5px ${uiFont}`;
           ctx.fillText(`${ct.idx}  /  ${ct.glyph}`, padX, topBase);
 
-          ctx.fillStyle = 'rgba(218,228,244,0.58)';
+          ctx.fillStyle = 'rgba(226,236,248,0.70)';
           ctx.textAlign = 'right';
           ctx.font = `400 10.5px ${uiFont}`;
-          ctx.fillText(`${formatCityTime(ct.off)}  ${ct.tz}`, rightX, topBase);
+          const secTick = (now.getSeconds() % 2 === 0) ? ':' : ' ';
+          const hmStr = formatCityTime(ct.off).replace(':', secTick);
+          ctx.fillText(`${hmStr}  ${ct.tz}`, rightX, topBase);
+          const secProg = (now.getSeconds() + now.getMilliseconds() / 1000) / 60;
+          ctx.fillStyle = 'rgba(218,228,244,0.16)';
+          ctx.fillRect(rightX - 58, topBase + 9, 58, 1);
+          ctx.fillStyle = `rgba(${ct.accent},0.78)`;
+          ctx.fillRect(rightX - 58, topBase + 9, 58 * secProg, 1);
         }
 
         // 6. Editorial Swiss/monograph title block — airport code anchor + coordinates + live clock
