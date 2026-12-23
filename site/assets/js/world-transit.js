@@ -141,12 +141,19 @@
     return stageEl;
   }
 
+  function getCrispDpr(W, H) {
+    const raw = Math.max(1, window.devicePixelRatio || 1);
+    const maxDpr = W <= 640 ? 3 : 2.5;
+    const budgetDpr = Math.sqrt(6000000 / Math.max(1, W * H));
+    return Math.max(1, Math.min(raw, maxDpr, budgetDpr));
+  }
+
   let cachedDims = { W: 1280, H: 720, dpr: 1 };
   function resizeCanvas() {
     if (!canvas) return cachedDims;
     const W = window.innerWidth || 1280;
     const H = window.innerHeight || 720;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    const dpr = getCrispDpr(W, H);
     const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
     if (canvas.width !== cw || canvas.height !== ch) {
       canvas.width = cw;
@@ -2034,13 +2041,14 @@
     const rect = entry.layer.getBoundingClientRect();
     const W = Math.max(320, Math.round(rect.width || window.innerWidth || 1280));
     const H = Math.max(320, Math.round(rect.height || window.innerHeight || 720));
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    if (entry.W === W && entry.H === H && entry.dpr === dpr) return false;
+    const dpr = getCrispDpr(W, H);
+    const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+    if (entry.W === W && entry.H === H && entry.dpr === dpr && entry.canvas.width === cw && entry.canvas.height === ch) return false;
     entry.W = W;
     entry.H = H;
     entry.dpr = dpr;
-    entry.canvas.width = Math.round(W * dpr);
-    entry.canvas.height = Math.round(H * dpr);
+    entry.canvas.width = cw;
+    entry.canvas.height = ch;
     entry.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     entry.parts = buildParticles(entry.world, W, H);
     return true;
