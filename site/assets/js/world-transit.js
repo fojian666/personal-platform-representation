@@ -420,21 +420,88 @@
     return { x: (idx % 2) * cw, y: Math.floor(idx / 2) * ch, w: cw, h: ch, mobile: true };
   }
 
-  function renderWorldScene(world, W, H, tSec, phase, p, parts) {
-    if (world === 'paper') {
-      const mobile = W <= 640;
-      const colTones = ['#F8F4EC', '#F4EFE4', '#EFE8DA', '#EAE2D2'];
-      const forms = [
-        { code: '01', label: 'FABLE', ver: '5.2', kind: 'fable', meta: 'Aesop · c. 6th c. BC', right: 'v5.2' },
-        { code: '02', label: 'OPUS', ver: '5.6', kind: 'opus', meta: 'Homer · Odyssey I', right: 'v5.6' },
-        { code: '03', label: 'SONNET', ver: '5.6', kind: 'sonnet', meta: 'Shakespeare · 1609', right: 'v5.6' },
-        { code: '04', label: 'HAIKU', ver: '5.5', kind: 'haiku', meta: 'Matsuo Bashō · 1686', right: 'v5.5' }
-      ];
+  const hash01 = n => {
+    const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+    return x - Math.floor(x);
+  };
 
-      for (let i = 0; i < 4; i++) {
-        const c = quadCell(i, W, H);
-        const colP = easeOutCubic(clamp((tSec - i * 0.055) / 0.42, 0, 1));
-        const shiftY = (1 - colP) * (i % 2 === 0 ? 16 : -16);
+  // Precomputed unit-radius geometry for Gemini Carbon/Neon/Hydrogen (zero per-frame Set/string allocs)
+  const HEX_CENTERS = [[0, 0]];
+  for (let k = 0; k < 6; k++) {
+    const a = (k * Math.PI) / 3 + Math.PI / 6;
+    HEX_CENTERS.push([Math.cos(a) * Math.sqrt(3), Math.sin(a) * Math.sqrt(3)]);
+  }
+  const HEX_UNIT_VERTS = [];
+  for (let v = 0; v < 6; v++) {
+    const a = (v * Math.PI) / 3;
+    HEX_UNIT_VERTS.push([Math.cos(a), Math.sin(a)]);
+  }
+  const HEX_UNIQUE_NODES = (() => {
+    const seen = new Set();
+    const out = [];
+    for (let c = 0; c < HEX_CENTERS.length; c++) {
+      const [hx, hy] = HEX_CENTERS[c];
+      for (let v = 0; v < 6; v++) {
+        const vx = hx + HEX_UNIT_VERTS[v][0];
+        const vy = hy + HEX_UNIT_VERTS[v][1];
+        const key = Math.round(vx * 100) + ',' + Math.round(vy * 100);
+        if (!seen.has(key)) {
+          seen.add(key);
+          out.push([vx, vy]);
+        }
+      }
+    }
+    return out;
+  })();
+
+  const NEON_LOBE_DOTS = [0, 1, 2].map(li => {
+    const pts = [];
+    for (const dir of [-1, 1]) {
+      for (let s = 0; s < 16; s++) {
+        const u = hash01(li * 100 + (dir > 0 ? 50 : 0) + s * 3 + 1);
+        const v = (hash01(li * 100 + (dir > 0 ? 50 : 0) + s * 3 + 2) - 0.5) * 2;
+        pts.push([dir * (0.20 + u * 0.72), v * Math.sin(u * Math.PI) * 0.78]);
+      }
+    }
+    return pts;
+  });
+
+  const H_CLOUD_PTS = (() => {
+    const pts = [];
+    for (let k = 0; k < 175; k++) {
+      const u1 = hash01(k * 7 + 11);
+      const u2 = hash01(k * 7 + 23);
+      const u3 = hash01(k * 7 + 37);
+      if (u1 < 0.66) {
+        const dir = u2 < 0.5 ? -1 : 1;
+        const t = 0.16 + hash01(k * 7 + 53) * 0.80;
+        const s = Math.sin(t * Math.PI);
+        const band = s < 0.45 ? 0 : (s < 0.78 ? 1 : 2);
+        pts.push({ lobe: true, ux: (u3 - 0.5) * 2 * s * 0.34, uy: dir * t * 0.96, band });
+      } else {
+        pts.push({ lobe: false, baseAng: u2 * Math.PI * 2, radF: 0.42 + u3 * 0.28 });
+      }
+    }
+    return pts;
+  })();
+
+  let paperBake = null;
+  let fontGen = 0;
+
+  function renderPaperColumns(W, H, tSec, settled) {
+    const mobile = W <= 640;
+    const colTones = ['#F8F4EC', '#F4EFE4', '#EFE8DA', '#EAE2D2'];
+    const forms = [
+      { code: '01', label: 'FABLE', ver: '5.2', kind: 'fable', meta: 'Aesop · c. 6th c. BC', right: 'v5.2' },
+      { code: '02', label: 'OPUS', ver: '5.6', kind: 'opus', meta: 'Homer · Odyssey I', right: 'v5.6' },
+      { code: '03', label: 'SONNET', ver: '5.6', kind: 'sonnet', meta: 'Shakespeare · 1609', right: 'v5.6' },
+      { code: '04', label: 'HAIKU', ver: '5.5', kind: 'haiku', meta: 'Matsuo Bashō · 1686', right: 'v5.5' }
+    ];
+
+    for (let i = 0; i < 4; i++) {
+      const c = quadCell(i, W, H);
+      const colP = settled ? 1 : easeOutCubic(clamp((tSec - i * 0.055) / 0.42, 0, 1));
+      const shiftY = settled ? 0 : (1 - colP) * (i % 2 === 0 ? 16 : -16);
         const f = forms[i];
         const cx = c.x + c.w * 0.5;
         const padX = c.x + (mobile ? 14 : 28);
@@ -672,7 +739,32 @@
           ctx.fillText(f.meta, cx, nameY + (mobile ? 17 : 27));
         }
 
-        ctx.restore();
+      ctx.restore();
+    }
+  }
+
+  function renderWorldScene(world, W, H, tSec, phase, p, parts) {
+    if (world === 'paper') {
+      if (phase === 'hold' && tSec >= 0.7) {
+        const dpr = getCrispDpr(W, H);
+        if (!paperBake || paperBake.W !== W || paperBake.H !== H || paperBake.dpr !== dpr || paperBake.inset !== quadTopInset || paperBake.fontGen !== fontGen) {
+          const bc = paperBake ? paperBake.canvas : document.createElement('canvas');
+          bc.width = Math.round(W * dpr);
+          bc.height = Math.round(H * dpr);
+          const bctx = bc.getContext('2d', { alpha: false });
+          bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          const prevCtx = ctx;
+          ctx = bctx;
+          try {
+            renderPaperColumns(W, H, 1.2, true);
+          } finally {
+            ctx = prevCtx;
+          }
+          paperBake = { canvas: bc, W, H, dpr, inset: quadTopInset, fontGen };
+        }
+        ctx.drawImage(paperBake.canvas, 0, 0, W, H);
+      } else {
+        renderPaperColumns(W, H, tSec, false);
       }
 
       // Floating gold leaf & ink motes
@@ -851,38 +943,30 @@
           const drawHoneycomb = (rot, alpha, lw, nodeR) => {
             ctx.save();
             ctx.rotate(rot);
-            const centers = [[0, 0]];
-            for (let k = 0; k < 6; k++) {
-              const a = (k * Math.PI) / 3 + Math.PI / 6;
-              centers.push([Math.cos(a) * hexR * Math.sqrt(3), Math.sin(a) * hexR * Math.sqrt(3)]);
-            }
             ctx.strokeStyle = `rgba(205,228,255,${alpha})`;
             ctx.lineWidth = lw;
-            const seen = new Set();
-            centers.forEach(([hx, hy]) => {
-              ctx.beginPath();
-              for (let v = 0; v < 6; v++) {
-                const a = (v * Math.PI) / 3;
-                const vx = hx + Math.cos(a) * hexR;
-                const vy = hy + Math.sin(a) * hexR;
-                if (v === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+            ctx.beginPath();
+            for (let c = 0; c < HEX_CENTERS.length; c++) {
+              const hx = HEX_CENTERS[c][0] * hexR;
+              const hy = HEX_CENTERS[c][1] * hexR;
+              ctx.moveTo(hx + HEX_UNIT_VERTS[0][0] * hexR, hy + HEX_UNIT_VERTS[0][1] * hexR);
+              for (let v = 1; v < 6; v++) {
+                ctx.lineTo(hx + HEX_UNIT_VERTS[v][0] * hexR, hy + HEX_UNIT_VERTS[v][1] * hexR);
               }
               ctx.closePath();
-              ctx.stroke();
-              if (nodeR > 0) {
-                for (let v = 0; v < 6; v++) {
-                  const a = (v * Math.PI) / 3;
-                  const vx = hx + Math.cos(a) * hexR;
-                  const vy = hy + Math.sin(a) * hexR;
-                  const key = `${Math.round(vx * 2)},${Math.round(vy * 2)}`;
-                  if (!seen.has(key)) {
-                    seen.add(key);
-                    ctx.fillStyle = `rgba(232,244,255,${Math.min(1, alpha * 1.45)})`;
-                    ctx.beginPath(); ctx.arc(vx, vy, nodeR, 0, Math.PI * 2); ctx.fill();
-                  }
-                }
+            }
+            ctx.stroke();
+            if (nodeR > 0) {
+              ctx.fillStyle = `rgba(232,244,255,${Math.min(1, alpha * 1.45)})`;
+              ctx.beginPath();
+              for (let n = 0; n < HEX_UNIQUE_NODES.length; n++) {
+                const vx = HEX_UNIQUE_NODES[n][0] * hexR;
+                const vy = HEX_UNIQUE_NODES[n][1] * hexR;
+                ctx.moveTo(vx + nodeR, vy);
+                ctx.arc(vx, vy, nodeR, 0, Math.PI * 2);
               }
-            });
+              ctx.fill();
+            }
             ctx.restore();
           };
 
@@ -946,9 +1030,9 @@
             ctx.rotate(ang + tSec * 0.14);
             const lobeL = br * 0.84;
             const lobeW = br * 0.27;
-            ctx.strokeStyle = li === 0 ? 'rgba(255,162,124,0.62)' : 'rgba(188,220,255,0.48)';
             ctx.lineWidth = 1.05;
             for (const dir of [-1, 1]) {
+              ctx.strokeStyle = li === 0 ? 'rgba(255,162,124,0.62)' : 'rgba(188,220,255,0.48)';
               ctx.beginPath();
               ctx.moveTo(0, 0);
               ctx.bezierCurveTo(dir * lobeL * 0.45, -lobeW, dir * lobeL, -lobeW * 0.72, dir * lobeL, 0);
@@ -961,17 +1045,17 @@
               ctx.bezierCurveTo(dir * lobeL * 0.34, -lobeW * 0.56, dir * lobeL * 0.74, -lobeW * 0.42, dir * lobeL * 0.74, 0);
               ctx.bezierCurveTo(dir * lobeL * 0.74, lobeW * 0.42, dir * lobeL * 0.34, lobeW * 0.56, 0, 0);
               ctx.stroke();
-
-              for (let s = 0; s < 16; s++) {
-                const u = hash01(li * 100 + (dir > 0 ? 50 : 0) + s * 3 + 1);
-                const v = (hash01(li * 100 + (dir > 0 ? 50 : 0) + s * 3 + 2) - 0.5) * 2;
-                const px = dir * (0.20 + u * 0.72) * lobeL;
-                const env = Math.sin(u * Math.PI) * lobeW * 0.78;
-                const py = v * env;
-                ctx.fillStyle = li === 0 ? 'rgba(255,186,148,0.58)' : 'rgba(215,236,255,0.52)';
-                ctx.beginPath(); ctx.arc(px, py, 1.15, 0, Math.PI * 2); ctx.fill();
-              }
             }
+            const dots = NEON_LOBE_DOTS[li];
+            ctx.fillStyle = li === 0 ? 'rgba(255,186,148,0.58)' : 'rgba(215,236,255,0.52)';
+            ctx.beginPath();
+            for (let s = 0; s < dots.length; s++) {
+              const px = dots[s][0] * lobeL;
+              const py = dots[s][1] * lobeW;
+              ctx.moveTo(px + 1.15, py);
+              ctx.arc(px, py, 1.15, 0, Math.PI * 2);
+            }
+            ctx.fill();
             ctx.restore();
           });
 
@@ -1078,28 +1162,34 @@
           }
 
           const nPts = mobile ? 95 : 175;
-          for (let k = 0; k < nPts; k++) {
-            const u1 = hash01(k * 7 + 11);
-            const u2 = hash01(k * 7 + 23);
-            const u3 = hash01(k * 7 + 37);
-            let px, py, col;
-            if (u1 < 0.66) {
-              const dir = u2 < 0.5 ? -1 : 1;
-              const t = 0.16 + hash01(k * 7 + 53) * 0.80;
-              const spread = Math.sin(t * Math.PI) * br * 0.34;
-              px = (u3 - 0.5) * 2 * spread;
-              py = dir * t * br * 0.96;
-              col = `rgba(215,238,255,${0.32 + 0.52 * Math.sin(t * Math.PI)})`;
-            } else {
-              const ang = u2 * Math.PI * 2 + tSec * 0.18;
-              const rad = br * (0.42 + u3 * 0.28);
-              px = Math.cos(ang) * rad;
-              py = Math.sin(ang) * rad * 0.32;
-              col = 'rgba(110,224,255,0.62)';
+          const lobeBandColors = ['rgba(215,238,255,0.44)', 'rgba(215,238,255,0.64)', 'rgba(215,238,255,0.82)'];
+          for (let bIdx = 0; bIdx < 3; bIdx++) {
+            ctx.fillStyle = lobeBandColors[bIdx];
+            ctx.beginPath();
+            for (let k = 0; k < nPts; k++) {
+              const pt = H_CLOUD_PTS[k];
+              if (!pt.lobe || pt.band !== bIdx) continue;
+              const px = pt.ux * br;
+              const py = pt.uy * br;
+              ctx.moveTo(px + 1.15, py);
+              ctx.arc(px, py, 1.15, 0, Math.PI * 2);
             }
-            ctx.fillStyle = col;
-            ctx.beginPath(); ctx.arc(px, py, 1.15, 0, Math.PI * 2); ctx.fill();
+            ctx.fill();
           }
+          ctx.fillStyle = 'rgba(110,224,255,0.62)';
+          ctx.beginPath();
+          const torusPhase = tSec * 0.18;
+          for (let k = 0; k < nPts; k++) {
+            const pt = H_CLOUD_PTS[k];
+            if (pt.lobe) continue;
+            const ang = pt.baseAng + torusPhase;
+            const rad = br * pt.radF;
+            const px = Math.cos(ang) * rad;
+            const py = Math.sin(ang) * rad * 0.32;
+            ctx.moveTo(px + 1.15, py);
+            ctx.arc(px, py, 1.15, 0, Math.PI * 2);
+          }
+          ctx.fill();
           ctx.restore();
 
           const ea = tSec * 0.85 - 0.6;
@@ -1945,9 +2035,9 @@
     active = {
       toWorld, dir, parts, spans,
       t0: performance.now(),
-      enterMs: 420,
-      holdMs: 780,
-      exitMs: 440,
+      enterMs: 320,
+      holdMs: 560,
+      exitMs: 340,
       midFired: false,
       skipping: false,
       onMidpoint: opts.onMidpoint,
@@ -2084,6 +2174,9 @@
       if (!e.visible) continue;
       anyVisible = true;
       if (!active) {
+        const rawWp = e.wipeEl.style.getPropertyValue('--wp');
+        const wp = rawWp ? parseFloat(rawWp) : 0;
+        if ((e.isFrom && wp >= 0.999) || (e.isTo && wp <= 0.001)) continue;
         drawWipeEntry(e, tSec);
       }
     }
@@ -2147,7 +2240,7 @@
           }
         }
         kickScrollWipes();
-      }, { rootMargin: '220px 0px' });
+      }, { rootMargin: '80px 0px' });
     }
 
     const observedWipes = new Set();
@@ -2175,6 +2268,8 @@
         wipeEl,
         layer,
         world,
+        isFrom: layer.classList.contains('wipe-from'),
+        isTo: layer.classList.contains('wipe-to'),
         canvas: c,
         ctx: c.getContext('2d', { alpha: false }),
         W: 0,
@@ -2195,6 +2290,8 @@
 
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
+        fontGen++;
+        paperBake = null;
         wipeEntries.forEach(e => drawWipeEntry(e, performance.now() * 0.001));
       });
     }
