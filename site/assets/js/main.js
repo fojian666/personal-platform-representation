@@ -2121,6 +2121,11 @@
     lang = next === 'en' ? 'en' : 'zh';
     const l = lang;
     const patchHtmlInPlace = (el, htmlStr) => {
+      if (el.classList && el.classList.contains('loader-inner')) {
+        const topLabel = el.querySelector('.loader-top span:first-child');
+        if (topLabel) topLabel.textContent = l === 'en' ? 'RESEARCH ARCHIVE' : '研究档案 / RESEARCH ARCHIVE';
+        return;
+      }
       if (el.tagName === 'FIGURE' && el.classList.contains('paper-fig')) {
         const tmp = document.createElement('div');
         tmp.innerHTML = htmlStr;
@@ -2863,11 +2868,12 @@
     if (loader) loader.classList.add('done');
     body.classList.remove('loading');
     body.classList.add('ready');
-    setTimeout(() => { if (loader) loader.style.display = 'none'; }, 1150);
+    const hideDelay = motionOn ? 1150 : 450;
+    setTimeout(() => { if (loader) loader.style.display = 'none'; }, hideDelay);
   }
   function runLoader() {
-    if (!motionOn || !loader) {
-      if (loader) loader.style.display = 'none';
+    if (!loader) {
+      body.classList.remove('loading');
       body.classList.add('ready');
       return;
     }
@@ -2875,6 +2881,16 @@
     const countEl = qs('#loaderCount');
     const barEl = qs('#loaderBar');
     const worldPills = qsa('#loaderWorlds span');
+    if (!motionOn) {
+      if (countEl) countEl.textContent = '100';
+      if (barEl) barEl.style.setProperty('--l', '1');
+      worldPills.forEach(pill => {
+        pill.classList.add('is-lit');
+        pill.classList.remove('is-now');
+      });
+      setTimeout(finishLoader, 760);
+      return;
+    }
     const dur = 1050;
     let start = 0;
     function tick(now) {
@@ -2923,9 +2939,11 @@
       if (methodRailFill) methodRailFill.style.setProperty('--mprog', '1');
       progressBar.style.setProperty('--progress', '0');
       html.classList.remove('has-cursor');
-      if (loader) loader.style.display = 'none';
-      body.classList.remove('loading');
-      body.classList.add('ready');
+      if (!animateLoader || loaderDone) {
+        if (loader) loader.style.display = 'none';
+        body.classList.remove('loading');
+        body.classList.add('ready');
+      }
       body.classList.remove('on-dark');
       if (nav) nav.classList.remove('on-dark');
       if (cursor) cursor.classList.remove('on-dark');
@@ -6103,11 +6121,12 @@
     initImages();
     initCardVideoPreviews();
     if (!motionOn) {
-      applyMotionState(false);
+      applyMotionState(true);
       if (window.WorldTransit && window.WorldTransit.setMotion) window.WorldTransit.setMotion(false);
       Field.init();
       startScrollLoop();
       syncWorldState();
+      runLoader();
       return;
     }
     applyMotionState(true);

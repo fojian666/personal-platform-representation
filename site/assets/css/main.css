@@ -53,6 +53,7 @@ body{
   overflow-x:clip;
 }
 body.loading{overflow:hidden;height:100vh}
+html.no-js body.loading{overflow:auto;height:auto}
 /* read-only surface: no text selection, copy, image drag or iOS long-press callout */
 html,body{-webkit-user-select:none;-moz-user-select:none;user-select:none;-webkit-touch-callout:none}
 body *{-webkit-user-select:none;-moz-user-select:none;user-select:none}
@@ -126,7 +127,7 @@ html.has-cursor,html.has-cursor *{cursor:none !important}
 .cursor.on-dark.is-open .cursor-ring{background:var(--dark-accent);border-color:var(--dark-accent);color:var(--dark)}
 
 /* ---------- loader ---------- */
-.loader{position:fixed;inset:0;z-index:100;background:var(--dark);color:var(--paper);display:flex;align-items:stretch;transform:translateY(0);transition:transform 1s var(--ease-io)}
+.loader{position:fixed;inset:0;z-index:1180;background:var(--dark);color:var(--paper);display:flex;align-items:stretch;transform:translateY(0);transition:transform 1s var(--ease-io)}
 .loader.done{transform:translateY(-101%)}
 .loader-inner{width:100%;padding:clamp(20px,3vw,40px);display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
 .loader-inner::before{content:"";position:absolute;inset:clamp(14px,2vw,26px);pointer-events:none;opacity:.34;
@@ -1106,7 +1107,8 @@ html.reduced .bridge-track span{display:none}
    ============================================================ */
 html.reduced{scroll-behavior:auto}
 html.reduced *,html.reduced *::before,html.reduced *::after{animation:none !important;transition:none !important}
-html.reduced .loader{display:none}
+html.reduced .loader{transition:opacity .38s ease !important;transform:none !important}
+html.reduced .loader.done{opacity:0;pointer-events:none;transform:none !important}
 html.reduced .lang-wash{display:none !important}
 html.reduced .cursor{display:none !important}
 html.reduced .hero-title .line-in,html.reduced .hero-statement,html.reduced .hero-actions,html.reduced .hero-foot{transform:none !important;opacity:1 !important}
