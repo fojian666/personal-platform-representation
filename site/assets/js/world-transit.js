@@ -3224,101 +3224,278 @@
         ctx.restore();
       }
     } else if (world === 'vapor') {
-      // Sunset sky gradient
-      const horY = H * 0.58;
-      const sky = ctx.createLinearGradient(0, 0, 0, horY);
-      sky.addColorStop(0, '#120628');
-      sky.addColorStop(0.42, '#2d1054');
-      sky.addColorStop(0.78, '#7a1f6d');
-      sky.addColorStop(1, '#d94d8c');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, W, horY + 2);
+      // 05 VAPORWAVE — Quiet-Luxury 4-Plate Architectural Monograph Gallery:
+      // 01 SHA (Shanghai) | 02 HKG (Hong Kong) | 03 SIN (Singapore) | 04 TYO (Tokyo)
+      const mobile = W <= 640;
+      const serifFont = '"EB Garamond", "Instrument Serif", Georgia, serif';
+      const cjkSerif = '"Songti SC", "STSong", "Noto Serif SC", "Noto Serif CJK SC", Georgia, serif';
+      const uiFont = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", sans-serif';
 
-      // Water / dusk ground below horizon
-      const sea = ctx.createLinearGradient(0, horY, 0, H);
-      sea.addColorStop(0, '#2a0d4d');
-      sea.addColorStop(0.5, '#190832');
-      sea.addColorStop(1, '#0b0419');
-      ctx.fillStyle = sea;
-      ctx.fillRect(0, horY, W, H - horY);
-
-      // Iconic striped vaporwave sun rising behind horizon
-      const sunR = Math.min(W, H) * 0.23;
-      const sunY = horY - sunR * (0.28 + 0.14 * easeOutCubic(clamp(tSec / 0.85, 0, 1)));
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, 0, W, horY);
-      ctx.clip();
-      const sunGlow = ctx.createRadialGradient(W * 0.5, sunY, sunR * 0.4, W * 0.5, sunY, sunR * 2.1);
-      sunGlow.addColorStop(0, 'rgba(255,140,180,0.42)');
-      sunGlow.addColorStop(1, 'rgba(255,90,160,0)');
-      ctx.fillStyle = sunGlow;
-      ctx.fillRect(0, 0, W, horY);
-
-      const sunGrad = ctx.createLinearGradient(0, sunY - sunR, 0, sunY + sunR);
-      sunGrad.addColorStop(0, '#fff5a6');
-      sunGrad.addColorStop(0.35, '#ffad66');
-      sunGrad.addColorStop(0.72, '#ff529e');
-      sunGrad.addColorStop(1, '#9d228f');
-      ctx.fillStyle = sunGrad;
-      ctx.beginPath(); ctx.arc(W * 0.5, sunY, sunR, 0, Math.PI * 2); ctx.fill();
-
-      // Horizontal sunset Venetian cutouts
-      ctx.fillStyle = '#4e155c';
-      for (let s = 0; s < 6; s++) {
-        const sy = sunY + sunR * (0.06 + s * 0.145);
-        const sh = 2.2 + s * 1.65;
-        ctx.fillRect(W * 0.5 - sunR - 4, sy, sunR * 2 + 8, sh);
+      // Lazy-load 4 museum-grade 35mm darkroom plates (cached once globally)
+      if (!window.__wtVaporImgs) {
+        const srcs = {
+          shanghai: 'assets/img/shanghai-plate.webp?v=20261223m31',
+          hongkong: 'assets/img/hongkong-plate.webp?v=20261223m31',
+          singapore: 'assets/img/singapore-plate.webp?v=20261223m31',
+          tokyo: 'assets/img/tokyo-plate.webp?v=20261223m31'
+        };
+        window.__wtVaporImgs = {};
+        Object.keys(srcs).forEach(k => {
+          const im = new Image();
+          im.decoding = 'async';
+          im.src = srcs[k];
+          window.__wtVaporImgs[k] = im;
+        });
       }
-      ctx.restore();
 
-      // Advancing 3D synthwave perspective grid below horizon
-      ctx.save();
-      ctx.strokeStyle = 'rgba(143,240,255,0.34)';
-      ctx.lineWidth = 1.1;
-      for (let i = -12; i <= 12; i++) {
-        ctx.beginPath();
-        ctx.moveTo(W * 0.5 + i * 26, horY);
-        ctx.lineTo(W * 0.5 + i * 190, H + 40);
-        ctx.stroke();
-      }
-      const gp = (tSec * 1.75) % 1;
-      for (let r = 0; r < 11; r++) {
-        const frac = (r + gp) / 11;
-        const y = horY + Math.pow(frac, 2.1) * (H - horY + 24);
-        ctx.strokeStyle = `rgba(255,93,162,${0.18 + frac * 0.45})`;
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-      }
-      ctx.restore();
-
-      // Glowing horizon line
-      const hg = ctx.createLinearGradient(0, horY, W, horY);
-      hg.addColorStop(0, 'rgba(255,93,162,0.1)');
-      hg.addColorStop(0.5, 'rgba(255,233,138,0.95)');
-      hg.addColorStop(1, 'rgba(143,240,255,0.1)');
-      ctx.strokeStyle = hg;
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(0, horY); ctx.lineTo(W, horY); ctx.stroke();
-
-      // Golden water reflection glints + silhouetted birds across the sun (落霞与孤鹜齐飞)
-      parts.forEach(pt => {
-        if (pt.kind === 'glint') {
-          const a = 0.14 + 0.22 * (0.5 + 0.5 * Math.sin(tSec * 4.2 + pt.ph));
-          ctx.fillStyle = `rgba(255,210,145,${a})`;
-          ctx.fillRect(pt.x - pt.w * 0.5, pt.y, pt.w, 1.8);
-        } else {
-          pt.x += pt.vx;
-          const flap = Math.sin(tSec * 6.5 + pt.wing) * 5 * pt.scale;
-          const s = 9 * pt.scale;
-          ctx.strokeStyle = 'rgba(24, 6, 44, 0.78)';
-          ctx.lineWidth = 1.8 * pt.scale;
-          ctx.beginPath();
-          ctx.moveTo(pt.x - s, pt.y + flap);
-          ctx.quadraticCurveTo(pt.x - s * 0.4, pt.y - s * 0.45, pt.x, pt.y);
-          ctx.quadraticCurveTo(pt.x + s * 0.4, pt.y - s * 0.45, pt.x + s, pt.y + flap);
-          ctx.stroke();
+      // One-time cached fine 35mm film grain tile (zero per-frame alloc)
+      if (!window.__wtFilmGrainPat) {
+        const gc = document.createElement('canvas');
+        gc.width = 128; gc.height = 128;
+        const gctx = gc.getContext('2d');
+        const imgd = gctx.createImageData(128, 128);
+        const d = imgd.data;
+        let seed = 1337;
+        for (let idx = 0; idx < d.length; idx += 4) {
+          seed = (seed * 16807) % 2147483647;
+          const v = (seed & 255);
+          d[idx] = v; d[idx + 1] = v; d[idx + 2] = v; d[idx + 3] = 10;
         }
-      });
+        gctx.putImageData(imgd, 0, 0);
+        window.__wtFilmGrainPat = ctx.createPattern(gc, 'repeat');
+      }
+
+      // Deep Prussian-obsidian gallery base
+      ctx.fillStyle = '#05070c';
+      ctx.fillRect(0, 0, W, H);
+
+      const now = new Date();
+      const formatCityTime = (offsetHours) => {
+        const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+        const local = new Date(utcMs + offsetHours * 3600000);
+        const hh = String(local.getHours()).padStart(2, '0');
+        const mm = String(local.getMinutes()).padStart(2, '0');
+        return `${hh}:${mm}`;
+      };
+
+      const cities = [
+        { code: 'SHA', glyph: '滬', city: 'Shanghai', coord: '31.23°N  121.47°E', tz: 'UTC+8', off: 8, kind: 'shanghai', accent: '232,196,132', idx: '01' },
+        { code: 'HKG', glyph: '港', city: 'Hong Kong', coord: '22.32°N  114.17°E', tz: 'UTC+8', off: 8, kind: 'hongkong', accent: '226,112,126', idx: '02' },
+        { code: 'SIN', glyph: '獅', city: 'Singapore', coord: '1.28°N  103.85°E', tz: 'UTC+8', off: 8, kind: 'singapore', accent: '176,162,228', idx: '03' },
+        { code: 'TYO', glyph: '京', city: 'Tokyo', coord: '35.68°N  139.69°E', tz: 'UTC+9', off: 9, kind: 'tokyo', accent: '240,98,92', idx: '04' }
+      ];
+
+      const drawCover = (img, rx, ry, rw, rh, focusY) => {
+        if (!img || !img.complete || !img.naturalWidth) return false;
+        const ir = img.naturalWidth / img.naturalHeight;
+        const rr = rw / rh;
+        let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+        if (ir > rr) {
+          sw = img.naturalHeight * rr;
+          sx = (img.naturalWidth - sw) * 0.5;
+        } else {
+          sh = img.naturalWidth / rr;
+          sy = (img.naturalHeight - sh) * (focusY == null ? 0.5 : focusY);
+        }
+        ctx.drawImage(img, sx, sy, sw, sh, rx, ry, rw, rh);
+        return true;
+      };
+
+      for (let i = 0; i < 4; i++) {
+        const ct = cities[i];
+        const c = quadCell(i, W, H);
+        const colP = easeOutCubic(clamp((tSec - i * 0.06) / 0.55, 0, 1));
+        const cx = c.x + c.w * 0.5;
+        const padX = c.x + (mobile ? 12 : 24);
+        const rightX = c.x + c.w - (mobile ? 12 : 24);
+        const topBase = c.y + (mobile ? 22 : 44) + (c.y === 0 ? quadTopInset : 0);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(c.x, c.y, c.w + 0.5, c.h + 0.5);
+        ctx.clip();
+
+        // 1. Silver-gelatin 35mm darkroom plate with serene ultra-slow breathing drift
+        const img = window.__wtVaporImgs[ct.kind];
+        const driftScale = 1.02 + 0.011 * Math.sin(tSec * 0.16 + i * 1.5);
+        ctx.save();
+        ctx.globalAlpha = colP * 0.94;
+        ctx.translate(cx, c.y + c.h * 0.5);
+        ctx.scale(driftScale, driftScale);
+        ctx.translate(-cx, -(c.y + c.h * 0.5));
+        const focusY = mobile ? (i < 2 ? 0.42 : 0.48) : 0.47;
+        drawCover(img, c.x, c.y, c.w, c.h, focusY);
+        ctx.restore();
+
+        // 2. Subtle gallery legibility vignettes (top + bottom, Prussian-obsidian #05070c)
+        const topVigH = mobile && i < 2 ? 220 : c.h * 0.30;
+        const topVig = ctx.createLinearGradient(0, c.y, 0, c.y + topVigH);
+        topVig.addColorStop(0, 'rgba(5,7,12,0.82)');
+        topVig.addColorStop(0.56, mobile && i < 2 ? 'rgba(5,7,12,0.42)' : 'rgba(5,7,12,0.20)');
+        topVig.addColorStop(1, 'rgba(5,7,12,0)');
+        ctx.fillStyle = topVig;
+        ctx.fillRect(c.x, c.y, c.w, topVigH);
+
+        const botVig = ctx.createLinearGradient(0, c.y + c.h * 0.58, 0, c.y + c.h);
+        botVig.addColorStop(0, 'rgba(5,7,12,0)');
+        botVig.addColorStop(0.5, 'rgba(5,7,12,0.52)');
+        botVig.addColorStop(1, 'rgba(5,7,12,0.90)');
+        ctx.fillStyle = botVig;
+        ctx.fillRect(c.x, c.y + c.h * 0.58, c.w, c.h * 0.42);
+
+        // Whisper hairline gallery dividers
+        ctx.strokeStyle = 'rgba(218,228,244,0.11)';
+        ctx.lineWidth = 1;
+        if (!mobile && i > 0) {
+          ctx.beginPath();
+          ctx.moveTo(Math.round(c.x) + 0.5, 0); ctx.lineTo(Math.round(c.x) + 0.5, H);
+          ctx.stroke();
+        } else if (mobile) {
+          ctx.strokeRect(c.x + 0.5, c.y + 0.5, c.w - 1, c.h - 1);
+        }
+
+        ctx.globalAlpha = colP;
+
+        // 3. Whisper single-character CJK watermark floating in the dark negative space
+        if (!mobile) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(232,238,248,0.055)';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const wmSize = clamp(c.w * 0.56, 110, 190);
+          ctx.font = `300 ${wmSize}px ${cjkSerif}`;
+          ctx.fillText(ct.glyph, cx, H * 0.27);
+          ctx.restore();
+        }
+
+        // 4. Nine-still, one-living restrained ambient overlays (zero shadowBlur)
+        ctx.save();
+        if (ct.kind === 'shanghai') {
+          // Ultra-fine champagne-amber river shimmer + tiny Shanghai Tower aviation strobe
+          for (let r = 0; r < 4; r++) {
+            const ry = c.y + c.h * (0.60 + r * 0.036);
+            const len = (mobile ? 18 : 30) * (1 - r * 0.16) + Math.sin(tSec * 0.9 + r * 1.4) * 5;
+            const alpha = 0.22 + 0.12 * Math.sin(tSec * 0.8 + r * 1.8);
+            ctx.strokeStyle = `rgba(238,204,142,${alpha.toFixed(3)})`;
+            ctx.lineWidth = 0.85;
+            ctx.beginPath();
+            ctx.moveTo(cx - len * 0.5, ry);
+            ctx.lineTo(cx + len * 0.5, ry);
+            ctx.stroke();
+          }
+          // Subtle white summit strobe on Shanghai Tower (right of center)
+          const strobe = Math.pow(Math.max(0, Math.sin(tSec * 1.8)), 10);
+          if (strobe > 0.05) {
+            ctx.fillStyle = `rgba(255,248,232,${(strobe * 0.78).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(c.x + c.w * 0.598, c.y + c.h * 0.246, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (ct.kind === 'hongkong') {
+          // Slow breathing diagonal light-mist shaft drift echoing Fan Ho
+          const shift = Math.sin(tSec * 0.35) * 8;
+          const sg = ctx.createLinearGradient(c.x + c.w * 0.34 + shift, c.y + c.h * 0.30, c.x + c.w * 0.62 + shift, c.y + c.h * 0.68);
+          sg.addColorStop(0, 'rgba(220,234,244,0)');
+          sg.addColorStop(0.5, 'rgba(220,234,244,0.06)');
+          sg.addColorStop(1, 'rgba(220,234,244,0)');
+          ctx.fillStyle = sg;
+          ctx.beginPath();
+          ctx.moveTo(c.x + c.w * 0.36 + shift, c.y + c.h * 0.28);
+          ctx.lineTo(c.x + c.w * 0.44 + shift, c.y + c.h * 0.28);
+          ctx.lineTo(c.x + c.w * 0.68 + shift, c.y + c.h * 0.72);
+          ctx.lineTo(c.x + c.w * 0.50 + shift, c.y + c.h * 0.72);
+          ctx.closePath();
+          ctx.fill();
+        } else if (ct.kind === 'singapore') {
+          // Serene Sugimoto horizon breathing datum line
+          const breathe = 0.14 + 0.10 * Math.sin(tSec * 0.55);
+          const hy = c.y + c.h * 0.502;
+          const hg = ctx.createLinearGradient(c.x + c.w * 0.1, hy, c.x + c.w * 0.9, hy);
+          hg.addColorStop(0, 'rgba(196,184,240,0)');
+          hg.addColorStop(0.5, `rgba(218,210,248,${breathe.toFixed(3)})`);
+          hg.addColorStop(1, 'rgba(196,184,240,0)');
+          ctx.strokeStyle = hg;
+          ctx.lineWidth = 0.75;
+          ctx.beginPath(); ctx.moveTo(c.x + c.w * 0.1, hy); ctx.lineTo(c.x + c.w * 0.9, hy); ctx.stroke();
+        } else if (ct.kind === 'tokyo') {
+          // Authentic vermilion aviation beacon pulsing gently on ~2s rhythm at Tokyo Tower apex
+          const pulse = Math.pow(Math.max(0, Math.sin(tSec * 1.57)), 6);
+          const ax = c.x + c.w * 0.625, ay = c.y + c.h * 0.312;
+          if (pulse > 0.04) {
+            ctx.fillStyle = `rgba(255,78,66,${(pulse * 0.32).toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(ax, ay, 7.5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = `rgba(255,156,142,${(pulse * 0.92).toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(ax, ay, 1.8, 0, Math.PI * 2); ctx.fill();
+          }
+          // Whisper vertical rain droplets sliding slowly down the dark glass
+          for (let rn = 0; rn < (mobile ? 5 : 9); rn++) {
+            const seed = rn * 2.17;
+            const prog = (tSec * (0.04 + (rn % 3) * 0.015) + seed) % 1;
+            const rx = c.x + ((Math.sin(seed * 9.1) * 0.5 + 0.5) * 0.84 + 0.08) * c.w;
+            const ry = c.y + prog * c.h;
+            const rlen = 16 + (rn % 3) * 10;
+            ctx.strokeStyle = `rgba(206,222,248,${(0.11 * Math.sin(prog * Math.PI)).toFixed(3)})`;
+            ctx.lineWidth = 0.65;
+            ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx, ry + rlen); ctx.stroke();
+          }
+        }
+        ctx.restore();
+
+        // 5. Top museum metadata row (desktop only)
+        if (!mobile) {
+          ctx.fillStyle = `rgba(${ct.accent},0.78)`;
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.font = `500 10.5px ${uiFont}`;
+          ctx.fillText(`${ct.idx}  /  ${ct.glyph}`, padX, topBase);
+
+          ctx.fillStyle = 'rgba(218,228,244,0.58)';
+          ctx.textAlign = 'right';
+          ctx.font = `400 10.5px ${uiFont}`;
+          ctx.fillText(`${formatCityTime(ct.off)}  ${ct.tz}`, rightX, topBase);
+        }
+
+        // 6. Editorial Swiss/monograph title block — airport code anchor + coordinates + live clock
+        {
+          const isMobileTop = mobile && i < 2;
+          const nameY = mobile ? (isMobileTop ? c.y + 178 : c.y + c.h - 90) : H * 0.77;
+          const ruleY = mobile ? (isMobileTop ? nameY + 34 : nameY - 26) : nameY - 36;
+
+          ctx.strokeStyle = `rgba(${ct.accent},0.50)`;
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(cx - 14, ruleY);
+          ctx.lineTo(cx + 14, ruleY);
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(246,244,238,0.96)';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          const codeSize = mobile ? 24 : clamp(c.w * 0.145, 34, 52);
+          ctx.font = `400 ${codeSize}px ${serifFont}`;
+          ctx.fillText(ct.code, cx, nameY);
+
+          if (mobile) {
+            ctx.fillStyle = `rgba(${ct.accent},0.86)`;
+            ctx.font = `400 9.5px ${uiFont}`;
+            ctx.fillText(`${ct.glyph}  ${ct.city}  ·  ${formatCityTime(ct.off)}`, cx, nameY + 20);
+          } else {
+            ctx.fillStyle = `rgba(${ct.accent},0.86)`;
+            ctx.font = `italic 400 14.5px ${serifFont}`;
+            ctx.fillText(ct.city, cx, nameY + 30);
+
+            ctx.fillStyle = 'rgba(206,218,236,0.50)';
+            ctx.font = `400 9.5px ${uiFont}`;
+            ctx.fillText(ct.coord, cx, nameY + 49);
+          }
+        }
+
+        // 7. Ultra-subtle 35mm film grain veil across each plate
+        if (window.__wtFilmGrainPat) {
+          ctx.fillStyle = window.__wtFilmGrainPat;
+          ctx.fillRect(c.x, c.y, c.w, c.h);
+        }
+
+        ctx.restore();
+      }
     }
   }
 
@@ -3364,7 +3541,7 @@
     stageEl.classList.add('is-open');
     document.body.classList.add('wt-open');
 
-    if (wmEl) wmEl.textContent = (toWorld === 'paper' || toWorld === 'chrome' || toWorld === 'stars' || toWorld === 'cyber') ? '' : toMeta.num;
+    if (wmEl) wmEl.textContent = (toWorld === 'paper' || toWorld === 'chrome' || toWorld === 'stars' || toWorld === 'cyber' || toWorld === 'vapor') ? '' : toMeta.num;
     if (routeFromEl) routeFromEl.textContent = fromMeta.code;
     if (routeToEl) routeToEl.textContent = toMeta.code;
     if (citeEl) citeEl.textContent = isEn ? toMeta.enCite : toMeta.zhCite;
@@ -3464,7 +3641,7 @@
      into the next. Zero idle overhead: IntersectionObserver pauses offscreen.
      ============================================================================ */
   let quadTopInset = 0;
-  const QUAD_WORLDS = ['paper', 'chrome', 'stars', 'cyber'];
+  const QUAD_WORLDS = ['paper', 'chrome', 'stars', 'cyber', 'vapor'];
   const wipeEntries = [];
   let wipeRafId = 0;
   let wipeObserver = null;
