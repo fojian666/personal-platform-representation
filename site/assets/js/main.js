@@ -483,7 +483,7 @@
   let currentLandmarkId = null;
   let lightboxOpen = false;
   let cmdOpen = false;
-  const PAPER_ORDER = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+  const PAPER_ORDER = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'];
   const LANDMARK_ORDER = ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'];
   const LANDMARK_IMG_DIMS = { b1: [1400, 820], b2: [1400, 820], b3: [1400, 820], b4: [1400, 820], b5: [1400, 820], b6: [1400, 820] };
   const SYS_ORDER = ['s1', 's2', 's3', 's4'];
@@ -552,7 +552,7 @@
 
   function buildBibTeX(id) {
     const en = (typeof PAPER_DATA_EN !== 'undefined' && PAPER_DATA_EN[id]) || getPaperData()[id];
-    if (!en) return '';
+    if (!en || en.wip) return '';
     const key = (en.title || id).toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 18) + '2026';
     return `@article{${key},\n  title   = {${en.title}: ${en.subtitle}},\n  author  = {School of Artificial Intelligence, NJUPT},\n  year    = {2026},\n  note    = {${en.status}}\n}`;
   }
@@ -576,6 +576,17 @@
   }
 
   function renderModalMedia(item, dims, zoomLabel) {
+    if (!item.img) {
+      return `
+      <figure class="m-figure m-wip-stage m-anim">
+        <div class="wip-plate is-modal">
+          <div class="wip-pill mono"><i class="wip-dot"></i>IN PREPARATION · SLOT ${escHtml(item.num || '07')}</div>
+          <div class="wip-num">${escHtml(item.num || '07')}</div>
+          <div class="wip-sub mono">${lang === 'en' ? 'MANUSCRIPT · FIGURE · PDF · DEMO PENDING' : '论文撰写中 · 主图 / PDF / 演示视频待接入'}</div>
+        </div>
+        <figcaption>${escHtml(item.caption || '')}</figcaption>
+      </figure>`;
+    }
     const figHtml = `
       <figure class="m-figure m-anim" data-media-panel="figure" data-lb-open tabindex="0" role="button" aria-label="${escHtml(zoomLabel)}">
         <img src="${escHtml(item.img)}" alt="${escHtml(item.alt)}" width="${dims[0]}" height="${dims[1]}">
@@ -674,7 +685,7 @@
         <span class="m-status">${p.status}</span>
         ${p.video ? `<button type="button" class="m-video-btn" data-open-video-tab>${lang === 'en' ? '▶ DEMO VIDEO' : '▶ 演示视频'}</button>` : ''}
         ${p.pdf ? `<a class="m-pdf-btn is-primary" href="${p.pdf}" target="_blank" rel="noopener">${lang === 'en' ? 'READ PDF ↗' : '预览全文 PDF ↗'}</a><a class="m-pdf-btn" href="${p.pdf}" download>${lang === 'en' ? 'DOWNLOAD' : '下载 PDF'}</a>` : ''}
-        <button type="button" class="m-cite-btn" data-copy-bib="${id}">${lang === 'en' ? 'COPY BIBTEX' : '复制引用 / BIBTEX'}</button>
+        ${p.wip ? `<span class="m-wip-badge mono">${lang === 'en' ? 'SLOT RESERVED' : '槽位已预留'}</span>` : `<button type="button" class="m-cite-btn" data-copy-bib="${id}">${lang === 'en' ? 'COPY BIBTEX' : '复制引用 / BIBTEX'}</button>`}
       </div>
       ${renderModalMedia(p, dims, lang === 'en' ? 'Zoom figure' : '点击放大插图')}
       <div class="m-cols">
@@ -4073,7 +4084,8 @@
       { id: 'p3', num: '03', cluster: 'spatial', rx: 0.24, ry: 0.76, mx: 0.27, my: 0.48 },
       { id: 'p4', num: '04', cluster: 'geometry', rx: 0.66, ry: 0.3, mx: 0.73, my: 0.52 },
       { id: 'p5', num: '05', cluster: 'geometry', rx: 0.76, ry: 0.62, mx: 0.28, my: 0.75 },
-      { id: 'p6', num: '06', cluster: 'eval', rx: 0.54, ry: 0.76, mx: 0.72, my: 0.76 }
+      { id: 'p6', num: '06', cluster: 'eval', rx: 0.54, ry: 0.76, mx: 0.72, my: 0.76 },
+      { id: 'p7', num: '07', cluster: 'eval', wip: true, rx: 0.84, ry: 0.36, mx: 0.50, my: 0.90 }
     ];
     const edges = [
       ['p2', 'p3', 'RGB-D / Tabletop 3D', 'RGB-D / 桌面三维几何'],
@@ -4192,13 +4204,15 @@
         ctx.fill();
         ctx.globalAlpha = 1;
 
-        ctx.fillStyle = isHot ? 'rgba(18,26,48,0.96)' : 'rgba(10,14,26,0.9)';
+        ctx.fillStyle = isHot ? 'rgba(18,26,48,0.96)' : (n.wip ? 'rgba(10,14,26,0.62)' : 'rgba(10,14,26,0.9)');
         ctx.strokeStyle = cl.col;
         ctx.lineWidth = isHot ? 2.2 : 1.3;
+        if (n.wip) ctx.setLineDash([4, 4]);
         ctx.beginPath();
         ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+        if (n.wip) ctx.setLineDash([]);
 
         ctx.font = '600 11px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif';
         ctx.fillStyle = cl.col;
@@ -4560,7 +4574,7 @@
       // 4. Sectors (6)
       const sectors = [
         ['#top', '00', 'Hero / Index', 'PAPER DESK', '返回顶部、粒子场与论文索引', 'Back to top, particle field & paper index', 'top hero home 顶部 首页'],
-        ['#research', '01', 'Research', 'LIQUID CHROME', '六篇论文画廊与交互式知识图谱', 'Six working papers gallery & interactive knowledge graph', 'research papers 论文 研究 液态铬'],
+        ['#research', '01', 'Research', 'LIQUID CHROME', '七篇论文画廊（含 1 篇撰写中预留）与交互式知识图谱', 'Seven working papers gallery (1 in preparation) & interactive knowledge graph', 'research papers 论文 研究 液态铬'],
         ['#systems', '02', 'Systems', 'CONSTELLATION', '四个工程系统与交互星图', 'Four engineering systems & interactive starfield', 'systems 工程 系统 星图'],
         ['#ideas', '03', 'Ideas', 'HOLO CARD', '四条开放研究直觉与全息卡片', 'Four open research intuitions & holographic cards', 'ideas 想法 全息'],
         ['#methods', '04', 'Methods', 'CYBERPUNK', '方法论、能力边界与示波遥测', 'Methods, scope boundaries & oscilloscope telemetry', 'methods 方法 赛博 原则'],
@@ -5290,7 +5304,8 @@
       p3: ['p3', '03', 'anisoshift', 'aniso', 'push', '推挤', '桌面', 'rgb-d', 'rgbd', '各向异性', '第三篇', '第3篇'],
       p4: ['p4', '04', 'centragate', 'centra', 'erasure', '擦除', '概念擦除', '扩散', 'diffusion', 'flux', '第四篇', '第4篇'],
       p5: ['p5', '05', 'unmute', '缄默', '语义', '路由', '多语言', '第五篇', '第5篇'],
-      p6: ['p6', '06', 'relief', 'valence', '情绪', '效价', '评判', '协议依赖', '第六篇', '第6篇']
+      p6: ['p6', '06', 'relief', 'valence', '情绪', '效价', '评判', '协议依赖', '第六篇', '第6篇'],
+      p7: ['p7', '07', '第七篇', '第7篇', '撰写中', '预留', 'wip', 'upcoming', 'working paper 07']
     };
 
     function matchPapersInText(qLow) {
@@ -5455,7 +5470,7 @@
       }
 
       // 4. All 6 Papers Overview
-      if (/(论文|研究|6篇|六篇|总览|清单|paper|research|overview|list)/.test(qLow)) {
+      if (/(论文|研究|6篇|六篇|7篇|七篇|总览|清单|paper|research|overview|list)/.test(qLow)) {
         const rows = PAPER_ORDER.map(id => {
           const p = data[id];
           return `<li><strong>${escHtml(p.num)} ${escHtml(p.title)}</strong> (${escHtml(p.kicker)}) — ${escHtml(p.subtitle)} <code>${escHtml(p.status)}</code></li>`;
@@ -5897,7 +5912,7 @@
         '<div class="hud-row"><span>SECTOR</span><b id="hudSector">00 HERO</b></div>' +
         '<div class="hud-row"><span>DEPTH</span><b id="hudDepth">00%</b></div>' +
         '<div class="hud-row"><span>NODE</span><b>NJUPT-AI</b></div>' +
-        '<div class="hud-row"><span>ARCHIVE</span><b>06 / 06</b></div>' +
+        '<div class="hud-row"><span>ARCHIVE</span><b>07 / 07</b></div>' +
         '<div class="hud-depth-bar"><i id="hudBar"></i></div>' +
         '<div class="hud-signal"><i></i><i></i><i></i><i></i><i></i><i></i></div>';
       hero.appendChild(hud);

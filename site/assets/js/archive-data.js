@@ -173,6 +173,32 @@
       ],
       output: "VCB-150、crowd-enVENT（1,200 条，7 模型 4 家族）与 EBS（150 事件 × 5 情绪，3,000 次评估）三方会合；并附协议依赖评测的报告规范。行为层面的诊断，未改权重或激活；初稿完成，尚未投稿。",
       tags: ["读出依赖", "最小对", "结构化诱发", "构念效度", "外部验证"]
+    },
+    p7: {
+      wip: true,
+      num: "07",
+      kicker: "撰写中 / IN PREPARATION",
+      title: "Working Paper 07",
+      subtitle: "第 7 篇工作论文 · 撰写中预留位",
+      status: "撰写中 / 槽位预留",
+      pdf: "",
+      img: "",
+      video: "",
+      alt: "第 7 篇工作论文预留槽位",
+      caption: "Reserved slot for Working Paper 07 — figure, full PDF, and demo video will be mounted upon manuscript completion.",
+      problem: "第 7 篇工作论文正在撰写与实验收口中。此页面与编号 07 / 07 槽位已提前预留，待题目、主图、关键实验指标、全文 PDF 与演示视频就绪后即可原地替换发布。",
+      approach: [
+        "画廊卡片、详情抽屉、双语数据与知识图谱预留节点均已打通，后续只需填入正式元数据与素材。",
+        "静态资源接口已就绪：支持直接挂载主图（WebP）、全文 PDF（/papers/p7-*.pdf）与 30 秒演示视频（/videos/p7-*.mp4）。",
+        "在正式成稿接入前，本槽位不会参与批量 BibTeX 引用导出，以免产生占位引用。"
+      ],
+      metrics: [
+        ["07 / 07", "研究档案预留编号"],
+        ["IN PREP", "论文撰写与实验收口中"],
+        ["READY", "图文 / PDF / 演示视频挂载接口已就绪"]
+      ],
+      output: "槽位预留中；成稿后将同步更新画廊卡片、详情页、知识图谱连边与 BibTeX 引用。",
+      tags: ["撰写中", "预留槽位", "待接入 PDF", "待接入演示"]
     }
   };
 
@@ -344,6 +370,32 @@
       ],
       output: "VCB-150 joins crowd-enVENT (1,200 items; seven models, four families) and EBS (150 events × 5 emotions, 3,000 evaluations), together with reporting rules for protocol-dependent evaluation. A behavioural diagnostic—no weights or activations touched. Draft complete, not yet submitted.",
       tags: ["Readout dependence", "Minimal pairs", "Structured elicitation", "Construct validity", "External validation"]
+    },
+    p7: {
+      wip: true,
+      num: "07",
+      kicker: "In Preparation",
+      title: "Working Paper 07",
+      subtitle: "Seventh Working Paper · Reserved Slot",
+      status: "In preparation / slot reserved",
+      pdf: "",
+      img: "",
+      video: "",
+      alt: "Reserved slot for Working Paper 07",
+      caption: "Reserved slot for Working Paper 07 — figure, full PDF, and demo video will be mounted upon manuscript completion.",
+      problem: "Working Paper 07 is currently in progress. This 07 / 07 slot is reserved across the gallery, detail drawer, bilingual data store, and knowledge graph so the finished manuscript can drop straight into place.",
+      approach: [
+        "Gallery card, modal drawer, bilingual data entries, and knowledge-graph node are wired and ready for drop-in replacement.",
+        "Asset slots are ready for a lead figure (WebP), hosted full-text PDF (/papers/p7-*.pdf), and 30s demo video (/videos/p7-*.mp4).",
+        "Excluded from bulk BibTeX export while in preparation so no placeholder citations are generated."
+      ],
+      metrics: [
+        ["07 / 07", "Reserved archive slot"],
+        ["IN PREP", "Manuscript & experiments in progress"],
+        ["READY", "Figure, PDF & demo video hooks ready"]
+      ],
+      output: "Slot reserved; will populate gallery card, detail drawer, graph edges, and BibTeX entry once the draft is finalized.",
+      tags: ["In preparation", "Reserved slot", "PDF pending", "Demo pending"]
     }
   };
 
