@@ -2803,66 +2803,367 @@
       ctx.fillRect(-130, -H, 260, H * 2);
       ctx.restore();
     } else if (world === 'cyber') {
-      const g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, '#050812'); g.addColorStop(0.58, '#0c1424'); g.addColorStop(1, '#13091f');
-      ctx.fillStyle = g;
+      // 04 CYBERPUNK — Monumental 4-Column Darkroom Game Gallery:
+      // 01 ELDEN RING | 02 CYBERPUNK 2077 | 03 GTA V | 04 HORIZON 6
+      const mobile = W <= 640;
+      const serifFont = '"EB Garamond", "Instrument Serif", Georgia, serif';
+      const uiFont = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "LXGW WenKai", sans-serif';
+
+      // Lazy-load 4 curated darkroom photographic plates (cached once globally)
+      if (!window.__wtCyberImgs) {
+        const srcs = {
+          elden: 'assets/img/elden-plate.webp?v=20261223m29',
+          cp2077: 'assets/img/cp2077-plate.webp?v=20261223m29',
+          gtav: 'assets/img/gtav-plate.webp?v=20261223m29',
+          horizon6: 'assets/img/horizon6-plate.webp?v=20261223m29'
+        };
+        window.__wtCyberImgs = {};
+        Object.keys(srcs).forEach(k => {
+          const im = new Image();
+          im.decoding = 'async';
+          im.src = srcs[k];
+          window.__wtCyberImgs[k] = im;
+        });
+      }
+
+      // Deep obsidian gallery void base
+      ctx.fillStyle = '#04060b';
       ctx.fillRect(0, 0, W, H);
 
-      // Advancing 3D neon perspective floor grid
-      const horY = H * 0.62;
-      ctx.save();
-      ctx.strokeStyle = 'rgba(0,229,255,0.24)';
-      ctx.lineWidth = 1;
-      for (let i = -10; i <= 10; i++) {
+      const games = [
+        { code: '01', tag: 'THE LANDS BETWEEN', name: 'ELDEN RING', sub: 'FromSoftware · 2022', kind: 'elden', accent: '226,188,112', year: '2022' },
+        { code: '02', tag: 'NIGHT CITY', name: 'CYBERPUNK 2077', sub: 'CD Projekt Red · 2020', kind: 'cp2077', accent: '255,46,76', year: '2077' },
+        { code: '03', tag: 'LOS SANTOS', name: 'GTA V', sub: 'Rockstar Games · 2013', kind: 'gtav', accent: '245,166,78', year: '2013' },
+        { code: '04', tag: 'JAPAN · TOUGE', name: 'HORIZON 6', sub: 'Playground Games · 2026', kind: 'horizon6', accent: '255,68,92', year: '2026' }
+      ];
+
+      const drawCover = (img, rx, ry, rw, rh, focusY) => {
+        if (!img || !img.complete || !img.naturalWidth) return false;
+        const ir = img.naturalWidth / img.naturalHeight;
+        const rr = rw / rh;
+        let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+        if (ir > rr) {
+          sw = img.naturalHeight * rr;
+          sx = (img.naturalWidth - sw) * 0.5;
+        } else {
+          sh = img.naturalWidth / rr;
+          sy = (img.naturalHeight - sh) * (focusY == null ? 0.5 : focusY);
+        }
+        ctx.drawImage(img, sx, sy, sw, sh, rx, ry, rw, rh);
+        return true;
+      };
+
+      for (let i = 0; i < 4; i++) {
+        const g = games[i];
+        const c = quadCell(i, W, H);
+        const colP = easeOutCubic(clamp((tSec - i * 0.055) / 0.45, 0, 1));
+        const cx = c.x + c.w * 0.5;
+        const padX = c.x + (mobile ? 12 : 24);
+        const rightX = c.x + c.w - (mobile ? 12 : 24);
+        const topBase = c.y + (mobile ? 22 : 44) + (c.y === 0 ? quadTopInset : 0);
+
+        ctx.save();
         ctx.beginPath();
-        ctx.moveTo(W * 0.5 + i * 24, horY);
-        ctx.lineTo(W * 0.5 + i * 165, H + 40);
-        ctx.stroke();
-      }
-      const gridPhase = (tSec * 2.2) % 1;
-      for (let r = 0; r < 10; r++) {
-        const frac = (r + gridPhase) / 10;
-        const y = horY + Math.pow(frac, 2.0) * (H - horY + 20);
-        ctx.strokeStyle = `rgba(255,46,136,${0.12 + frac * 0.34})`;
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-      }
-      ctx.restore();
+        ctx.rect(c.x, c.y, c.w + 0.5, c.h + 0.5);
+        ctx.clip();
 
-      // Cascading cyan & magenta cyber star-rain (fast zero-gradient strokes)
-      ctx.lineWidth = 1.6;
-      for (let i = 0; i < parts.length; i++) {
-        const dr = parts[i];
-        dr.y += dr.vy;
-        if (dr.y - dr.len > H) dr.y = -20;
-        ctx.strokeStyle = dr.pink ? `rgba(255,46,136,${dr.a * 0.55})` : `rgba(0,229,255,${dr.a * 0.55})`;
-        ctx.beginPath(); ctx.moveTo(dr.x, dr.y - dr.len); ctx.lineTo(dr.x, dr.y); ctx.stroke();
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(dr.x - 1, dr.y - 3, 2, 4);
-      }
+        // 1. Full-bleed darkroom photographic plate with ultra-slow subtle drift
+        const img = window.__wtCyberImgs[g.kind];
+        const driftScale = 1.03 + 0.014 * Math.sin(tSec * 0.22 + i * 1.4);
+        ctx.save();
+        ctx.globalAlpha = colP * 0.88;
+        ctx.translate(cx, c.y + c.h * 0.5);
+        ctx.scale(driftScale, driftScale);
+        ctx.translate(-cx, -(c.y + c.h * 0.5));
+        const focusY = mobile ? (i < 2 ? 0.36 : 0.54) : 0.46;
+        drawCover(img, c.x, c.y, c.w, c.h, focusY);
+        ctx.restore();
 
-      // Live signal oscilloscope waveform bars at top & bottom
-      ctx.strokeStyle = 'rgba(0,229,255,0.38)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      for (let x = 40; x < W - 40; x += 12) {
-        const amp = Math.sin(x * 0.04 + tSec * 14) * Math.cos(x * 0.013 - tSec * 6) * 10;
-        if (x === 40) ctx.moveTo(x, 42 + amp); else ctx.lineTo(x, 42 + amp);
-      }
-      ctx.stroke();
+        // 2. Darkroom gallery vignette & editorial legibility scrims (top + bottom)
+        const topVigH = mobile && i < 2 ? 226 : c.h * 0.34;
+        const topVig = ctx.createLinearGradient(0, c.y, 0, c.y + topVigH);
+        topVig.addColorStop(0, 'rgba(4,6,11,0.88)');
+        topVig.addColorStop(0.58, mobile && i < 2 ? 'rgba(4,6,11,0.52)' : 'rgba(4,6,11,0.28)');
+        topVig.addColorStop(1, 'rgba(4,6,11,0)');
+        ctx.fillStyle = topVig;
+        ctx.fillRect(c.x, c.y, c.w, topVigH);
 
-      // HUD corner brackets
-      const m = Math.min(44, W * 0.05), L = 24;
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#00e5ff';
-      ctx.beginPath();
-      ctx.moveTo(m, m + L); ctx.lineTo(m, m); ctx.lineTo(m + L, m);
-      ctx.moveTo(W - m - L, H - m); ctx.lineTo(W - m, H - m); ctx.lineTo(W - m, H - m - L);
-      ctx.stroke();
-      ctx.strokeStyle = '#ff2e88';
-      ctx.beginPath();
-      ctx.moveTo(W - m - L, m); ctx.lineTo(W - m, m); ctx.lineTo(W - m, m + L);
-      ctx.moveTo(m, H - m - L); ctx.lineTo(m, H - m); ctx.lineTo(m + L, H - m);
-      ctx.stroke();
+        const botVig = ctx.createLinearGradient(0, c.y + c.h * 0.56, 0, c.y + c.h);
+        botVig.addColorStop(0, 'rgba(4,6,11,0)');
+        botVig.addColorStop(0.48, 'rgba(4,6,11,0.58)');
+        botVig.addColorStop(1, 'rgba(4,6,11,0.92)');
+        ctx.fillStyle = botVig;
+        ctx.fillRect(c.x, c.y + c.h * 0.56, c.w, c.h * 0.44);
+
+        // Whisper hairline column dividers
+        ctx.strokeStyle = 'rgba(220,232,250,0.14)'; ctx.lineWidth = 1;
+        if (!mobile && i > 0) {
+          ctx.beginPath();
+          ctx.moveTo(Math.round(c.x) + 0.5, 0); ctx.lineTo(Math.round(c.x) + 0.5, H);
+          ctx.stroke();
+        } else if (mobile) {
+          ctx.strokeRect(c.x + 0.5, c.y + 0.5, c.w - 1, c.h - 1);
+        }
+
+        ctx.globalAlpha = colP;
+
+        // 3. Precision living canvas overlay unique to each game's true visual DNA (zero shadowBlur)
+        const focalY = mobile ? (i < 2 ? c.y + c.h * 0.72 : c.y + c.h * 0.40) : H * 0.45;
+
+        if (g.kind === 'elden') {
+          // 01 / ELDEN RING — Interlocking Great Runes + Marika Arc + Radagon Crossed Lattice + Grace Embers
+          ctx.save();
+          const R = mobile ? Math.min(c.w * 0.22, 40) : Math.min(c.w * 0.24, 72);
+          const breathe = 0.74 + 0.18 * Math.sin(tSec * 0.9);
+
+          // Radagon's crossed-thorn diamond lattice behind the rings
+          ctx.strokeStyle = `rgba(226,188,112,${(0.24 * breathe).toFixed(3)})`;
+          ctx.lineWidth = 0.7;
+          for (let d = -3; d <= 3; d++) {
+            const off = d * (R * 0.24);
+            ctx.beginPath();
+            ctx.moveTo(cx - R * 0.75 + off * 0.5, focalY - R * 0.95);
+            ctx.lineTo(cx + R * 0.75 + off * 0.5, focalY + R * 0.95);
+            ctx.moveTo(cx + R * 0.75 - off * 0.5, focalY - R * 0.95);
+            ctx.lineTo(cx - R * 0.75 - off * 0.5, focalY + R * 0.95);
+            ctx.stroke();
+          }
+
+          // Vertical central rune staff (Marika's spine)
+          ctx.strokeStyle = `rgba(244,214,142,${(0.80 * breathe).toFixed(3)})`;
+          ctx.lineWidth = mobile ? 1.15 : 1.45;
+          ctx.beginPath();
+          ctx.moveTo(cx, focalY - R * 1.42);
+          ctx.lineTo(cx, focalY + R * 1.38);
+          ctx.stroke();
+
+          // Upper sweeping Marika crucifixion arc
+          ctx.beginPath();
+          ctx.arc(cx, focalY - R * 1.28, R * 0.85, Math.PI * 0.16, Math.PI * 0.84);
+          ctx.stroke();
+
+          // 4 Interlocking Great Rune Rings (top, center-left, center-right, bottom)
+          const ringCenters = [
+            [cx, focalY - R * 0.42],
+            [cx - R * 0.36, focalY + R * 0.12],
+            [cx + R * 0.36, focalY + R * 0.12],
+            [cx, focalY + R * 0.52]
+          ];
+          ringCenters.forEach(([rx, ry], ri) => {
+            ctx.strokeStyle = `rgba(226,182,92,${(0.22 * breathe).toFixed(3)})`;
+            ctx.lineWidth = mobile ? 3.0 : 4.2;
+            ctx.beginPath(); ctx.arc(rx, ry, R * 0.54, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = `rgba(248,224,158,${((ri === 0 ? 0.84 : 0.70) * breathe).toFixed(3)})`;
+            ctx.lineWidth = mobile ? 0.95 : 1.2;
+            ctx.beginPath(); ctx.arc(rx, ry, R * 0.54, 0, Math.PI * 2); ctx.stroke();
+          });
+
+          // Lower basin arc cradling the Ring
+          ctx.strokeStyle = `rgba(232,196,118,${(0.64 * breathe).toFixed(3)})`;
+          ctx.lineWidth = mobile ? 1.1 : 1.35;
+          ctx.beginPath();
+          ctx.arc(cx, focalY + R * 0.18, R * 1.22, Math.PI * 0.22, Math.PI * 0.78);
+          ctx.stroke();
+
+          // Slow-rising golden Grace embers
+          for (let e = 0; e < (mobile ? 10 : 18); e++) {
+            const seed = e * 1.731;
+            const prog = ((tSec * (0.08 + (e % 4) * 0.025) + seed) % 1);
+            const ex = c.x + ((Math.sin(seed * 7.3) * 0.5 + 0.5) * 0.82 + 0.09) * c.w + Math.sin(tSec * 0.9 + seed) * 7;
+            const ey = c.y + c.h * (0.86 - prog * 0.68);
+            const ea = Math.sin(prog * Math.PI) * 0.78;
+            ctx.fillStyle = `rgba(255,222,140,${ea.toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(ex, ey, (e % 3 === 0 ? 1.5 : 0.95), 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+
+        } else if (g.kind === 'cp2077') {
+          // 02 / CYBERPUNK 2077 — Kiroshi Optics Surgical Scan Reticle + Relic Biochip Engram Waveform
+          ctx.save();
+          const bw = mobile ? c.w * 0.56 : Math.min(c.w * 0.62, 185);
+          const bh = mobile ? c.h * 0.24 : Math.min(H * 0.26, 200);
+          const bx = cx - bw * 0.5, by = focalY - bh * 0.5;
+          const cor = mobile ? 10 : 14;
+
+          ctx.strokeStyle = 'rgba(255,46,76,0.80)'; ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(bx, by + cor); ctx.lineTo(bx, by); ctx.lineTo(bx + cor, by);
+          ctx.moveTo(bx + bw - cor, by); ctx.lineTo(bx + bw, by); ctx.lineTo(bx + bw, by + cor);
+          ctx.moveTo(bx, by + bh - cor); ctx.lineTo(bx, by + bh); ctx.lineTo(bx + cor, by + bh);
+          ctx.moveTo(bx + bw - cor, by + bh); ctx.lineTo(bx + bw, by + bh); ctx.lineTo(bx + bw, by + bh - cor);
+          ctx.stroke();
+
+          // Drifting electric-cyan Kiroshi scan beam
+          const scanP = (tSec * 0.35) % 1;
+          const sy = by + scanP * bh;
+          const sg = ctx.createLinearGradient(bx, sy, bx + bw, sy);
+          sg.addColorStop(0, 'rgba(0,229,255,0)');
+          sg.addColorStop(0.25, 'rgba(0,229,255,0.52)');
+          sg.addColorStop(0.5, 'rgba(210,250,255,0.86)');
+          sg.addColorStop(0.75, 'rgba(0,229,255,0.52)');
+          sg.addColorStop(1, 'rgba(0,229,255,0)');
+          ctx.strokeStyle = sg; ctx.lineWidth = 1.0;
+          ctx.beginPath(); ctx.moveTo(bx + 3, sy); ctx.lineTo(bx + bw - 3, sy); ctx.stroke();
+
+          // Relic biochip neural-engram oscilloscope trace
+          const wy = by + bh + (mobile ? 12 : 18);
+          ctx.strokeStyle = 'rgba(0,229,255,0.62)'; ctx.lineWidth = 0.95;
+          ctx.beginPath();
+          for (let s = 0; s <= 48; s++) {
+            const sf = s / 48;
+            const wx = bx + sf * bw;
+            const env = Math.sin(sf * Math.PI);
+            const amp = (Math.sin(sf * 28 - tSec * 3.8) * 0.6 + Math.sin(sf * 64 + tSec * 6.2) * 0.4) * (mobile ? 4.5 : 7.5) * env;
+            if (s === 0) ctx.moveTo(wx, wy + amp); else ctx.lineTo(wx, wy + amp);
+          }
+          ctx.stroke();
+
+          if (!mobile) {
+            ctx.fillStyle = 'rgba(255,46,76,0.78)';
+            ctx.font = `600 8.5px ${uiFont}`;
+            ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+            ctx.fillText('KIROSHI MK.3 // RELIC SYNC', bx, by - 6);
+          }
+          ctx.restore();
+
+        } else if (g.kind === 'gtav') {
+          // 03 / GTA V — Satellite Character-Switch Reticle + Tri-Protagonist Pips + 5-Star Outline
+          ctx.save();
+          const rw = mobile ? c.w * 0.54 : Math.min(c.w * 0.60, 178);
+          const rh = mobile ? c.h * 0.22 : Math.min(H * 0.23, 180);
+          const rx = cx - rw * 0.5, ry = focalY - rh * 0.5;
+
+          ctx.strokeStyle = 'rgba(255,228,182,0.38)'; ctx.lineWidth = 0.75;
+          ctx.strokeRect(rx, ry, rw, rh);
+          ctx.strokeStyle = 'rgba(245,166,78,0.62)'; ctx.lineWidth = 1.1;
+          const tk = mobile ? 7 : 10;
+          ctx.beginPath();
+          ctx.moveTo(cx - tk, focalY); ctx.lineTo(cx + tk, focalY);
+          ctx.moveTo(cx, focalY - tk); ctx.lineTo(cx, focalY + tk);
+          ctx.stroke();
+
+          // Michael Blue / Franklin Green / Trevor Amber identity pips
+          const pips = ['rgba(86,184,248,0.92)', 'rgba(92,214,132,0.92)', 'rgba(248,158,64,0.92)'];
+          const pipY = ry + rh + (mobile ? 12 : 16);
+          pips.forEach((col, pi) => {
+            const px = cx + (pi - 1) * (mobile ? 14 : 18);
+            const active = Math.floor(tSec * 0.5) % 3 === pi;
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(px, pipY, active ? 3.0 : 2.0, 0, Math.PI * 2); ctx.fill();
+            if (active) {
+              ctx.strokeStyle = col; ctx.lineWidth = 0.85;
+              ctx.beginPath(); ctx.arc(px, pipY, 5.5, 0, Math.PI * 2); ctx.stroke();
+            }
+          });
+
+          if (!mobile) {
+            const starY = ry - 12;
+            const activeStars = 3 + (Math.floor(tSec * 0.4) % 3);
+            for (let st = 0; st < 5; st++) {
+              const sx = cx + (st - 2) * 14;
+              ctx.fillStyle = st < activeStars ? 'rgba(255,232,196,0.78)' : 'rgba(255,232,196,0.24)';
+              ctx.beginPath();
+              for (let p = 0; p < 10; p++) {
+                const ang = -Math.PI / 2 + p * Math.PI / 5;
+                const rad = p % 2 === 0 ? 4.2 : 1.8;
+                const px = sx + Math.cos(ang) * rad;
+                const py = starY + Math.sin(ang) * rad;
+                if (p === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              }
+              ctx.closePath(); ctx.fill();
+            }
+          }
+          ctx.restore();
+
+        } else if (g.kind === 'horizon6') {
+          // 04 / HORIZON 6 — Precision JDM 9,000 RPM Mechanical Tachometer Arc + Redline Needle
+          ctx.save();
+          const tR = mobile ? Math.min(c.w * 0.30, 56) : Math.min(c.w * 0.32, 92);
+          const ty = focalY + (mobile ? 12 : 20);
+          const aStart = Math.PI * 0.82;
+          const aEnd = Math.PI * 2.18;
+          const aSpan = aEnd - aStart;
+
+          ctx.strokeStyle = 'rgba(220,234,255,0.26)'; ctx.lineWidth = 1.0;
+          ctx.beginPath(); ctx.arc(cx, ty, tR, aStart, aEnd); ctx.stroke();
+
+          const redStart = aStart + aSpan * (7 / 9);
+          ctx.strokeStyle = 'rgba(255,54,84,0.85)'; ctx.lineWidth = mobile ? 2.2 : 2.8;
+          ctx.beginPath(); ctx.arc(cx, ty, tR, redStart, aEnd); ctx.stroke();
+
+          for (let tk = 0; tk <= 36; tk++) {
+            const frac = tk / 36;
+            const ang = aStart + frac * aSpan;
+            const isMajor = tk % 4 === 0;
+            const isRed = frac >= 7 / 9;
+            const rIn = tR - (isMajor ? (mobile ? 7 : 10) : (mobile ? 3.5 : 5));
+            ctx.strokeStyle = isRed ? 'rgba(255,68,92,0.86)' : (isMajor ? 'rgba(240,246,255,0.72)' : 'rgba(220,234,255,0.28)');
+            ctx.lineWidth = isMajor ? 1.15 : 0.6;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(ang) * rIn, ty + Math.sin(ang) * rIn);
+            ctx.lineTo(cx + Math.cos(ang) * tR, ty + Math.sin(ang) * tR);
+            ctx.stroke();
+          }
+
+          const rpmFrac = 0.76 + 0.11 * Math.sin(tSec * 1.35) + 0.03 * Math.sin(tSec * 3.7);
+          const nAng = aStart + rpmFrac * aSpan;
+          ctx.strokeStyle = 'rgba(255,72,96,0.94)'; ctx.lineWidth = mobile ? 1.35 : 1.75;
+          ctx.beginPath();
+          ctx.moveTo(cx - Math.cos(nAng) * 8, ty - Math.sin(nAng) * 8);
+          ctx.lineTo(cx + Math.cos(nAng) * (tR - 4), ty + Math.sin(nAng) * (tR - 4));
+          ctx.stroke();
+          ctx.fillStyle = '#f8fbff';
+          ctx.beginPath(); ctx.arc(cx, ty, mobile ? 2.4 : 3.2, 0, Math.PI * 2); ctx.fill();
+
+          if (!mobile) {
+            ctx.fillStyle = 'rgba(240,246,255,0.68)';
+            ctx.font = `600 9px ${uiFont}`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('GR GT · 9,000 RPM', cx, ty + tR * 0.44);
+          }
+          ctx.restore();
+        }
+
+        // 4. Top metadata row (desktop only; mobile uses mirrored editorial title block)
+        if (!mobile) {
+          ctx.fillStyle = `rgba(${g.accent},0.86)`;
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.font = `600 11px ${uiFont}`;
+          ctx.fillText(`${g.code} / ${g.tag}`, padX, topBase);
+
+          ctx.fillStyle = 'rgba(214,226,244,0.54)';
+          ctx.textAlign = 'right';
+          ctx.font = `500 10.5px ${uiFont}`;
+          ctx.fillText(g.year, rightX, topBase);
+        }
+
+        // 5. Editorial title block — mirrored top/bottom symmetry on mobile, lower gallery bar on desktop
+        {
+          const isMobileTop = mobile && i < 2;
+          const nameY = mobile ? (isMobileTop ? c.y + 178 : c.y + c.h - 84) : H * 0.77;
+          const ruleY = mobile ? (isMobileTop ? nameY + 28 : nameY - 22) : nameY - 34;
+
+          ctx.strokeStyle = `rgba(${g.accent},0.56)`; ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.moveTo(cx - 16, ruleY);
+          ctx.lineTo(cx + 16, ruleY);
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(246,244,238,0.97)';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          const titleSize = mobile
+            ? (g.name.length > 11 ? 16.0 : 19.5)
+            : clamp(c.w * (g.name.length > 11 ? 0.095 : 0.115), 24, 40);
+          ctx.font = `500 ${titleSize}px ${serifFont}`;
+          ctx.fillText(g.name, cx, nameY);
+
+          ctx.fillStyle = `rgba(${g.accent},0.80)`;
+          ctx.font = `italic 400 ${mobile ? 10 : 14}px ${serifFont}`;
+          ctx.fillText(g.sub, cx, nameY + (mobile ? 16 : 28));
+        }
+
+        ctx.restore();
+      }
     } else if (world === 'vapor') {
       // Sunset sky gradient
       const horY = H * 0.58;
@@ -3004,7 +3305,7 @@
     stageEl.classList.add('is-open');
     document.body.classList.add('wt-open');
 
-    if (wmEl) wmEl.textContent = (toWorld === 'paper' || toWorld === 'chrome' || toWorld === 'stars') ? '' : toMeta.num;
+    if (wmEl) wmEl.textContent = (toWorld === 'paper' || toWorld === 'chrome' || toWorld === 'stars' || toWorld === 'cyber') ? '' : toMeta.num;
     if (routeFromEl) routeFromEl.textContent = fromMeta.code;
     if (routeToEl) routeToEl.textContent = toMeta.code;
     if (citeEl) citeEl.textContent = isEn ? toMeta.enCite : toMeta.zhCite;
@@ -3104,7 +3405,7 @@
      into the next. Zero idle overhead: IntersectionObserver pauses offscreen.
      ============================================================================ */
   let quadTopInset = 0;
-  const QUAD_WORLDS = ['paper', 'chrome', 'stars'];
+  const QUAD_WORLDS = ['paper', 'chrome', 'stars', 'cyber'];
   const wipeEntries = [];
   let wipeRafId = 0;
   let wipeObserver = null;
