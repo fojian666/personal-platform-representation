@@ -620,7 +620,7 @@
         ctx.save();
         const plateSize = mobile ? c.w * 1.12 : c.w * 1.28;
         const px = c.x + c.w * (mobile ? 0.36 : 0.34);
-        const py = mobile ? (c.y + c.h * 0.62) : (H * 0.57);
+        const py = mobile ? (c.y + c.h * 0.77) : (H * 0.57);
 
         // Subtle warm parchment vignette glow behind the engraved sun
         const sunGlow = ctx.createRadialGradient(px, py, plateSize * 0.06, px, py, plateSize * 0.54);
@@ -666,7 +666,7 @@
         // 02 / OPUS 5.6 — Monumental 16th-Century Mediterranean Portolan Sea Chart & 32-Point Rhumb Wind Rose
         ctx.save();
         const rx = c.x + c.w * (mobile ? 0.62 : 0.64);
-        const ry = mobile ? (c.y + c.h * 0.60) : (H * 0.57);
+        const ry = mobile ? (c.y + c.h * 0.77) : (H * 0.57);
         const roseR = mobile ? c.w * 0.68 : c.w * 0.86;
 
         // Subtle warm parchment oceanic wash ("the wine-dark sea")
@@ -777,8 +777,8 @@
       } else if (f.kind === 'sonnet') {
         // 03 / SONNET 5.6 — Monumental 1609 Quarto Architectural Prosody Blueprint (Vaulted Arch + 14 Staves + Cathedral Rhyme Arcs + Iambic Wave)
         ctx.save();
-        const stTop = mobile ? (c.y + c.h * 0.545) : H * 0.382;
-        const stBot = mobile ? (c.y + c.h * 0.822) : H * 0.718;
+        const stTop = mobile ? (c.y + c.h * 0.42) : H * 0.382;
+        const stBot = mobile ? (c.y + c.h * 0.735) : H * 0.718;
         const stH = stBot - stTop;
         const stLeft = padX + (mobile ? 10 : 18);
         const stRight = rightX - (mobile ? 14 : 20);
@@ -1000,9 +1000,9 @@
       } else if (f.kind === 'haiku') {
         // 04 / HAIKU 5.5 — Monumental Edo Master Sumi-e Dry-Brush Enso + Ancient Pond Ink-Water Ripples
         ctx.save();
-        const ensoSize = mobile ? c.w * 1.04 : c.w * 1.12;
+        const ensoSize = mobile ? c.w * 0.96 : c.w * 1.12;
         const ex = c.x + c.w * 0.52;
-        const ey = mobile ? (c.y + c.h * 0.62) : (H * 0.56);
+        const ey = mobile ? (c.y + c.h * 0.54) : (H * 0.56);
 
         // Draw authentic master sumi-e dry-brush Enso circle (kasure flying-white bristle strokes)
         if (window.__wtHaikuImg && window.__wtHaikuImg.complete && window.__wtHaikuImg.naturalWidth > 0) {
@@ -1033,8 +1033,8 @@
       // =========================================================================
       // TOP FOLIO HEADER & CLASSIC LETTERPRESS LITERARY SPECIMENS
       // =========================================================================
-      if (!mobile || i < 2) {
-        const topY = c.y + (mobile ? 22 : 44) + (c.y === 0 ? quadTopInset : 0);
+      if (!mobile) {
+        const topY = c.y + 44 + (c.y === 0 ? quadTopInset : 0);
         ctx.fillStyle = 'rgba(154,52,18,0.88)';
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         ctx.font = `600 ${mobile ? 10 : 11.5}px ${uiFont}`;
@@ -1044,7 +1044,7 @@
         ctx.fillText(f.right, rightX, topY);
       }
 
-      const textTop = mobile ? (i < 2 ? c.y + 46 + quadTopInset : c.y + 110) : (c.y + 44 + (c.y === 0 ? quadTopInset : 0) + 24);
+      const textTop = mobile ? (i < 2 ? c.y + 216 : c.y + 24) : (c.y + 44 + (c.y === 0 ? quadTopInset : 0) + 24);
 
       if (f.kind === 'fable') {
         const xL = padX + (mobile ? 2 : 8);
@@ -1057,12 +1057,8 @@
 
         const dcW = mobile ? 20 : 30;
         const lines = mobile ? [
-          'he North Wind and the',
-          'Sun disputed which was',
-          'the stronger, as a traveler',
-          'passed in a warm cloak.',
-          'Then the Sun shone gently,',
-          'and he cast it off.'
+          'he North Wind and Sun',
+          'disputed; the Sun won.'
         ] : [
           'he North Wind and the Sun',
           'disputed which was stronger,',
@@ -1094,11 +1090,7 @@
 
         const verse = mobile ? [
           'Tell me, O Muse, of that',
-          'ingenious hero who travelled',
-          'far and wide after he had',
-          'sacked the town of Troy;',
-          'many cities did he visit,',
-          'and knew their minds.'
+          'ingenious hero after Troy.'
         ] : [
           'Tell me, O Muse, of that ingenious hero',
           'who travelled far and wide after he had',
@@ -1166,7 +1158,7 @@
         });
 
       } else if (f.kind === 'haiku') {
-        const baseY = mobile ? (i < 2 ? c.y + 84 : c.y + 132) : H * 0.165;
+        const baseY = mobile ? (i < 2 ? c.y + 160 : c.y + 38) : H * 0.165;
         const lh = mobile ? 18 : 26;
         const fs = mobile ? 12.5 : 17;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1205,23 +1197,26 @@
         ctx.restore();
       }
 
-      // Lower serif title + single crisp meta line (exact symmetry with Gemini & GPT)
-      if (!mobile || i >= 2) {
-        const nameY = mobile ? c.y + c.h - 68 : H * 0.77;
-        ctx.strokeStyle = 'rgba(154,52,18,0.30)'; ctx.lineWidth = 0.85;
+      // Serif title + meta line (mirrored top/bottom symmetry on mobile, lower editorial bar on desktop)
+      {
+        const isMobileTop = mobile && i < 2;
+        const nameY = mobile ? (isMobileTop ? c.y + 178 : c.y + c.h - 84) : H * 0.77;
+        const ruleY = mobile ? (isMobileTop ? nameY + 28 : nameY - 22) : nameY - 34;
+
+        ctx.strokeStyle = 'rgba(154,52,18,0.34)'; ctx.lineWidth = 0.85;
         ctx.beginPath();
-        ctx.moveTo(cx - 16, nameY - (mobile ? 22 : 34));
-        ctx.lineTo(cx + 16, nameY - (mobile ? 22 : 34));
+        ctx.moveTo(cx - 16, ruleY);
+        ctx.lineTo(cx + 16, ruleY);
         ctx.stroke();
 
-        ctx.fillStyle = 'rgba(27,23,18,0.95)';
+        ctx.fillStyle = 'rgba(27,23,18,0.96)';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.font = `500 ${mobile ? 20 : clamp(c.w * 0.12, 28, 44)}px ${serifFont}`;
+        ctx.font = `500 ${mobile ? 19.5 : clamp(c.w * 0.12, 28, 44)}px ${serifFont}`;
         ctx.fillText(`${f.label} ${f.ver}`, cx, nameY);
 
-        ctx.fillStyle = 'rgba(27,23,18,0.56)';
-        ctx.font = `italic 400 ${mobile ? 10.5 : 14}px ${serifFont}`;
-        ctx.fillText(f.meta, cx, nameY + (mobile ? 17 : 27));
+        ctx.fillStyle = 'rgba(27,23,18,0.58)';
+        ctx.font = `italic 400 ${mobile ? 10 : 14}px ${serifFont}`;
+        ctx.fillText(f.meta, cx, nameY + (mobile ? 16 : 27));
       }
 
       ctx.restore();
@@ -1373,7 +1368,7 @@
         ctx.globalAlpha = colP;
 
         // Full-bleed unframed macro optical-sculpture stage (fills entire column like GPT panorama)
-        const focalY = mobile ? (i < 2 ? c.y + c.h * 0.52 : c.y + c.h * 0.44) : (H * 0.43);
+        const focalY = mobile ? (i < 2 ? c.y + c.h * 0.74 : c.y + c.h * 0.39) : (H * 0.43);
         const spanW = c.w;
         const spanH = c.h;
         const scR = mobile ? Math.min(spanW, spanH) * 0.42 : Math.min(spanW * 0.44, H * 0.28);
@@ -1965,31 +1960,40 @@
         ctx.fillStyle = legScrim;
         ctx.fillRect(c.x, c.y + spanH * 0.62, spanW, spanH * 0.38);
 
-        // Top metadata row drawn ON TOP of full-bleed artwork (skip inner seam on mobile)
-        if (!mobile || i < 2) {
-          const topY = c.y + (mobile ? 22 : 44) + (c.y === 0 ? quadTopInset : 0);
-          ctx.fillStyle = 'rgba(232,244,255,0.92)';
-          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-          ctx.font = `600 ${mobile ? 10 : 11.5}px ${uiFont}`;
-          ctx.fillText(`${el.z} / ${el.sym}`, padX, topY);
-
-          if (!mobile) {
-            ctx.fillStyle = 'rgba(202,226,255,0.68)';
-            ctx.textAlign = 'right';
-            ctx.font = `500 10px ${uiFont}`;
-            ctx.fillText(el.cfg, rightX - 20, topY);
-          }
-          drawFourPointStar(ctx, rightX - 6, topY, mobile ? 7 : 8.5, 'rgba(228,242,255,0.88)');
+        // Top legibility scrim on mobile top row so mirrored title reads crisply
+        if (mobile && i < 2) {
+          const topScrim = ctx.createLinearGradient(0, c.y, 0, c.y + 224);
+          topScrim.addColorStop(0, 'rgba(2,5,12,0.78)');
+          topScrim.addColorStop(0.78, 'rgba(2,5,12,0.44)');
+          topScrim.addColorStop(1, 'rgba(2,5,12,0)');
+          ctx.fillStyle = topScrim;
+          ctx.fillRect(c.x, c.y, spanW, 224);
         }
 
-        // Lower section: Authentic Atomic Emission Spectrum Barcode + Serif Title + Physical Spec
-        if (!mobile || i >= 2) {
-          const nameY = mobile ? c.y + c.h - 68 : H * 0.78;
+        // Top metadata row (desktop only; mobile uses mirrored serif title + spectrum)
+        if (!mobile) {
+          const topY = c.y + 44 + (c.y === 0 ? quadTopInset : 0);
+          ctx.fillStyle = 'rgba(232,244,255,0.92)';
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.font = `600 11.5px ${uiFont}`;
+          ctx.fillText(`${el.z} / ${el.sym}`, padX, topY);
 
-          const spW = mobile ? Math.min(c.w - 34, 126) : Math.min(c.w * 0.56, 178);
+          ctx.fillStyle = 'rgba(202,226,255,0.68)';
+          ctx.textAlign = 'right';
+          ctx.font = `500 10px ${uiFont}`;
+          ctx.fillText(el.cfg, rightX - 20, topY);
+          drawFourPointStar(ctx, rightX - 6, topY, 8.5, 'rgba(228,242,255,0.88)');
+        }
+
+        // Atomic Emission Spectrum Barcode + Serif Title + Physical Spec (mirrored top/bottom on mobile)
+        {
+          const isMobileTop = mobile && i < 2;
+          const nameY = mobile ? (isMobileTop ? c.y + 178 : c.y + c.h - 84) : H * 0.78;
+
+          const spW = mobile ? Math.min(c.w - 34, 122) : Math.min(c.w * 0.56, 178);
           const spH = mobile ? 4 : 5;
           const spX = cx - spW * 0.5;
-          const spY = nameY - (mobile ? 26 : 38);
+          const spY = mobile ? (isMobileTop ? nameY + 26 : nameY - 26) : nameY - 38;
           ctx.fillStyle = 'rgba(2,5,12,0.82)';
           ctx.fillRect(spX, spY, spW, spH);
           ctx.strokeStyle = 'rgba(205,228,255,0.28)'; ctx.lineWidth = 0.75;
@@ -2008,12 +2012,12 @@
 
           ctx.fillStyle = 'rgba(244,248,255,0.98)';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.font = `500 ${mobile ? 20 : clamp(c.w * 0.12, 28, 44)}px ${serifFont}`;
+          ctx.font = `500 ${mobile ? 19.5 : clamp(c.w * 0.12, 28, 44)}px ${serifFont}`;
           ctx.fillText(el.name, cx, nameY);
 
           ctx.fillStyle = 'rgba(198,222,255,0.78)';
           ctx.font = `500 ${mobile ? 8.5 : 10.5}px ${uiFont}`;
-          ctx.fillText(mobile ? el.mass : `${el.spec}  ·  ${el.mass}`, cx, nameY + (mobile ? 17 : 28));
+          ctx.fillText(mobile ? `${el.z} ${el.sym} · ${el.mass}` : `${el.spec}  ·  ${el.mass}`, cx, nameY + (mobile ? 15.5 : 28));
         }
 
         ctx.restore();
@@ -2358,8 +2362,8 @@
         ctx.globalAlpha = colP;
 
         const topBase = c.y + (mobile ? 22 : 44) + (c.y === 0 ? quadTopInset : 0);
-        const artTop = mobile ? (i < 2 ? topBase + 10 : c.y + 44) : topBase + 12;
-        const artBot = mobile ? (i < 2 ? c.y + c.h - 14 : c.y + c.h - 86) : H * 0.72;
+        const artTop = mobile ? (i < 2 ? c.y + 214 : c.y + 18) : topBase + 12;
+        const artBot = mobile ? (i < 2 ? c.y + c.h - 12 : c.y + c.h - 114) : H * 0.72;
         const artH = Math.max(130, artBot - artTop);
         const artMidY = artTop + artH * 0.5;
 
@@ -2698,37 +2702,49 @@
           ctx.restore();
         }
 
-        // Top metadata row (uniform crisp champagne-gold over obsidian darkroom)
-        if (!mobile || i < 2) {
+        // Subtle top obsidian scrim on mobile top row for mirrored title legibility
+        if (mobile && i < 2) {
+          const topScrim = ctx.createLinearGradient(0, c.y, 0, c.y + 224);
+          topScrim.addColorStop(0, 'rgba(3,5,12,0.82)');
+          topScrim.addColorStop(0.78, 'rgba(3,5,12,0.45)');
+          topScrim.addColorStop(1, 'rgba(3,5,12,0)');
+          ctx.fillStyle = topScrim;
+          ctx.fillRect(c.x, c.y, c.w, 224);
+        }
+
+        // Top metadata row (desktop only; mobile uses mirrored editorial title block)
+        if (!mobile) {
           ctx.fillStyle = 'rgba(232,204,152,0.82)';
           ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-          ctx.font = `600 ${mobile ? 10 : 11.5}px ${uiFont}`;
+          ctx.font = `600 11.5px ${uiFont}`;
           ctx.fillText(`${b.code} / ${b.ra}`, padX, topBase);
 
           ctx.fillStyle = 'rgba(208,222,246,0.48)';
           ctx.textAlign = 'right';
-          ctx.font = `500 ${mobile ? 9.5 : 10.5}px ${uiFont}`;
+          ctx.font = `500 10.5px ${uiFont}`;
           ctx.fillText(`v${b.ver}`, rightX, topBase);
         }
 
-        // Lower editorial title block — clean hairline rule + Garamond serif + italic subtitle
-        if (!mobile || i >= 2) {
-          const nameY = mobile ? c.y + c.h - 68 : H * 0.77;
+        // Editorial title block — mirrored top/bottom symmetry on mobile, lower bar on desktop
+        {
+          const isMobileTop = mobile && i < 2;
+          const nameY = mobile ? (isMobileTop ? c.y + 178 : c.y + c.h - 84) : H * 0.77;
+          const ruleY = mobile ? (isMobileTop ? nameY + 28 : nameY - 22) : nameY - 34;
 
-          ctx.strokeStyle = 'rgba(226,198,144,0.38)'; ctx.lineWidth = 0.85;
+          ctx.strokeStyle = 'rgba(226,198,144,0.42)'; ctx.lineWidth = 0.85;
           ctx.beginPath();
-          ctx.moveTo(cx - 16, nameY - (mobile ? 22 : 34));
-          ctx.lineTo(cx + 16, nameY - (mobile ? 22 : 34));
+          ctx.moveTo(cx - 16, ruleY);
+          ctx.lineTo(cx + 16, ruleY);
           ctx.stroke();
 
-          ctx.fillStyle = 'rgba(244,239,228,0.96)';
+          ctx.fillStyle = 'rgba(244,239,228,0.97)';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.font = `500 ${mobile ? 20 : clamp(c.w * 0.12, 28, 44)}px ${serifFont}`;
+          ctx.font = `500 ${mobile ? 19.5 : clamp(c.w * 0.12, 28, 44)}px ${serifFont}`;
           ctx.fillText(b.name + (b.kind === 'luna' ? ' 6' : ` ${b.ver}`), cx, nameY);
 
-          ctx.fillStyle = 'rgba(226,198,144,0.72)';
-          ctx.font = `italic 400 ${mobile ? 10.5 : 14}px ${serifFont}`;
-          ctx.fillText(b.sub, cx, nameY + (mobile ? 18 : 28));
+          ctx.fillStyle = 'rgba(226,198,144,0.76)';
+          ctx.font = `italic 400 ${mobile ? 10 : 14}px ${serifFont}`;
+          ctx.fillText(b.sub, cx, nameY + (mobile ? 16 : 28));
         }
 
         ctx.restore();
