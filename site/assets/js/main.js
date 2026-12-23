@@ -69,16 +69,17 @@
   }
   setPaperCounter(0);
 
-  function updatePaperFocus() {
+  function updatePaperFocus(preReadRects, vwOpt) {
     if (!motionOn) return;
-    const vw = window.innerWidth, cx = vw / 2;
+    const vw = vwOpt != null ? vwOpt : window.innerWidth, cx = vw / 2;
     const span = Math.max(1, vw * 0.58);
-    papers.forEach(p => {
-      const r = p.getBoundingClientRect();
-      if (!r.width) return;
+    const rects = preReadRects || papers.map(p => p.getBoundingClientRect());
+    for (let i = 0; i < papers.length; i++) {
+      const r = rects[i];
+      if (!r || !r.width) continue;
       const d = Math.abs(r.left + r.width / 2 - cx);
-      p.style.setProperty('--off', clamp(d / span, 0, 1).toFixed(3));
-    });
+      papers[i].style.setProperty('--off', clamp(d / span, 0, 1).toFixed(3));
+    }
   }
 
   function updateCounterFromScrollLeft() {
@@ -2701,21 +2702,21 @@
   const WORLD_THEME_COLOR = { paper: '#F1EEE5', chrome: '#0c1018', stars: '#050814', holo: '#120a22', cyber: '#070b14', vapor: '#190b28' };
   const themeColorMeta = qs('meta[name="theme-color"]');
 
-  function probeWorldAt(py, wipeHit) {
+  function probeWorldAt(py, wipeHit, worldRects) {
     if (wipeHit) return wipeHit.cutY > py ? wipeHit.w.from : wipeHit.w.to;
     for (let i = 0; i < worldDefs.length; i++) {
-      const r = worldDefs[i][1].getBoundingClientRect();
+      const r = worldRects ? worldRects[i] : worldDefs[i][1].getBoundingClientRect();
       if (r.top <= py && r.bottom >= py) return worldDefs[i][0];
     }
     return 'paper';
   }
 
-  function probeWorldAtPoint(py) {
-    const vh = window.innerHeight;
+  function probeWorldAtPoint(py, vhOpt, wipeRects, worldRects) {
+    const vh = vhOpt != null ? vhOpt : window.innerHeight;
     if (!(py >= 0 && py <= vh)) return activeWorld;
     for (let i = 0; i < worldWipes.length; i++) {
       const w = worldWipes[i];
-      const r = w.el.getBoundingClientRect();
+      const r = wipeRects ? wipeRects[i] : w.el.getBoundingClientRect();
       if (r.top <= py && r.bottom >= py) {
         const travel = Math.max(1, r.height - vh);
         const wp = clamp(-r.top / travel, 0, 1);
@@ -2723,11 +2724,11 @@
         return py < cutY ? w.from : w.to;
       }
     }
-    return probeWorldAt(py, null);
+    return probeWorldAt(py, null, worldRects);
   }
 
-  function syncCursorWorld() {
-    const cw = probeWorldAtPoint(cur.y);
+  function syncCursorWorld(cwOverride) {
+    const cw = cwOverride != null ? cwOverride : probeWorldAtPoint(cur.y);
     if (cw !== activeCursorWorld) {
       activeCursorWorld = cw;
       html.dataset.cursorWorld = cw;
@@ -2735,7 +2736,7 @@
     if (cursor) cursor.classList.toggle('on-dark', cw !== 'paper');
   }
 
-  function applyWorldChrome(y, p, world, navWorld) {
+  function applyWorldChrome(y, p, world, navWorld, cursorWorld) {
     nav.classList.toggle('scrolled', y > 24);
     const navDark = navWorld !== 'paper';
     const bodyDark = world !== 'paper';
@@ -2743,7 +2744,7 @@
     body.classList.toggle('on-dark', bodyDark);
     if (navWorld !== activeNavWorld) { activeNavWorld = navWorld; html.dataset.navWorld = navWorld; if (themeColorMeta) themeColorMeta.setAttribute('content', WORLD_THEME_COLOR[navWorld] || '#F1EEE5'); }
     if (world !== activeWorld) { activeWorld = world; html.dataset.world = world; }
-    syncCursorWorld();
+    syncCursorWorld(cursorWorld);
     if (WORLD_TO_SECTION[world]) setActiveSection(WORLD_TO_SECTION[world]);
     updateLiveTelemetry(p, world);
   }
@@ -2778,11 +2779,41 @@
       syncWorldState();
       return;
     }
+
+    // ── Phase 1: Batch all layout reads before any DOM/style writes ──
     const y = window.scrollY;
     const vh = window.innerHeight;
+    const vw = window.innerWidth;
     const maxY = Math.max(1, document.documentElement.scrollHeight - vh);
     const p = clamp(y / maxY, 0, 1);
+    const isJumping = html.classList.contains('is-jumping');
+    const paperRects = papers.map(el => el.getBoundingClientRect());
+    const methodRect = methodSection ? methodSection.getBoundingClientRect() : null;
+    const wipeRects = worldWipes.map(w => w.el.getBoundingClientRect());
+    const worldRects = worldDefs.map(d => d[1].getBoundingClientRect());
 
+    const probeY = vh * 0.50;
+    const navProbeY = 34;
+    let navWipe = null;
+    let probeWipe = null;
+    let anyWipeCover = false;
+    const wipeWps = new Array(worldWipes.length);
+    for (let i = 0; i < worldWipes.length; i++) {
+      const w = worldWipes[i];
+      const r = wipeRects[i];
+      if (r.top <= 2 && r.bottom >= vh - 2) anyWipeCover = true;
+      const travel = Math.max(1, r.height - vh);
+      const wp = clamp(-r.top / travel, 0, 1);
+      wipeWps[i] = wp;
+      const cutY = (1 - wp) * vh;
+      if (r.top <= navProbeY && r.bottom >= navProbeY) navWipe = { w, cutY };
+      if (r.top <= probeY && r.bottom >= probeY) probeWipe = { w, cutY };
+    }
+    const world = probeWorldAt(probeY, probeWipe, worldRects);
+    const navWorld = probeWorldAt(navProbeY, navWipe, worldRects);
+    const cursorWorld = probeWorldAtPoint(cur.y, vh, wipeRects, worldRects);
+
+    // ── Phase 2: Apply all DOM/style writes without forcing reflow ──
     progressBar.style.setProperty('--progress', p.toFixed(4));
 
     // nav scrolled state (the bar stays visible; language and motion controls live in it)
@@ -2797,34 +2828,26 @@
       if (fieldCanvas) fieldCanvas.style.transform = `translate3d(0, ${(y * 0.22).toFixed(1)}px, 0)`;
     }
 
-    updatePaperFocus();
+    updatePaperFocus(paperRects, vw);
 
     // methods progress rail
-    if (methodSection) {
-      const r = methodSection.getBoundingClientRect();
-      methodSection.style.setProperty('--mprog', clamp((vh - r.top) / (r.height + vh * 0.2), 0, 1).toFixed(4));
-      if (methodRailFill) methodRailFill.style.setProperty('--mprog', clamp((vh - r.top - vh * 0.25) / (r.height * 0.78), 0, 1).toFixed(4));
+    if (methodSection && methodRect) {
+      methodSection.style.setProperty('--mprog', clamp((vh - methodRect.top) / (methodRect.height + vh * 0.2), 0, 1).toFixed(4));
+      if (methodRailFill) methodRailFill.style.setProperty('--mprog', clamp((vh - methodRect.top - vh * 0.25) / (methodRect.height * 0.78), 0, 1).toFixed(4));
     }
 
     // scroll-driven sticky world wipes: update --p (0 -> 1) and sync nav/world across the dividing blade
-    const probeY = vh * 0.50;
-    const navProbeY = 34;
-    let navWipe = null;
-    let probeWipe = null;
-    let anyWipeCover = false;
     const WIPE_GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/+#◈✦';
     for (let i = 0; i < worldWipes.length; i++) {
       const w = worldWipes[i];
-      const r = w.el.getBoundingClientRect();
-      if (r.top <= 2 && r.bottom >= vh - 2) anyWipeCover = true;
-      const travel = Math.max(1, r.height - vh);
-      const wp = clamp(-r.top / travel, 0, 1);
+      const r = wipeRects[i];
+      const wp = wipeWps[i];
       if (Math.abs(wp - w.lastP) > 0.0005) {
         w.lastP = wp;
         w.el.style.setProperty('--p', wp.toFixed(4));
         const heat = clamp(1 - Math.abs(wp - 0.5) * 3.1, 0, 1);
         w.el.style.setProperty('--heat', heat.toFixed(4));
-        if (w.fx === 'cyber' && !html.classList.contains('is-jumping') && r.bottom > -120 && r.top < vh + 120) {
+        if (w.fx === 'cyber' && !isJumping && r.bottom > -120 && r.top < vh + 120) {
           const stepTick = Math.floor(wp * 140);
           const toWave = clamp((wp - 0.16) / 0.54, 0, 1) * 1.22;
           const toN = Math.max(1, w.toChars.length - 1);
@@ -2876,18 +2899,13 @@
         w.lastPct = pct;
         w.pctEl.textContent = String(pct).padStart(2, '0') + '%';
       }
-      const cutY = (1 - wp) * vh;
-      if (r.top <= navProbeY && r.bottom >= navProbeY) navWipe = { w, cutY };
-      if (r.top <= probeY && r.bottom >= probeY) probeWipe = { w, cutY };
     }
     if (anyWipeCover !== wipeOccluded) {
       wipeOccluded = anyWipeCover;
       if (!wipeOccluded) worldResumes.forEach(fn => fn());
     }
 
-    const world = probeWorldAt(probeY, probeWipe);
-    const navWorld = probeWorldAt(navProbeY, navWipe);
-    applyWorldChrome(y, p, world, navWorld);
+    applyWorldChrome(y, p, world, navWorld, cursorWorld);
   }
 
   function onScroll() {

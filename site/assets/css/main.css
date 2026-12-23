@@ -2755,13 +2755,11 @@ body.loading .float-tab,body.loading .mini-hud,body.modal-open .float-tab,body.l
   color:var(--blade-a);
   opacity:calc(var(--heat, 0) * .56);
   transform:translate3d(calc(var(--heat, 0) * -9px),calc(var(--heat, 0) * -2px),0) skewX(calc(var(--heat, 0) * -6deg));
-  filter:blur(calc(var(--heat, 0) * 1.4px));
 }
 .wipe-34 .wipe-title::after{
   color:var(--blade-b);
   opacity:calc(var(--heat, 0) * .56);
   transform:translate3d(calc(var(--heat, 0) * 9px),calc(var(--heat, 0) * 2px),0) skewX(calc(var(--heat, 0) * 6deg));
-  filter:blur(calc(var(--heat, 0) * 1.4px));
 }
 .wipe-title .wc{
   position:relative;
@@ -2995,7 +2993,6 @@ body.loading .float-tab,body.loading .mini-hud,body.modal-open .float-tab,body.l
   background-clip:text;
   color:transparent;
   transform:scaleY(calc(1 + max(0, 0.72 - var(--p, 0)) * 0.42)) translate3d(0,calc(max(0, 0.72 - var(--p, 0)) * 18px),0);
-  filter:blur(calc(max(0, 0.65 - var(--p, 0)) * 4.5px));
   transition:none;
 }
 
@@ -3006,7 +3003,6 @@ body.loading .float-tab,body.loading .mini-hud,body.modal-open .float-tab,body.l
 }
 .wipe-12 .is-from .wipe-title .wc{
   transform:translate3d(calc(var(--ox, 0px) * var(--p, 0) * 0.9),calc(var(--oy, 0px) * var(--p, 0) * -0.9),0) scale(calc(1 - var(--p, 0) * 0.16));
-  filter:blur(calc(var(--p, 0) * 2.2px));
   transition:none;
 }
 .wipe-12 .is-to .wipe-copy{
@@ -3061,7 +3057,6 @@ body.loading .float-tab,body.loading .mini-hud,body.modal-open .float-tab,body.l
 }
 .wipe-45 .is-to .wipe-title{
   letter-spacing:calc(-.02em + max(0, 0.78 - var(--p, 0)) * .16em);
-  filter:blur(calc(max(0, 0.72 - var(--p, 0)) * 4px));
 }
 .wipe-45 .is-to .wipe-title::before,
 .wipe-45 .is-to .wipe-title::after{
@@ -3080,13 +3075,11 @@ body.loading .float-tab,body.loading .mini-hud,body.modal-open .float-tab,body.l
   color:#ff6ec7;
   opacity:calc(var(--heat, 0) * .42);
   transform:translate3d(0,calc(var(--heat, 0) * -7px),0);
-  filter:blur(calc(var(--heat, 0) * 2.2px));
 }
 .wipe-45 .is-to .wipe-title::after{
   color:#ffd27a;
   opacity:calc(var(--heat, 0) * .38);
   transform:translate3d(0,calc(var(--heat, 0) * 7px),0);
-  filter:blur(calc(var(--heat, 0) * 2.4px));
 }
 
 @media (max-width:1120px){
