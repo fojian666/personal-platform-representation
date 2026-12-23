@@ -775,65 +775,119 @@
         ctx.restore();
 
       } else if (f.kind === 'sonnet') {
-        // 03 / SONNET 5.6 — Monumental 1609 Quarto Architectural Prosody Blueprint (14 Staves + Cathedral Rhyme Arches + Iambic Wave)
+        // 03 / SONNET 5.6 — Monumental 1609 Quarto Architectural Prosody Blueprint (Vaulted Arch + 14 Staves + Cathedral Rhyme Arcs + Iambic Wave)
         ctx.save();
-        const stTop = mobile ? (c.y + c.h * 0.44) : H * 0.36;
-        const stBot = mobile ? (c.y + c.h * 0.80) : H * 0.71;
+        const stTop = mobile ? (c.y + c.h * 0.545) : H * 0.382;
+        const stBot = mobile ? (c.y + c.h * 0.822) : H * 0.718;
         const stH = stBot - stTop;
-        const stLeft = padX + (mobile ? 8 : 16);
-        const stRight = rightX - (mobile ? 8 : 16);
+        const stLeft = padX + (mobile ? 10 : 18);
+        const stRight = rightX - (mobile ? 14 : 20);
         const stW = stRight - stLeft;
 
-        // 14 precision horizontal sonnet line staves (grouped 4 + 4 + 4 + 2 with breathing stanza gaps)
+        // Monumental Elizabethan Folio Architectural Vault & Warm Tonal Recess
+        const archR = stW * (mobile ? 0.43 : 0.48);
+        const archCY = stTop + archR * (mobile ? 1.02 : 0.92);
+        const archGrad = ctx.createLinearGradient(cx, archCY - archR, cx, stBot + 8);
+        archGrad.addColorStop(0, 'rgba(154,52,18,0.065)');
+        archGrad.addColorStop(0.55, 'rgba(62,41,26,0.032)');
+        archGrad.addColorStop(1, 'rgba(62,41,26,0.06)');
+        ctx.fillStyle = archGrad;
+        ctx.beginPath();
+        ctx.arc(cx, archCY, archR, Math.PI, 0);
+        ctx.lineTo(cx + archR, stBot + 8);
+        ctx.lineTo(cx - archR, stBot + 8);
+        ctx.closePath();
+        ctx.fill();
+
+        // Outer & inner architectural arch ribs + base plinth line
+        ctx.strokeStyle = 'rgba(48,30,18,0.40)'; ctx.lineWidth = mobile ? 1.25 : 1.45;
+        ctx.beginPath();
+        ctx.arc(cx, archCY, archR, Math.PI, 0);
+        ctx.lineTo(cx + archR, stBot + 8);
+        ctx.moveTo(cx - archR, archCY);
+        ctx.lineTo(cx - archR, stBot + 8);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(154,52,18,0.34)'; ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.arc(cx, archCY, archR * 0.88, Math.PI, 0);
+        ctx.stroke();
+
+        // Base plinth rule & engraved keystone diamond rosette at arch crown
+        ctx.strokeStyle = 'rgba(48,30,18,0.38)'; ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(cx - archR - 6, stBot + 8);
+        ctx.lineTo(cx + archR + 6, stBot + 8);
+        ctx.stroke();
+
+        const crownY = archCY - archR;
+        const ks = mobile ? 4.5 : 6;
+        ctx.fillStyle = 'rgba(154,52,18,0.72)';
+        ctx.beginPath();
+        ctx.moveTo(cx, crownY - ks);
+        ctx.lineTo(cx + ks * 0.72, crownY);
+        ctx.lineTo(cx, crownY + ks);
+        ctx.lineTo(cx - ks * 0.72, crownY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(48,30,18,0.48)'; ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.arc(cx, crownY, ks * 1.45, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 10 vertical iambic pentameter (da-DUM x 5) architectural cadence columns
+        for (let bt = 0; bt < 10; bt++) {
+          const bx = stLeft + ((bt + 0.5) / 10) * stW;
+          const stressed = bt % 2 === 1;
+          ctx.strokeStyle = stressed ? 'rgba(154,52,18,0.17)' : 'rgba(62,41,26,0.08)';
+          ctx.lineWidth = stressed ? 0.85 : 0.55;
+          ctx.beginPath(); ctx.moveTo(bx, stTop - 4); ctx.lineTo(bx, stBot + 5); ctx.stroke();
+        }
+
+        // 14 crisp horizontal sonnet line staves (grouped 4 + 4 + 4 + 2 with breathing stanza gaps)
         const lineYs = [];
         for (let ln = 0; ln < 14; ln++) {
           const stanzaGap = Math.floor(ln / 4) * (mobile ? 5 : 9);
           const ly = stTop + (ln / 13) * (stH - (mobile ? 15 : 27)) + stanzaGap;
           lineYs.push(ly);
           const isCouplet = ln >= 12;
-          ctx.strokeStyle = isCouplet ? 'rgba(154,52,18,0.22)' : 'rgba(62,41,26,0.085)';
-          ctx.lineWidth = isCouplet ? 0.8 : 0.55;
+          ctx.strokeStyle = isCouplet ? 'rgba(154,52,18,0.46)' : 'rgba(48,30,18,0.20)';
+          ctx.lineWidth = isCouplet ? 1.1 : 0.75;
           ctx.beginPath(); ctx.moveTo(stLeft, ly); ctx.lineTo(stRight, ly); ctx.stroke();
 
-          // Classical Roman stanza markers along left margin
-          if (!mobile && (ln === 0 || ln === 4 || ln === 8 || ln === 12)) {
-            const rom = ln === 0 ? 'I' : ln === 4 ? 'V' : ln === 8 ? 'IX' : 'XIII';
-            ctx.fillStyle = isCouplet ? 'rgba(154,52,18,0.58)' : 'rgba(62,41,26,0.34)';
-            ctx.font = `500 9px ${serifFont}`;
-            ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-            ctx.fillText(rom, stLeft - 6, ly);
+          // Classical Roman stanza markers + subtle left stanza ticks
+          if (ln === 0 || ln === 4 || ln === 8 || ln === 12) {
+            ctx.strokeStyle = isCouplet ? 'rgba(154,52,18,0.68)' : 'rgba(48,30,18,0.42)';
+            ctx.lineWidth = 1.1;
+            ctx.beginPath(); ctx.moveTo(stLeft - 4, ly); ctx.lineTo(stLeft + 3, ly); ctx.stroke();
+            if (!mobile) {
+              const rom = ln === 0 ? 'I' : ln === 4 ? 'V' : ln === 8 ? 'IX' : 'XIII';
+              ctx.fillStyle = isCouplet ? 'rgba(154,52,18,0.85)' : 'rgba(48,30,18,0.62)';
+              ctx.font = `600 9.5px ${serifFont}`;
+              ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+              ctx.fillText(rom, stLeft - 7, ly);
+            }
           }
         }
 
-        // 10 vertical iambic pentameter (da-DUM x 5) architectural cadence columns
-        for (let bt = 0; bt < 10; bt++) {
-          const bx = stLeft + ((bt + 0.5) / 10) * stW;
-          const stressed = bt % 2 === 1;
-          ctx.strokeStyle = stressed ? 'rgba(154,52,18,0.09)' : 'rgba(62,41,26,0.04)';
-          ctx.lineWidth = stressed ? 0.7 : 0.45;
-          ctx.beginPath(); ctx.moveTo(bx, stTop - 6); ctx.lineTo(bx, stBot + 6); ctx.stroke();
+        // Subtle classical prosody scansion notation (da-DUM breves & ictuses) along top quatrain
+        if (!mobile) {
+          ctx.font = `500 9px ${serifFont}`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+          for (let bt = 0; bt < 10; bt++) {
+            const bx = stLeft + ((bt + 0.5) / 10) * stW;
+            const stressed = bt % 2 === 1;
+            ctx.fillStyle = stressed ? 'rgba(154,52,18,0.62)' : 'rgba(48,30,18,0.40)';
+            ctx.fillText(stressed ? '/' : 'u', bx, stTop - 5);
+          }
         }
 
-        // Monumental Elizabethan Folio Architectural Arch & Proportioned Golden-Ratio Frame
-        const archR = stW * 0.48;
-        ctx.strokeStyle = 'rgba(62,41,26,0.13)'; ctx.lineWidth = 0.8;
-        ctx.beginPath();
-        ctx.arc(cx, stTop + archR * 0.82, archR, Math.PI, 0);
-        ctx.lineTo(cx + archR, stBot + 8);
-        ctx.moveTo(cx - archR, stTop + archR * 0.82);
-        ctx.lineTo(cx - archR, stBot + 8);
-        ctx.stroke();
-        ctx.strokeStyle = 'rgba(154,52,18,0.12)'; ctx.lineWidth = 0.55;
-        ctx.beginPath();
-        ctx.arc(cx, stTop + archR * 0.82, archR * 0.86, Math.PI, 0);
-        ctx.stroke();
-
-        // Monumental Cathedral Rhyme-Scheme Paraboloid Arcs (ABAB CDCD EFEF GG) sweeping deeply across the stanza
+        // Monumental Cathedral Rhyme-Scheme Paraboloid Arcs (ABAB CDCD EFEF GG)
         const rhymePairs = [
-          [0, 2, 0.36, false, 'A'], [1, 3, 0.64, false, 'B'],
-          [4, 6, 0.36, false, 'C'], [5, 7, 0.64, false, 'D'],
-          [8, 10, 0.36, false, 'E'], [9, 11, 0.64, false, 'F'],
-          [12, 13, 0.44, true, 'G'] // Iconic Shakespearean Heroic Couplet lock (GG)
+          [0, 2, 0.38, false, 'A'], [1, 3, 0.66, false, 'B'],
+          [4, 6, 0.38, false, 'C'], [5, 7, 0.66, false, 'D'],
+          [8, 10, 0.38, false, 'E'], [9, 11, 0.66, false, 'F'],
+          [12, 13, 0.48, true, 'G'] // Iconic Shakespearean Heroic Couplet lock (GG)
         ];
         const activePair = Math.floor((tSec * 0.45) % rhymePairs.length);
         rhymePairs.forEach(([a, bIdx, bulge, isGG, letter], pi) => {
@@ -841,34 +895,87 @@
           const midY = (y1 + y2) * 0.5;
           const isLit = pi === activePair;
           const archX = stRight - stW * bulge;
+
+          // Subtle tonal lock fill for the Heroic Couplet (GG) and active rhyme arc
+          if (isGG || isLit) {
+            ctx.fillStyle = isGG ? 'rgba(154,52,18,0.10)' : 'rgba(154,52,18,0.055)';
+            ctx.beginPath();
+            ctx.moveTo(stRight, y1);
+            ctx.quadraticCurveTo(archX, midY, stRight, y2);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          // Soft wide under-stroke for active/GG arcs (zero shadowBlur)
+          if (isGG || isLit) {
+            ctx.strokeStyle = 'rgba(154,52,18,0.20)';
+            ctx.lineWidth = isGG ? 3.8 : 3.2;
+            ctx.beginPath();
+            ctx.moveTo(stRight, y1);
+            ctx.quadraticCurveTo(archX, midY, stRight, y2);
+            ctx.stroke();
+          }
+
           ctx.strokeStyle = isGG
-            ? `rgba(154,52,18,${isLit ? 0.82 : 0.56})`
+            ? `rgba(154,52,18,${isLit ? 0.96 : 0.78})`
             : isLit
-              ? 'rgba(154,52,18,0.58)'
-              : 'rgba(62,41,26,0.28)';
-          ctx.lineWidth = isGG ? 1.35 : (isLit ? 1.1 : 0.75);
+              ? 'rgba(154,52,18,0.88)'
+              : 'rgba(48,30,18,0.46)';
+          ctx.lineWidth = isGG ? 1.85 : (isLit ? 1.65 : 1.1);
           ctx.beginPath();
           ctx.moveTo(stRight, y1);
           ctx.quadraticCurveTo(archX, midY, stRight, y2);
           ctx.stroke();
 
-          // Rhyme anchor nodes + subtle letterpress rhyme-scheme letters on right architectural margin
+          // Crisp anchor nodes + letterpress rhyme-scheme letters on right margin
           [y1, y2].forEach(ny => {
-            ctx.fillStyle = (isGG || isLit) ? 'rgba(154,52,18,0.86)' : 'rgba(62,41,26,0.44)';
-            ctx.beginPath(); ctx.arc(stRight, ny, isGG ? 2.2 : 1.6, 0, Math.PI * 2); ctx.fill();
+            const nr = isGG ? 2.8 : (isLit ? 2.5 : 2.0);
+            ctx.fillStyle = (isGG || isLit) ? 'rgba(154,52,18,0.92)' : 'rgba(48,30,18,0.62)';
+            ctx.beginPath(); ctx.arc(stRight, ny, nr, 0, Math.PI * 2); ctx.fill();
+            if (isGG || isLit) {
+              ctx.fillStyle = '#F5EFE4';
+              ctx.beginPath(); ctx.arc(stRight, ny, nr * 0.42, 0, Math.PI * 2); ctx.fill();
+            }
             if (!mobile) {
-              ctx.fillStyle = (isGG || isLit) ? 'rgba(154,52,18,0.72)' : 'rgba(62,41,26,0.34)';
-              ctx.font = `italic 500 9.5px ${serifFont}`;
+              ctx.fillStyle = (isGG || isLit) ? 'rgba(154,52,18,0.92)' : 'rgba(48,30,18,0.58)';
+              ctx.font = `italic 600 10.5px ${serifFont}`;
               ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-              ctx.fillText(letter, stRight + 5, ny);
+              ctx.fillText(letter, stRight + 6, ny);
             }
           });
         });
 
-        // Flowing 5-foot iambic pentameter (da-DUM x 5) cadence wave gliding across the stanza
+        // Expressive 5-foot iambic pentameter (da-DUM x 5) cadence wave with stressed-beat beads
         const waveY = (lineYs[6] + lineYs[7]) * 0.5;
-        const amp = mobile ? 10 : 18;
-        ctx.strokeStyle = 'rgba(154,52,18,0.36)'; ctx.lineWidth = 0.95;
+        const amp = mobile ? 13 : 22;
+
+        // Translucent terracotta ribbon under the cadence wave
+        ctx.fillStyle = 'rgba(154,52,18,0.08)';
+        ctx.beginPath();
+        ctx.moveTo(stLeft, waveY);
+        for (let s = 0; s <= 64; s++) {
+          const sf = s / 64;
+          const wx = stLeft + sf * stW;
+          const wy = waveY - Math.sin(sf * Math.PI * 10 - tSec * 1.1) * amp * Math.sin(sf * Math.PI);
+          ctx.lineTo(wx, wy);
+        }
+        ctx.lineTo(stRight, waveY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Harmonic sepia overtone stroke
+        ctx.strokeStyle = 'rgba(48,30,18,0.34)'; ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        for (let s = 0; s <= 64; s++) {
+          const sf = s / 64;
+          const wx = stLeft + sf * stW;
+          const wy = waveY - Math.sin(sf * Math.PI * 10 - tSec * 1.1 + 0.55) * (amp * 0.55) * Math.sin(sf * Math.PI);
+          if (s === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+        }
+        ctx.stroke();
+
+        // Primary crisp terracotta iambic wave
+        ctx.strokeStyle = 'rgba(154,52,18,0.78)'; ctx.lineWidth = mobile ? 1.45 : 1.75;
         ctx.beginPath();
         for (let s = 0; s <= 64; s++) {
           const sf = s / 64;
@@ -877,6 +984,17 @@
           if (s === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
         }
         ctx.stroke();
+
+        // 5 gliding stressed-beat crest beads riding the iambic pentameter feet
+        for (let ft = 0; ft < 5; ft++) {
+          const sf = (ft * 2 + 1.5) / 10;
+          const bx = stLeft + sf * stW;
+          const by = waveY - Math.sin(sf * Math.PI * 10 - tSec * 1.1) * amp * Math.sin(sf * Math.PI);
+          ctx.fillStyle = 'rgba(154,52,18,0.88)';
+          ctx.beginPath(); ctx.arc(bx, by, mobile ? 2.1 : 2.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#F5EFE4';
+          ctx.beginPath(); ctx.arc(bx, by, mobile ? 0.85 : 1.0, 0, Math.PI * 2); ctx.fill();
+        }
         ctx.restore();
 
       } else if (f.kind === 'haiku') {
