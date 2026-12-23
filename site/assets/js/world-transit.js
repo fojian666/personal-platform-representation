@@ -4073,6 +4073,7 @@
     const toMeta = WORLD_META[toWorld];
 
     const { W, H } = resizeCanvas();
+    canvas.style.opacity = '1';
     const parts = buildParticles(toWorld, W, H);
 
     stageEl.dataset.to = toWorld;
@@ -4145,6 +4146,7 @@
         }
       } else {
         ctx.clearRect(0, 0, dims.W, dims.H);
+        canvas.style.opacity = '';
         stageEl.classList.remove('is-open', 'is-enter', 'is-hold', 'is-exit');
         document.body.classList.remove('wt-open');
         const done = st.onComplete;
@@ -4156,14 +4158,17 @@
 
       if (st.toWorld === 'cyber') updateCyberDecode(st.spans, tSec);
 
-      ctx.save();
+      let exitAlpha = 1;
       if (phase === 'exit') {
         if (st.toWorld === 'stars') {
-          ctx.globalAlpha = 1 - easeInOutCubic(p);
+          exitAlpha = 1 - easeInOutCubic(p);
         } else if (p > 0.86) {
-          ctx.globalAlpha = clamp((1 - p) / 0.14, 0, 1);
+          exitAlpha = clamp((1 - p) / 0.14, 0, 1);
         }
       }
+      canvas.style.opacity = exitAlpha.toFixed(4);
+
+      ctx.save();
       applyWorldClip(st.toWorld, phase, p, st.dir, dims.W, dims.H);
       renderWorldScene(st.toWorld, dims.W, dims.H, tSec, phase, p, st.parts);
       ctx.restore();
