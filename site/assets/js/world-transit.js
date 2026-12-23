@@ -2205,6 +2205,7 @@
     requestAnimationFrame(() => {
       const tSec = on ? performance.now() * 0.001 : 1.2;
       wipeEntries.forEach(e => {
+        if (!e.visible) return;
         sizeWipeEntry(e);
         drawWipeEntry(e, tSec);
       });
@@ -2220,6 +2221,7 @@
     }
   });
 
+  let fontsWired = false;
   function mountScrollWipes() {
     const layers = document.querySelectorAll('.world-wipe .wipe-layer');
     if (!layers.length) return;
@@ -2278,8 +2280,10 @@
         parts: null,
         visible: false
       };
-      sizeWipeEntry(entry);
-      drawWipeEntry(entry, 1.2);
+      if (!wipeObserver) {
+        sizeWipeEntry(entry);
+        drawWipeEntry(entry, 1.2);
+      }
       wipeEntries.push(entry);
       observedWipes.add(wipeEl);
     });
@@ -2288,11 +2292,15 @@
       observedWipes.forEach(w => wipeObserver.observe(w));
     }
 
-    if (document.fonts && document.fonts.ready) {
+    if (!fontsWired && document.fonts && document.fonts.ready) {
+      fontsWired = true;
       document.fonts.ready.then(() => {
         fontGen++;
         paperBake = null;
-        wipeEntries.forEach(e => drawWipeEntry(e, performance.now() * 0.001));
+        const tSec = performance.now() * 0.001;
+        wipeEntries.forEach(e => {
+          if (e.visible) drawWipeEntry(e, tSec);
+        });
       });
     }
   }
@@ -2304,6 +2312,7 @@
     wipeResizeTimer = setTimeout(() => {
       const tSec = performance.now() * 0.001;
       wipeEntries.forEach(e => {
+        if (!e.visible) return;
         sizeWipeEntry(e);
         drawWipeEntry(e, tSec);
       });

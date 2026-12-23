@@ -2876,8 +2876,9 @@
     const barEl = qs('#loaderBar');
     const worldPills = qsa('#loaderWorlds span');
     const dur = 1050;
-    const start = performance.now();
+    let start = 0;
     function tick(now) {
+      if (!start) start = now;
       const t = clamp((now - start) / dur, 0, 1);
       const e = easeOutCubic(t);
       if (countEl) countEl.textContent = String(Math.round(e * 100)).padStart(3, '0');
@@ -2893,8 +2894,8 @@
       if (t < 1) requestAnimationFrame(tick);
       else setTimeout(finishLoader, 180);
     }
-    requestAnimationFrame(tick);
-    setTimeout(finishLoader, 2400);
+    requestAnimationFrame(() => requestAnimationFrame(tick));
+    setTimeout(finishLoader, 3200);
   }
 
   /* ------------------------------------------------------------
