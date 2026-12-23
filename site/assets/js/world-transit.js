@@ -3234,10 +3234,10 @@
       // Lazy-load 4 museum-grade 35mm darkroom plates (cached once globally)
       if (!window.__wtVaporImgs) {
         const srcs = {
-          shanghai: 'assets/img/shanghai-plate.webp?v=20261223m31',
-          hongkong: 'assets/img/hongkong-plate.webp?v=20261223m31',
-          singapore: 'assets/img/singapore-plate.webp?v=20261223m31',
-          tokyo: 'assets/img/tokyo-plate.webp?v=20261223m31'
+          shanghai: 'assets/img/shanghai-plate.webp?v=20261223m32',
+          hongkong: 'assets/img/hongkong-plate.webp?v=20261223m32',
+          singapore: 'assets/img/singapore-plate.webp?v=20261223m32',
+          tokyo: 'assets/img/tokyo-plate.webp?v=20261223m32'
         };
         window.__wtVaporImgs = {};
         Object.keys(srcs).forEach(k => {
@@ -3259,7 +3259,7 @@
         for (let idx = 0; idx < d.length; idx += 4) {
           seed = (seed * 16807) % 2147483647;
           const v = (seed & 255);
-          d[idx] = v; d[idx + 1] = v; d[idx + 2] = v; d[idx + 3] = 10;
+          d[idx] = v; d[idx + 1] = v; d[idx + 2] = v; d[idx + 3] = 5;
         }
         gctx.putImageData(imgd, 0, 0);
         window.__wtFilmGrainPat = ctx.createPattern(gc, 'repeat');
@@ -3297,6 +3297,8 @@
           sh = img.naturalWidth / rr;
           sy = (img.naturalHeight - sh) * (focusY == null ? 0.5 : focusY);
         }
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(img, sx, sy, sw, sh, rx, ry, rw, rh);
         return true;
       };
@@ -3467,24 +3469,27 @@
           ctx.lineTo(cx + 14, ruleY);
           ctx.stroke();
 
-          ctx.fillStyle = 'rgba(246,244,238,0.96)';
+          ctx.fillStyle = 'rgba(246,244,238,0.97)';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          const codeSize = mobile ? 24 : clamp(c.w * 0.145, 34, 52);
-          ctx.font = `400 ${codeSize}px ${serifFont}`;
-          ctx.fillText(ct.code, cx, nameY);
+          const cityLabel = ct.city.toUpperCase();
+          const nameSize = mobile
+            ? (cityLabel.length > 8 ? 16.5 : 19.5)
+            : clamp(c.w * (cityLabel.length > 8 ? 0.105 : 0.122), 26, 42);
+          ctx.font = `400 ${nameSize}px ${serifFont}`;
+          ctx.fillText(cityLabel, cx, nameY);
 
           if (mobile) {
-            ctx.fillStyle = `rgba(${ct.accent},0.86)`;
-            ctx.font = `400 9.5px ${uiFont}`;
-            ctx.fillText(`${ct.glyph}  ${ct.city}  ·  ${formatCityTime(ct.off)}`, cx, nameY + 20);
+            ctx.fillStyle = `rgba(${ct.accent},0.88)`;
+            ctx.font = `500 9.2px ${uiFont}`;
+            ctx.fillText(`${ct.glyph}  ${ct.code}  ·  ${formatCityTime(ct.off)}`, cx, nameY + 19);
           } else {
-            ctx.fillStyle = `rgba(${ct.accent},0.86)`;
-            ctx.font = `italic 400 14.5px ${serifFont}`;
-            ctx.fillText(ct.city, cx, nameY + 30);
+            ctx.fillStyle = `rgba(${ct.accent},0.88)`;
+            ctx.font = `italic 400 15px ${serifFont}`;
+            ctx.fillText(ct.code, cx, nameY + 29);
 
-            ctx.fillStyle = 'rgba(206,218,236,0.50)';
+            ctx.fillStyle = 'rgba(206,218,236,0.52)';
             ctx.font = `400 9.5px ${uiFont}`;
-            ctx.fillText(ct.coord, cx, nameY + 49);
+            ctx.fillText(ct.coord, cx, nameY + 47);
           }
         }
 
