@@ -490,7 +490,7 @@
 
   function renderPaperColumns(W, H, tSec, settled) {
     const mobile = W <= 640;
-    const colTones = ['#F8F4EC', '#F4EFE4', '#EFE8DA', '#EAE2D2'];
+    const colTones = ['#F7F2E8', '#F2ECDF', '#EDE5D5', '#E7DEC9'];
     const forms = [
       { code: '01', label: 'FABLE', ver: '5.2', kind: 'fable', meta: 'Aesop · c. 6th c. BC', right: 'v5.2' },
       { code: '02', label: 'OPUS', ver: '5.6', kind: 'opus', meta: 'Homer · Odyssey I', right: 'v5.6' },
@@ -498,281 +498,645 @@
       { code: '04', label: 'HAIKU', ver: '5.5', kind: 'haiku', meta: 'Matsuo Bashō · 1686', right: 'v5.5' }
     ];
 
+    // One-time cached cold-press cotton-rag laid paper grain pattern (256x256, 0ms/frame)
+    if (!window.__wtPaperTile) {
+      const pc = document.createElement('canvas');
+      pc.width = 256; pc.height = 256;
+      const pctx = pc.getContext('2d');
+      const img = pctx.createImageData(256, 256);
+      const d = img.data;
+      for (let y = 0; y < 256; y++) {
+        // Subtle horizontal laid-paper wire mould lines every 8px
+        const laid = (y % 8 === 0) ? -7 : 0;
+        for (let x = 0; x < 256; x++) {
+          const chain = (x % 64 === 0) ? -5 : 0;
+          const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+          const g = ((n - Math.floor(n)) - 0.5) * 18 + laid + chain;
+          const idx = (y * 256 + x) * 4;
+          if (g < 0) {
+            d[idx] = 48; d[idx + 1] = 36; d[idx + 2] = 22;
+            d[idx + 3] = Math.min(28, Math.round(-g * 1.15));
+          } else {
+            d[idx] = 255; d[idx + 1] = 252; d[idx + 2] = 244;
+            d[idx + 3] = Math.min(22, Math.round(g * 1.05));
+          }
+        }
+      }
+      pctx.putImageData(img, 0, 0);
+      window.__wtPaperTile = pc;
+    }
+
+    // Preload museum archival plates (copperplate Sun/North Wind engraving + Edo sumi-e Enso)
+    if (!window.__wtFableImg) {
+      const fi = new Image();
+      fi.decoding = 'async';
+      fi.src = 'assets/img/fable-plate.webp?v=20261223m26';
+      window.__wtFableImg = fi;
+    }
+    if (!window.__wtHaikuImg) {
+      const hi = new Image();
+      hi.decoding = 'async';
+      hi.src = 'assets/img/haiku-enso.webp?v=20261223m26';
+      window.__wtHaikuImg = hi;
+    }
+
+    const paperPat = ctx.createPattern(window.__wtPaperTile, 'repeat');
+    const serifFont = '"EB Garamond", "Instrument Serif", Georgia, serif';
+    const uiFont = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "LXGW WenKai", sans-serif';
+    const cjkFont = '"LXGW WenKai", "Noto Serif SC", "Songti SC", serif';
+
     for (let i = 0; i < 4; i++) {
       const c = quadCell(i, W, H);
       const colP = settled ? 1 : easeOutCubic(clamp((tSec - i * 0.055) / 0.42, 0, 1));
-      const shiftY = settled ? 0 : (1 - colP) * (i % 2 === 0 ? 16 : -16);
-        const f = forms[i];
-        const cx = c.x + c.w * 0.5;
-        const padX = c.x + (mobile ? 14 : 28);
-        const rightX = c.x + c.w - (mobile ? 14 : 28);
+      const shiftY = settled ? 0 : (1 - colP) * (i % 2 === 0 ? 14 : -14);
+      const f = forms[i];
+      const cx = c.x + c.w * 0.5;
+      const padX = c.x + (mobile ? 14 : 28);
+      const rightX = c.x + c.w - (mobile ? 14 : 28);
 
-        ctx.save();
-        ctx.beginPath(); ctx.rect(c.x, c.y, c.w + 0.5, c.h + 0.5); ctx.clip();
+      ctx.save();
+      ctx.beginPath(); ctx.rect(c.x, c.y, c.w + 0.5, c.h + 0.5); ctx.clip();
 
-        // Warm archival paper tone
-        ctx.fillStyle = colTones[i];
+      // Warm archival cotton-rag base + tiled laid-paper fiber texture
+      ctx.fillStyle = colTones[i];
+      ctx.fillRect(c.x, c.y, c.w + 1, c.h + 1);
+      if (paperPat) {
+        ctx.fillStyle = paperPat;
         ctx.fillRect(c.x, c.y, c.w + 1, c.h + 1);
+      }
 
-        // Subtle ledger lines
-        ctx.strokeStyle = 'rgba(27,23,18,0.030)';
-        ctx.lineWidth = 1;
+      // Subtle folio spine shadow along left seam of each column (gives tactile bound-book depth)
+      if (!mobile && i > 0) {
+        const spG = ctx.createLinearGradient(c.x, 0, c.x + 26, 0);
+        spG.addColorStop(0, 'rgba(38,26,16,0.065)');
+        spG.addColorStop(0.35, 'rgba(38,26,16,0.020)');
+        spG.addColorStop(1, 'rgba(38,26,16,0)');
+        ctx.fillStyle = spG;
+        ctx.fillRect(c.x, c.y, 26, c.h);
+      }
+
+      // Whisper archival ledger hairlines
+      ctx.strokeStyle = 'rgba(27,23,18,0.028)';
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      const step = mobile ? 34 : 44;
+      for (let y = c.y + step; y < c.y + c.h; y += step) {
+        ctx.moveTo(c.x, y); ctx.lineTo(c.x + c.w, y);
+      }
+      ctx.stroke();
+
+      // Hairline terracotta folio divider + top archival ruler ticks
+      ctx.strokeStyle = 'rgba(154,52,18,0.18)';
+      ctx.lineWidth = 1;
+      if (!mobile && i > 0) {
         ctx.beginPath();
-        const step = mobile ? 34 : 44;
-        for (let y = c.y + step; y < c.y + c.h; y += step) {
-          ctx.moveTo(c.x, y); ctx.lineTo(c.x + c.w, y);
+        ctx.moveTo(Math.round(c.x) + 0.5, 0); ctx.lineTo(Math.round(c.x) + 0.5, H);
+        ctx.stroke();
+      } else if (mobile) {
+        ctx.strokeRect(c.x + 0.5, c.y + 0.5, c.w - 1, c.h - 1);
+      }
+
+      if (!mobile) {
+        ctx.strokeStyle = 'rgba(154,52,18,0.16)';
+        ctx.beginPath();
+        for (let tx = c.x + 24; tx < c.x + c.w - 12; tx += 22) {
+          ctx.moveTo(tx, 16); ctx.lineTo(tx, tx % 66 === 0 ? 27 : 21);
         }
         ctx.stroke();
+      }
 
-        // Hairline vertical divider + top ruler ticks
-        ctx.strokeStyle = 'rgba(154,52,18,0.18)';
-        ctx.lineWidth = 1;
-        if (!mobile && i > 0) {
+      ctx.globalAlpha = colP;
+      ctx.translate(0, shiftY);
+
+      const artTop = mobile ? (i < 2 ? c.y + 42 + quadTopInset : c.y + 52) : (c.y + 58 + (c.y === 0 ? quadTopInset : 0));
+      const artBot = mobile ? (i < 2 ? c.y + c.h - 14 : c.y + c.h - 86) : H * 0.74;
+      const artH = Math.max(120, artBot - artTop);
+
+      // =========================================================================
+      // MONUMENTAL ARCHIVAL FOLIO PLATES (rendered behind crisp letterpress text)
+      // =========================================================================
+      if (f.kind === 'fable') {
+        // 01 / FABLE 5.2 — Monumental 17th-Century Copperplate Intaglio Sun & North Wind Engraving
+        ctx.save();
+        const plateSize = mobile ? c.w * 1.12 : c.w * 1.28;
+        const px = c.x + c.w * (mobile ? 0.36 : 0.34);
+        const py = mobile ? (c.y + c.h * 0.62) : (H * 0.57);
+
+        // Subtle warm parchment vignette glow behind the engraved sun
+        const sunGlow = ctx.createRadialGradient(px, py, plateSize * 0.06, px, py, plateSize * 0.54);
+        sunGlow.addColorStop(0, 'rgba(202,132,68,0.10)');
+        sunGlow.addColorStop(0.55, 'rgba(154,52,18,0.035)');
+        sunGlow.addColorStop(1, 'rgba(154,52,18,0)');
+        ctx.fillStyle = sunGlow;
+        ctx.beginPath(); ctx.arc(px, py, plateSize * 0.54, 0, Math.PI * 2); ctx.fill();
+
+        // Hairline copperplate azimuth compass ring & rotating brass degree vernier
+        const ringR = plateSize * 0.44;
+        ctx.strokeStyle = 'rgba(154,52,18,0.16)'; ctx.lineWidth = 0.7;
+        ctx.beginPath(); ctx.arc(px, py, ringR, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(62,41,26,0.10)'; ctx.lineWidth = 0.55;
+        ctx.setLineDash([2, 5]);
+        ctx.beginPath(); ctx.arc(px, py, ringR * 1.09, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.strokeStyle = 'rgba(154,52,18,0.28)'; ctx.lineWidth = 0.65;
+        for (let tk = 0; tk < 36; tk++) {
+          const ang = (tk / 36) * Math.PI * 2 + tSec * 0.025;
+          const isMaj = tk % 3 === 0;
+          const r1 = ringR * (isMaj ? 0.965 : 0.985);
+          const r2 = ringR * (isMaj ? 1.035 : 1.015);
           ctx.beginPath();
-          ctx.moveTo(Math.round(c.x) + 0.5, 0); ctx.lineTo(Math.round(c.x) + 0.5, H);
-          ctx.stroke();
-        } else if (mobile) {
-          ctx.strokeRect(c.x + 0.5, c.y + 0.5, c.w - 1, c.h - 1);
-        }
-
-        if (!mobile) {
-          ctx.strokeStyle = 'rgba(154,52,18,0.18)';
-          ctx.beginPath();
-          for (let tx = c.x + 24; tx < c.x + c.w - 12; tx += 22) {
-            ctx.moveTo(tx, 16); ctx.lineTo(tx, tx % 66 === 0 ? 28 : 22);
-          }
+          ctx.moveTo(px + Math.cos(ang) * r1, py + Math.sin(ang) * r1);
+          ctx.lineTo(px + Math.cos(ang) * r2, py + Math.sin(ang) * r2);
           ctx.stroke();
         }
 
-        ctx.globalAlpha = colP;
-        ctx.translate(0, shiftY);
-
-        // Top folio header
-        if (!mobile || i < 2) {
-          const topY = c.y + (mobile ? 22 : 44) + (c.y === 0 ? quadTopInset : 0);
-          ctx.fillStyle = 'rgba(154,52,18,0.88)';
-          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-          ctx.font = `600 ${mobile ? 10 : 11.5}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "LXGW WenKai", sans-serif`;
-          ctx.fillText(`${f.code} / ${f.label}`, padX, topY);
-          ctx.fillStyle = 'rgba(27,23,18,0.46)';
-          ctx.textAlign = 'right';
-          ctx.fillText(f.right, rightX, topY);
-        }
-
-        // Upper focal band: real classic literary specimen typeset like a fine letterpress page
-        const textTop = mobile ? (i < 2 ? c.y + 46 + quadTopInset : c.y + 110) : (c.y + 44 + (c.y === 0 ? quadTopInset : 0) + 24);
-        const serifFont = '"EB Garamond", "Instrument Serif", Georgia, serif';
-        const monoFont = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "LXGW WenKai", sans-serif';
-        const cjkFont = '"LXGW WenKai", "Noto Serif SC", "Songti SC", serif';
-
-        if (f.kind === 'fable') {
-          // Real Aesop prose block with terracotta drop-cap "T" + moral
-          const xL = padX + (mobile ? 2 : 8);
-          const lh = mobile ? 14.5 : 19.5;
-          const fs = mobile ? 11.5 : 14.2;
-          // Drop cap
-          ctx.fillStyle = 'rgba(154,52,18,0.92)';
-          ctx.font = `600 ${mobile ? 28 : 42}px ${serifFont}`;
-          ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-          ctx.fillText('T', xL, textTop - 2);
-
-          const dcW = mobile ? 20 : 30;
-          const lines = mobile ? [
-            'he North Wind and the',
-            'Sun disputed which was',
-            'the stronger, as a traveler',
-            'passed in a warm cloak.',
-            'Then the Sun shone gently,',
-            'and he cast it off.'
-          ] : [
-            'he North Wind and the Sun',
-            'disputed which was stronger,',
-            'when a traveler came along wrapped',
-            'in a warm cloak. The harder the Wind',
-            'blew, the tighter he drew it; then the',
-            'Sun shone gently, and he cast it off.'
-          ];
-          ctx.fillStyle = 'rgba(27,23,18,0.82)';
-          ctx.font = `400 ${fs}px ${serifFont}`;
-          lines.forEach((ln, li) => {
-            const lx = li < 2 ? xL + dcW : xL;
-            ctx.fillText(ln, lx, textTop + li * lh + 2);
-          });
-          // Hairline rule + italic moral
-          const ruleY = textTop + lines.length * lh + (mobile ? 8 : 14);
-          ctx.strokeStyle = 'rgba(154,52,18,0.34)'; ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.moveTo(xL, ruleY); ctx.lineTo(xL + (mobile ? 48 : 88), ruleY); ctx.stroke();
-          ctx.fillStyle = 'rgba(154,52,18,0.86)';
-          ctx.font = `italic 500 ${mobile ? 10.5 : 13.5}px ${serifFont}`;
-          ctx.fillText(mobile ? 'Warmth persuades where force fails.' : 'Moral — Warmth persuades where force fails.', xL, ruleY + (mobile ? 7 : 10));
-
-        } else if (f.kind === 'opus') {
-          // Real Homer Odyssey Book I opening with classical margin line numbers
-          const xL = padX + (mobile ? 2 : 8);
-          const lh = mobile ? 14.5 : 19.5;
-          const fs = mobile ? 11.5 : 14.2;
-          ctx.fillStyle = 'rgba(154,52,18,0.82)';
-          ctx.font = `600 ${mobile ? 8.5 : 10}px ${monoFont}`;
-          ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-          ctx.fillText('BOOK I · INVOCATION', xL, textTop);
-
-          const verse = mobile ? [
-            'Tell me, O Muse, of that',
-            'ingenious hero who travelled',
-            'far and wide after he had',
-            'sacked the town of Troy;',
-            'many cities did he visit,',
-            'and knew their minds.'
-          ] : [
-            'Tell me, O Muse, of that ingenious hero',
-            'who travelled far and wide after he had',
-            'sacked the famous town of Troy. Many',
-            'cities did he visit, and many were the',
-            'nations whose minds he came to know,',
-            'striving on the wine-dark sea to return.'
-          ];
-          const numOff = mobile ? 0 : 24;
-          verse.forEach((ln, li) => {
-            const yy = textTop + (mobile ? 16 : 22) + li * lh;
-            if (!mobile && (li === 0 || li === 4)) {
-              ctx.fillStyle = 'rgba(27,23,18,0.34)';
-              ctx.font = `500 9.5px ${monoFont}`;
-              ctx.fillText(li === 0 ? '01' : '05', xL, yy + 3);
-            }
-            ctx.fillStyle = 'rgba(27,23,18,0.84)';
-            ctx.font = `400 ${fs}px ${serifFont}`;
-            ctx.fillText(ln, xL + numOff, yy);
-          });
-          if (!mobile) {
-            ctx.fillStyle = 'rgba(27,23,18,0.46)';
-            ctx.font = `italic 400 13px ${serifFont}`;
-            ctx.fillText('— Homer, The Odyssey', xL + numOff, textTop + 22 + verse.length * lh + 10);
-          }
-
-        } else if (f.kind === 'sonnet') {
-          // Real Shakespeare Sonnet 18: quatrain + terracotta rhyming couplet
-          const xL = padX + (mobile ? 2 : 8);
-          const lh = mobile ? 15 : 21.5;
-          const fs = mobile ? 11.2 : 14.8;
-          ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-          const quatrain = mobile ? [
-            'Shall I compare thee to a',
-            'summer’s day? Thou art more',
-            'lovely and more temperate:',
-            'Rough winds do shake the'
-          ] : [
-            'Shall I compare thee to a summer’s day?',
-            'Thou art more lovely and more temperate:',
-            'Rough winds do shake the darling buds of May,',
-            'And summer’s lease hath all too short a date;'
-          ];
-          ctx.fillStyle = 'rgba(27,23,18,0.82)';
-          ctx.font = `400 ${fs}px ${serifFont}`;
-          quatrain.forEach((ln, li) => {
-            ctx.fillText(ln, xL, textTop + li * lh);
-          });
-
-          // Ellipsis divider + iconic indented couplet in warm terracotta
-          const cY = textTop + quatrain.length * lh + (mobile ? 8 : 14);
-          ctx.fillStyle = 'rgba(27,23,18,0.34)';
-          ctx.font = `500 ${mobile ? 9 : 10}px ${monoFont}`;
-          ctx.fillText('· · ·', xL, cY - (mobile ? 2 : 4));
-
-          const couplet = mobile ? [
-            'So long as men can breathe,',
-            'this gives life to thee.'
-          ] : [
-            'So long as men can breathe or eyes can see,',
-            'So long lives this, and this gives life to thee.'
-          ];
-          ctx.fillStyle = 'rgba(154,52,18,0.92)';
-          ctx.font = `italic 500 ${fs}px ${serifFont}`;
-          couplet.forEach((ln, li) => {
-            ctx.fillText(ln, xL + (mobile ? 8 : 14), cY + (mobile ? 12 : 16) + li * lh);
-          });
-
-        } else if (f.kind === 'haiku') {
-          // Real Matsuo Bashō haiku — generous zen whitespace + original Japanese + small seal
-          const baseY = mobile ? (i < 2 ? c.y + 84 : c.y + 132) : H * 0.165;
-          const lh = mobile ? 18 : 26;
-          const fs = mobile ? 12.5 : 17;
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          const hLines = [
-            'An old silent pond —',
-            'A frog jumps into the pond,',
-            'splash! Silence again.'
-          ];
-          hLines.forEach((ln, li) => {
-            ctx.fillStyle = li === 1 ? 'rgba(27,23,18,0.94)' : 'rgba(27,23,18,0.74)';
-            ctx.font = `italic ${li === 1 ? 500 : 400} ${fs}px ${serifFont}`;
-            ctx.fillText(ln, cx, baseY + li * lh);
-          });
-
-          // Original Japanese line subtly below
-          ctx.fillStyle = 'rgba(27,23,18,0.46)';
-          ctx.font = `400 ${mobile ? 10.5 : 13.5}px ${cjkFont}`;
-          ctx.fillText('古池や　蛙飛びこむ　水の音', cx, baseY + 3 * lh + (mobile ? 6 : 12));
-
-          // Small crisp vermilion seal (below text on mobile, right of text on desktop)
-          const sx = mobile ? cx : cx + 114;
-          const sy = mobile ? baseY + 3 * lh + 28 : baseY + 3 * lh + 12;
+        // Draw authentic copperplate engraving plate (burin crosshatching in sepia-umber)
+        if (window.__wtFableImg && window.__wtFableImg.complete && window.__wtFableImg.naturalWidth > 0) {
           ctx.save();
-          ctx.translate(sx, sy); ctx.rotate(-0.07);
-          ctx.strokeStyle = 'rgba(154,52,18,0.88)'; ctx.lineWidth = 1.4;
-          ctx.strokeRect(-10, -10, 20, 20);
-          ctx.fillStyle = 'rgba(154,52,18,0.92)';
-          ctx.font = '600 10.5px "LXGW WenKai", "Hiragino Mincho ProN", "Songti SC", serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText('俳', 0, 1);
+          ctx.translate(px, py);
+          ctx.rotate(Math.sin(tSec * 0.10) * 0.028);
+          ctx.globalAlpha = colP * (mobile ? 0.30 : 0.36);
+          ctx.drawImage(window.__wtFableImg, -plateSize * 0.5, -plateSize * 0.5, plateSize, plateSize);
+          ctx.restore();
+        }
+        ctx.restore();
+
+      } else if (f.kind === 'opus') {
+        // 02 / OPUS 5.6 — Monumental 16th-Century Mediterranean Portolan Sea Chart & 32-Point Rhumb Wind Rose
+        ctx.save();
+        const rx = c.x + c.w * (mobile ? 0.62 : 0.64);
+        const ry = mobile ? (c.y + c.h * 0.60) : (H * 0.57);
+        const roseR = mobile ? c.w * 0.68 : c.w * 0.86;
+
+        // Subtle warm parchment oceanic wash ("the wine-dark sea")
+        const seaG = ctx.createRadialGradient(rx, ry, roseR * 0.05, rx, ry, roseR * 1.15);
+        seaG.addColorStop(0, 'rgba(138,74,42,0.08)');
+        seaG.addColorStop(0.55, 'rgba(64,46,32,0.035)');
+        seaG.addColorStop(1, 'rgba(64,46,32,0)');
+        ctx.fillStyle = seaG;
+        ctx.beginPath(); ctx.arc(rx, ry, roseR * 1.15, 0, Math.PI * 2); ctx.fill();
+
+        // 32 Portolan rhumb lines radiating across the ENTIRE column height
+        for (let k = 0; k < 32; k++) {
+          const ang = (k / 32) * Math.PI * 2;
+          const isCard = k % 8 === 0;
+          const isHalf = k % 4 === 0;
+          const len = Math.max(c.w, c.h) * 1.15;
+          ctx.strokeStyle = isCard
+            ? 'rgba(154,52,18,0.20)'
+            : isHalf
+              ? 'rgba(62,41,26,0.12)'
+              : 'rgba(62,41,26,0.055)';
+          ctx.lineWidth = isCard ? 0.85 : 0.5;
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx + Math.cos(ang) * len, ry + Math.sin(ang) * len);
+          ctx.stroke();
+        }
+
+        // Concentric engraved brass astrolabe navigational rings + 72 degree ticks
+        [0.34, 0.66, 0.94, 1.0].forEach((rf, ri) => {
+          ctx.strokeStyle = ri === 2 ? 'rgba(154,52,18,0.22)' : 'rgba(62,41,26,0.14)';
+          ctx.lineWidth = ri === 2 ? 0.85 : 0.55;
+          ctx.beginPath(); ctx.arc(rx, ry, roseR * rf, 0, Math.PI * 2); ctx.stroke();
+        });
+        ctx.strokeStyle = 'rgba(62,41,26,0.20)'; ctx.lineWidth = 0.55;
+        for (let dg = 0; dg < 72; dg++) {
+          const a = (dg / 72) * Math.PI * 2;
+          const maj = dg % 6 === 0;
+          ctx.beginPath();
+          ctx.moveTo(rx + Math.cos(a) * roseR * (maj ? 0.90 : 0.94), ry + Math.sin(a) * roseR * (maj ? 0.90 : 0.94));
+          ctx.lineTo(rx + Math.cos(a) * roseR, ry + Math.sin(a) * roseR);
+          ctx.stroke();
+        }
+
+        // Classical 16-point hand-engraved Portolan Wind Rose star (two-tone sepia/ivory faceted needles)
+        ctx.save();
+        ctx.translate(rx, ry);
+        ctx.rotate(Math.sin(tSec * 0.14) * 0.022);
+        for (let p = 0; p < 16; p++) {
+          const a = (p / 16) * Math.PI * 2 - Math.PI / 2;
+          const isCard = p % 4 === 0;
+          const isInter = p % 2 === 0;
+          const tipR = roseR * (isCard ? 0.64 : isInter ? 0.44 : 0.28);
+          const baseR = roseR * (isCard ? 0.11 : 0.075);
+          const aL = a - (isCard ? 0.17 : 0.12);
+          const aR = a + (isCard ? 0.17 : 0.12);
+          // Dark shaded half of engraved compass point
+          ctx.fillStyle = isCard ? 'rgba(154,52,18,0.26)' : 'rgba(62,41,26,0.18)';
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(a) * tipR, Math.sin(a) * tipR);
+          ctx.lineTo(Math.cos(aR) * baseR, Math.sin(aR) * baseR);
+          ctx.closePath();
+          ctx.fill();
+          // Light engraved outline half
+          ctx.strokeStyle = isCard ? 'rgba(154,52,18,0.34)' : 'rgba(62,41,26,0.22)';
+          ctx.lineWidth = 0.65;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(a) * tipR, Math.sin(a) * tipR);
+          ctx.lineTo(Math.cos(aL) * baseR, Math.sin(aL) * baseR);
+          ctx.closePath();
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#F2ECDF';
+        ctx.beginPath(); ctx.arc(0, 0, roseR * 0.055, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(154,52,18,0.52)'; ctx.lineWidth = 0.9;
+        ctx.beginPath(); ctx.arc(0, 0, roseR * 0.055, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+
+        // Sweeping Odyssey voyage trajectory across the Aegean with slowly gliding astrolabe waypoint
+        const p0x = c.x + c.w * 0.08, p0y = mobile ? c.y + c.h * 0.80 : H * 0.69;
+        const p1x = c.x + c.w * 0.34, p1y = mobile ? c.y + c.h * 0.44 : H * 0.48;
+        const p2x = c.x + c.w * 0.72, p2y = mobile ? c.y + c.h * 0.72 : H * 0.66;
+        const p3x = c.x + c.w * 0.95, p3y = mobile ? c.y + c.h * 0.34 : H * 0.38;
+        ctx.strokeStyle = 'rgba(154,52,18,0.34)'; ctx.lineWidth = 0.95;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(p0x, p0y);
+        ctx.bezierCurveTo(p1x, p1y, p2x, p2y, p3x, p3y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const vt = (tSec * 0.095) % 1;
+        const invV = 1 - vt;
+        const vx = invV*invV*invV*p0x + 3*invV*invV*vt*p1x + 3*invV*vt*vt*p2x + vt*vt*vt*p3x;
+        const vy = invV*invV*invV*p0y + 3*invV*invV*vt*p1y + 3*invV*vt*vt*p2y + vt*vt*vt*p3y;
+        const vg = ctx.createRadialGradient(vx, vy, 0.5, vx, vy, 14);
+        vg.addColorStop(0, 'rgba(154,52,18,0.68)');
+        vg.addColorStop(0.45, 'rgba(196,138,54,0.22)');
+        vg.addColorStop(1, 'rgba(196,138,54,0)');
+        ctx.fillStyle = vg;
+        ctx.beginPath(); ctx.arc(vx, vy, 14, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(154,52,18,0.92)';
+        ctx.beginPath(); ctx.arc(vx, vy, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+      } else if (f.kind === 'sonnet') {
+        // 03 / SONNET 5.6 — Monumental 1609 Quarto Architectural Prosody Blueprint (14 Staves + Cathedral Rhyme Arches + Iambic Wave)
+        ctx.save();
+        const stTop = mobile ? (c.y + c.h * 0.44) : H * 0.36;
+        const stBot = mobile ? (c.y + c.h * 0.80) : H * 0.71;
+        const stH = stBot - stTop;
+        const stLeft = padX + (mobile ? 8 : 16);
+        const stRight = rightX - (mobile ? 8 : 16);
+        const stW = stRight - stLeft;
+
+        // 14 precision horizontal sonnet line staves (grouped 4 + 4 + 4 + 2 with breathing stanza gaps)
+        const lineYs = [];
+        for (let ln = 0; ln < 14; ln++) {
+          const stanzaGap = Math.floor(ln / 4) * (mobile ? 5 : 9);
+          const ly = stTop + (ln / 13) * (stH - (mobile ? 15 : 27)) + stanzaGap;
+          lineYs.push(ly);
+          const isCouplet = ln >= 12;
+          ctx.strokeStyle = isCouplet ? 'rgba(154,52,18,0.22)' : 'rgba(62,41,26,0.085)';
+          ctx.lineWidth = isCouplet ? 0.8 : 0.55;
+          ctx.beginPath(); ctx.moveTo(stLeft, ly); ctx.lineTo(stRight, ly); ctx.stroke();
+
+          // Classical Roman stanza markers along left margin
+          if (!mobile && (ln === 0 || ln === 4 || ln === 8 || ln === 12)) {
+            const rom = ln === 0 ? 'I' : ln === 4 ? 'V' : ln === 8 ? 'IX' : 'XIII';
+            ctx.fillStyle = isCouplet ? 'rgba(154,52,18,0.58)' : 'rgba(62,41,26,0.34)';
+            ctx.font = `500 9px ${serifFont}`;
+            ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+            ctx.fillText(rom, stLeft - 6, ly);
+          }
+        }
+
+        // 10 vertical iambic pentameter (da-DUM x 5) architectural cadence columns
+        for (let bt = 0; bt < 10; bt++) {
+          const bx = stLeft + ((bt + 0.5) / 10) * stW;
+          const stressed = bt % 2 === 1;
+          ctx.strokeStyle = stressed ? 'rgba(154,52,18,0.09)' : 'rgba(62,41,26,0.04)';
+          ctx.lineWidth = stressed ? 0.7 : 0.45;
+          ctx.beginPath(); ctx.moveTo(bx, stTop - 6); ctx.lineTo(bx, stBot + 6); ctx.stroke();
+        }
+
+        // Monumental Elizabethan Folio Architectural Arch & Proportioned Golden-Ratio Frame
+        const archR = stW * 0.48;
+        ctx.strokeStyle = 'rgba(62,41,26,0.13)'; ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.arc(cx, stTop + archR * 0.82, archR, Math.PI, 0);
+        ctx.lineTo(cx + archR, stBot + 8);
+        ctx.moveTo(cx - archR, stTop + archR * 0.82);
+        ctx.lineTo(cx - archR, stBot + 8);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(154,52,18,0.12)'; ctx.lineWidth = 0.55;
+        ctx.beginPath();
+        ctx.arc(cx, stTop + archR * 0.82, archR * 0.86, Math.PI, 0);
+        ctx.stroke();
+
+        // Monumental Cathedral Rhyme-Scheme Paraboloid Arcs (ABAB CDCD EFEF GG) sweeping deeply across the stanza
+        const rhymePairs = [
+          [0, 2, 0.36, false, 'A'], [1, 3, 0.64, false, 'B'],
+          [4, 6, 0.36, false, 'C'], [5, 7, 0.64, false, 'D'],
+          [8, 10, 0.36, false, 'E'], [9, 11, 0.64, false, 'F'],
+          [12, 13, 0.44, true, 'G'] // Iconic Shakespearean Heroic Couplet lock (GG)
+        ];
+        const activePair = Math.floor((tSec * 0.45) % rhymePairs.length);
+        rhymePairs.forEach(([a, bIdx, bulge, isGG, letter], pi) => {
+          const y1 = lineYs[a], y2 = lineYs[bIdx];
+          const midY = (y1 + y2) * 0.5;
+          const isLit = pi === activePair;
+          const archX = stRight - stW * bulge;
+          ctx.strokeStyle = isGG
+            ? `rgba(154,52,18,${isLit ? 0.82 : 0.56})`
+            : isLit
+              ? 'rgba(154,52,18,0.58)'
+              : 'rgba(62,41,26,0.28)';
+          ctx.lineWidth = isGG ? 1.35 : (isLit ? 1.1 : 0.75);
+          ctx.beginPath();
+          ctx.moveTo(stRight, y1);
+          ctx.quadraticCurveTo(archX, midY, stRight, y2);
+          ctx.stroke();
+
+          // Rhyme anchor nodes + subtle letterpress rhyme-scheme letters on right architectural margin
+          [y1, y2].forEach(ny => {
+            ctx.fillStyle = (isGG || isLit) ? 'rgba(154,52,18,0.86)' : 'rgba(62,41,26,0.44)';
+            ctx.beginPath(); ctx.arc(stRight, ny, isGG ? 2.2 : 1.6, 0, Math.PI * 2); ctx.fill();
+            if (!mobile) {
+              ctx.fillStyle = (isGG || isLit) ? 'rgba(154,52,18,0.72)' : 'rgba(62,41,26,0.34)';
+              ctx.font = `italic 500 9.5px ${serifFont}`;
+              ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+              ctx.fillText(letter, stRight + 5, ny);
+            }
+          });
+        });
+
+        // Flowing 5-foot iambic pentameter (da-DUM x 5) cadence wave gliding across the stanza
+        const waveY = (lineYs[6] + lineYs[7]) * 0.5;
+        const amp = mobile ? 10 : 18;
+        ctx.strokeStyle = 'rgba(154,52,18,0.36)'; ctx.lineWidth = 0.95;
+        ctx.beginPath();
+        for (let s = 0; s <= 64; s++) {
+          const sf = s / 64;
+          const wx = stLeft + sf * stW;
+          const wy = waveY - Math.sin(sf * Math.PI * 10 - tSec * 1.1) * amp * Math.sin(sf * Math.PI);
+          if (s === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+      } else if (f.kind === 'haiku') {
+        // 04 / HAIKU 5.5 — Monumental Edo Master Sumi-e Dry-Brush Enso + Ancient Pond Ink-Water Ripples
+        ctx.save();
+        const ensoSize = mobile ? c.w * 1.04 : c.w * 1.12;
+        const ex = c.x + c.w * 0.52;
+        const ey = mobile ? (c.y + c.h * 0.62) : (H * 0.56);
+
+        // Draw authentic master sumi-e dry-brush Enso circle (kasure flying-white bristle strokes)
+        if (window.__wtHaikuImg && window.__wtHaikuImg.complete && window.__wtHaikuImg.naturalWidth > 0) {
+          ctx.save();
+          const breathe = 1 + 0.012 * Math.sin(tSec * 0.45);
+          ctx.translate(ex, ey);
+          ctx.scale(breathe, breathe);
+          ctx.globalAlpha = colP * (mobile ? 0.28 : 0.32);
+          ctx.drawImage(window.__wtHaikuImg, -ensoSize * 0.5, -ensoSize * 0.5, ensoSize, ensoSize);
           ctx.restore();
         }
 
-        // Lower serif title + single crisp meta line (exact symmetry with Gemini & GPT)
-        if (!mobile || i >= 2) {
-          const nameY = mobile ? c.y + c.h - 68 : H * 0.77;
-          ctx.fillStyle = 'rgba(27,23,18,0.94)';
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.font = `500 ${mobile ? 20 : clamp(c.w * 0.12, 28, 44)}px ${serifFont}`;
-          ctx.fillText(`${f.label} ${f.ver}`, cx, nameY);
-
-          ctx.fillStyle = 'rgba(27,23,18,0.54)';
-          ctx.font = `italic 400 ${mobile ? 10.5 : 14}px ${serifFont}`;
-          ctx.fillText(f.meta, cx, nameY + (mobile ? 17 : 27));
+        // 3 quiet concentric ancient-pond ("古池や") ink-water ripples expanding gently inside the Enso
+        const pondY = ey + ensoSize * 0.08;
+        for (let rp = 0; rp < 3; rp++) {
+          const rf = (tSec * 0.14 + rp / 3) % 1;
+          const rr = (mobile ? 12 : 18) + rf * (ensoSize * 0.34);
+          const ra = Math.sin(rf * Math.PI) * 0.20 * (1 - rf * 0.45);
+          ctx.strokeStyle = `rgba(29,26,22,${ra.toFixed(3)})`;
+          ctx.lineWidth = 0.75 * (1 - rf * 0.5);
+          ctx.beginPath();
+          ctx.ellipse(ex, pondY, rr, rr * 0.42, 0, 0, Math.PI * 2);
+          ctx.stroke();
         }
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // TOP FOLIO HEADER & CLASSIC LETTERPRESS LITERARY SPECIMENS
+      // =========================================================================
+      if (!mobile || i < 2) {
+        const topY = c.y + (mobile ? 22 : 44) + (c.y === 0 ? quadTopInset : 0);
+        ctx.fillStyle = 'rgba(154,52,18,0.88)';
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.font = `600 ${mobile ? 10 : 11.5}px ${uiFont}`;
+        ctx.fillText(`${f.code} / ${f.label}`, padX, topY);
+        ctx.fillStyle = 'rgba(27,23,18,0.46)';
+        ctx.textAlign = 'right';
+        ctx.fillText(f.right, rightX, topY);
+      }
+
+      const textTop = mobile ? (i < 2 ? c.y + 46 + quadTopInset : c.y + 110) : (c.y + 44 + (c.y === 0 ? quadTopInset : 0) + 24);
+
+      if (f.kind === 'fable') {
+        const xL = padX + (mobile ? 2 : 8);
+        const lh = mobile ? 14.5 : 19.5;
+        const fs = mobile ? 11.5 : 14.2;
+        ctx.fillStyle = 'rgba(154,52,18,0.92)';
+        ctx.font = `600 ${mobile ? 28 : 42}px ${serifFont}`;
+        ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        ctx.fillText('T', xL, textTop - 2);
+
+        const dcW = mobile ? 20 : 30;
+        const lines = mobile ? [
+          'he North Wind and the',
+          'Sun disputed which was',
+          'the stronger, as a traveler',
+          'passed in a warm cloak.',
+          'Then the Sun shone gently,',
+          'and he cast it off.'
+        ] : [
+          'he North Wind and the Sun',
+          'disputed which was stronger,',
+          'when a traveler came along wrapped',
+          'in a warm cloak. The harder the Wind',
+          'blew, the tighter he drew it; then the',
+          'Sun shone gently, and he cast it off.'
+        ];
+        ctx.fillStyle = 'rgba(27,23,18,0.84)';
+        ctx.font = `400 ${fs}px ${serifFont}`;
+        lines.forEach((ln, li) => {
+          ctx.fillText(ln, li < 2 ? xL + dcW : xL, textTop + li * lh + 2);
+        });
+        const ruleY = textTop + lines.length * lh + (mobile ? 8 : 14);
+        ctx.strokeStyle = 'rgba(154,52,18,0.36)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(xL, ruleY); ctx.lineTo(xL + (mobile ? 48 : 88), ruleY); ctx.stroke();
+        ctx.fillStyle = 'rgba(154,52,18,0.88)';
+        ctx.font = `italic 500 ${mobile ? 10.5 : 13.5}px ${serifFont}`;
+        ctx.fillText(mobile ? 'Warmth persuades where force fails.' : 'Moral — Warmth persuades where force fails.', xL, ruleY + (mobile ? 7 : 10));
+
+      } else if (f.kind === 'opus') {
+        const xL = padX + (mobile ? 2 : 8);
+        const lh = mobile ? 14.5 : 19.5;
+        const fs = mobile ? 11.5 : 14.2;
+        ctx.fillStyle = 'rgba(154,52,18,0.84)';
+        ctx.font = `600 ${mobile ? 8.5 : 10}px ${uiFont}`;
+        ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        ctx.fillText('BOOK I · INVOCATION', xL, textTop);
+
+        const verse = mobile ? [
+          'Tell me, O Muse, of that',
+          'ingenious hero who travelled',
+          'far and wide after he had',
+          'sacked the town of Troy;',
+          'many cities did he visit,',
+          'and knew their minds.'
+        ] : [
+          'Tell me, O Muse, of that ingenious hero',
+          'who travelled far and wide after he had',
+          'sacked the famous town of Troy. Many',
+          'cities did he visit, and many were the',
+          'nations whose minds he came to know,',
+          'striving on the wine-dark sea to return.'
+        ];
+        const numOff = mobile ? 0 : 24;
+        verse.forEach((ln, li) => {
+          const yy = textTop + (mobile ? 16 : 22) + li * lh;
+          if (!mobile && (li === 0 || li === 4)) {
+            ctx.fillStyle = 'rgba(27,23,18,0.36)';
+            ctx.font = `500 9.5px ${uiFont}`;
+            ctx.fillText(li === 0 ? '01' : '05', xL, yy + 3);
+          }
+          ctx.fillStyle = 'rgba(27,23,18,0.86)';
+          ctx.font = `400 ${fs}px ${serifFont}`;
+          ctx.fillText(ln, xL + numOff, yy);
+        });
+        if (!mobile) {
+          ctx.fillStyle = 'rgba(27,23,18,0.48)';
+          ctx.font = `italic 400 13px ${serifFont}`;
+          ctx.fillText('— Homer, The Odyssey', xL + numOff, textTop + 22 + verse.length * lh + 10);
+        }
+
+      } else if (f.kind === 'sonnet') {
+        const xL = padX + (mobile ? 2 : 8);
+        const lh = mobile ? 15 : 21.5;
+        const fs = mobile ? 11.2 : 14.8;
+        ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        const quatrain = mobile ? [
+          'Shall I compare thee to a',
+          'summer’s day? Thou art more',
+          'lovely and more temperate:',
+          'Rough winds do shake the'
+        ] : [
+          'Shall I compare thee to a summer’s day?',
+          'Thou art more lovely and more temperate:',
+          'Rough winds do shake the darling buds of May,',
+          'And summer’s lease hath all too short a date;'
+        ];
+        ctx.fillStyle = 'rgba(27,23,18,0.84)';
+        ctx.font = `400 ${fs}px ${serifFont}`;
+        quatrain.forEach((ln, li) => {
+          ctx.fillText(ln, xL, textTop + li * lh);
+        });
+
+        const cY = textTop + quatrain.length * lh + (mobile ? 8 : 14);
+        ctx.fillStyle = 'rgba(27,23,18,0.34)';
+        ctx.font = `500 ${mobile ? 9 : 10}px ${uiFont}`;
+        ctx.fillText('· · ·', xL, cY - (mobile ? 2 : 4));
+
+        const couplet = mobile ? [
+          'So long as men can breathe,',
+          'this gives life to thee.'
+        ] : [
+          'So long as men can breathe or eyes can see,',
+          'So long lives this, and this gives life to thee.'
+        ];
+        ctx.fillStyle = 'rgba(154,52,18,0.92)';
+        ctx.font = `italic 500 ${fs}px ${serifFont}`;
+        couplet.forEach((ln, li) => {
+          ctx.fillText(ln, xL + (mobile ? 8 : 14), cY + (mobile ? 12 : 16) + li * lh);
+        });
+
+      } else if (f.kind === 'haiku') {
+        const baseY = mobile ? (i < 2 ? c.y + 84 : c.y + 132) : H * 0.165;
+        const lh = mobile ? 18 : 26;
+        const fs = mobile ? 12.5 : 17;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const hLines = [
+          'An old silent pond —',
+          'A frog jumps into the pond,',
+          'splash! Silence again.'
+        ];
+        hLines.forEach((ln, li) => {
+          ctx.fillStyle = li === 1 ? 'rgba(27,23,18,0.94)' : 'rgba(27,23,18,0.76)';
+          ctx.font = `italic ${li === 1 ? 500 : 400} ${fs}px ${serifFont}`;
+          ctx.fillText(ln, cx, baseY + li * lh);
+        });
+
+        ctx.fillStyle = 'rgba(27,23,18,0.48)';
+        ctx.font = `400 ${mobile ? 10.5 : 13.5}px ${cjkFont}`;
+        ctx.fillText('古池や　蛙飛びこむ　水の音', cx, baseY + 3 * lh + (mobile ? 6 : 12));
+
+        // Handcrafted weathered vermilion stone seal (朱文金石篆印)
+        const sx = mobile ? cx : cx + 114;
+        const sy = mobile ? baseY + 3 * lh + 28 : baseY + 3 * lh + 12;
+        ctx.save();
+        ctx.translate(sx, sy); ctx.rotate(-0.08);
+        ctx.fillStyle = 'rgba(164,46,24,0.10)';
+        ctx.beginPath(); ctx.roundRect(-10.5, -10.5, 21, 21, 2.2); ctx.fill();
+        ctx.strokeStyle = 'rgba(164,46,24,0.84)'; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        // Slightly organic broken stone border
+        ctx.moveTo(-10, -8); ctx.lineTo(-10, 9.5); ctx.lineTo(9.5, 10);
+        ctx.moveTo(10, 7); ctx.lineTo(10, -9.5); ctx.lineTo(-7.5, -10);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(164,46,24,0.90)';
+        ctx.font = '600 11px "LXGW WenKai", "Hiragino Mincho ProN", "Songti SC", serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('俳', 0, 0.5);
+        ctx.restore();
+      }
+
+      // Lower serif title + single crisp meta line (exact symmetry with Gemini & GPT)
+      if (!mobile || i >= 2) {
+        const nameY = mobile ? c.y + c.h - 68 : H * 0.77;
+        ctx.strokeStyle = 'rgba(154,52,18,0.30)'; ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.moveTo(cx - 16, nameY - (mobile ? 22 : 34));
+        ctx.lineTo(cx + 16, nameY - (mobile ? 22 : 34));
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(27,23,18,0.95)';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = `500 ${mobile ? 20 : clamp(c.w * 0.12, 28, 44)}px ${serifFont}`;
+        ctx.fillText(`${f.label} ${f.ver}`, cx, nameY);
+
+        ctx.fillStyle = 'rgba(27,23,18,0.56)';
+        ctx.font = `italic 400 ${mobile ? 10.5 : 14}px ${serifFont}`;
+        ctx.fillText(f.meta, cx, nameY + (mobile ? 17 : 27));
+      }
 
       ctx.restore();
     }
+
+    // Monumental raking afternoon Bodleian library window light & soft mullion shadows across the 4-column desk
+    ctx.save();
+    const drift = Math.sin(tSec * 0.14) * W * 0.035;
+    const beamG = ctx.createLinearGradient(W * 0.12 + drift, 0, W * 0.88 + drift, H);
+    beamG.addColorStop(0, 'rgba(38,26,16,0.065)');
+    beamG.addColorStop(0.22, 'rgba(255,244,218,0.22)');
+    beamG.addColorStop(0.36, 'rgba(38,26,16,0.048)');
+    beamG.addColorStop(0.56, 'rgba(255,242,212,0.18)');
+    beamG.addColorStop(0.74, 'rgba(38,26,16,0.055)');
+    beamG.addColorStop(1, 'rgba(255,244,220,0.08)');
+    ctx.fillStyle = beamG;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
   }
 
   function renderWorldScene(world, W, H, tSec, phase, p, parts) {
     if (world === 'paper') {
-      if (phase === 'hold' && tSec >= 0.7) {
-        const dpr = getCrispDpr(W, H);
-        if (!paperBake || paperBake.W !== W || paperBake.H !== H || paperBake.dpr !== dpr || paperBake.inset !== quadTopInset || paperBake.fontGen !== fontGen) {
-          const bc = paperBake ? paperBake.canvas : document.createElement('canvas');
-          bc.width = Math.round(W * dpr);
-          bc.height = Math.round(H * dpr);
-          const bctx = bc.getContext('2d', { alpha: false });
-          bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          const prevCtx = ctx;
-          ctx = bctx;
-          try {
-            renderPaperColumns(W, H, 1.2, true);
-          } finally {
-            ctx = prevCtx;
-          }
-          paperBake = { canvas: bc, W, H, dpr, inset: quadTopInset, fontGen };
-        }
-        ctx.drawImage(paperBake.canvas, 0, 0, W, H);
-      } else {
-        renderPaperColumns(W, H, tSec, false);
-      }
+      renderPaperColumns(W, H, tSec, phase === 'hold' && tSec >= 0.7);
 
-      // Floating gold leaf & ink motes
+      // Quiet sunlit archival dust motes drifting inside the afternoon window beam
       parts.forEach(pt => {
-        pt.x += pt.vx; pt.y += pt.vy;
+        pt.x += pt.vx * 0.45; pt.y += pt.vy * 0.45;
         if (pt.y < -10) pt.y = H + 10;
-        ctx.fillStyle = pt.gold ? `rgba(196,148,54,${pt.a})` : `rgba(22,22,21,${pt.a * 0.30})`;
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+        if (pt.x > W + 10) pt.x = -10;
+        ctx.fillStyle = pt.gold
+          ? `rgba(196,144,58,${(pt.a * 0.55).toFixed(3)})`
+          : `rgba(42,32,22,${(pt.a * 0.16).toFixed(3)})`;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r * 0.8, 0, Math.PI * 2); ctx.fill();
       });
 
     } else if (world === 'chrome') {
