@@ -632,6 +632,16 @@
         vidPanel.scrollIntoView({ behavior: motionOn ? 'smooth' : 'auto', block: 'nearest' });
       });
     }
+    if (vid) {
+      vid.addEventListener('error', () => {
+        const cap = qs('figcaption', vidPanel);
+        if (cap) {
+          cap.textContent = lang === 'en'
+            ? 'Video failed to load (network or session expired). Refresh or switch back to Figure.'
+            : '演示视频加载失败（弱网或访问会话已过期），请刷新页面或切回静态图解。';
+        }
+      });
+    }
     qsa('[data-speed]', root).forEach(b => {
       b.addEventListener('click', () => {
         SFX.tick();
@@ -2971,8 +2981,21 @@
   function initImages() {
     qsa('.paper-fig img, .sys-media img').forEach(img => {
       const mark = () => img.classList.add('loaded');
-      if (img.complete && img.naturalWidth) mark(); else img.addEventListener('load', mark, { once: true });
+      if (img.complete && img.naturalWidth) mark();
+      else img.addEventListener('load', mark, { once: true });
       if (!img.complete) img.addEventListener('load', () => { syncResearch(); }, { once: true });
+      if (!img.dataset.errWired) {
+        img.dataset.errWired = '1';
+        img.addEventListener('error', () => {
+          if (img.dataset.retried !== '1' && img.getAttribute('src')) {
+            img.dataset.retried = '1';
+            const base = img.getAttribute('src').split('?')[0];
+            img.setAttribute('src', base + '?r=' + Date.now());
+          } else {
+            img.classList.add('loaded');
+          }
+        });
+      }
     });
   }
 
@@ -3005,6 +3028,7 @@
         fig.classList.remove('is-playing');
         try { vid.pause(); vid.currentTime = 0; } catch (_) {}
       };
+      vid.addEventListener('error', stopOne);
       card.addEventListener('pointerleave', stopOne);
       card.addEventListener('click', stopOne);
     });
@@ -3808,6 +3832,7 @@
       SFX.close();
     }
     openLightbox = (src, alt, cap) => {
+      lbImg.dataset.retried = '0';
       lbImg.src = src;
       lbImg.alt = alt || '';
       lbImg.classList.remove('zoomed');
@@ -3818,6 +3843,16 @@
       lightboxOpen = true;
       SFX.open();
     };
+    lbImg.addEventListener('error', () => {
+      if (!lightboxOpen) return;
+      if (lbImg.dataset.retried !== '1' && lbImg.getAttribute('src')) {
+        lbImg.dataset.retried = '1';
+        const base = lbImg.getAttribute('src').split('?')[0];
+        lbImg.setAttribute('src', base + '?r=' + Date.now());
+      } else if (lbCap) {
+        lbCap.textContent = lang === 'en' ? 'Image failed to load. Please refresh the page.' : '大图加载失败，请刷新页面重试。';
+      }
+    });
     lbImg.addEventListener('click', () => {
       lbImg.classList.toggle('zoomed');
       SFX.click();
