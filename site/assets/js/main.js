@@ -2941,15 +2941,21 @@
   function finishLoader() {
     if (loaderDone) return;
     loaderDone = true;
-    if (loader) loader.classList.add('done');
-    body.classList.remove('loading');
+    if (loader) {
+      // Force the curtain onto its compositor start frame before adding .done so the 1s slide-up never snaps
+      void loader.offsetHeight;
+      loader.classList.add('done');
+    }
     body.classList.add('ready');
-    requestAnimationFrame(() => {
+    const hideDelay = motionOn ? 1150 : 450;
+    setTimeout(() => {
+      body.classList.remove('loading');
+    }, motionOn ? 80 : 0);
+    setTimeout(() => {
+      if (loader) loader.style.display = 'none';
       worldResumes.forEach(fn => fn());
       if (window.WorldTransit && window.WorldTransit.resumeWipes) window.WorldTransit.resumeWipes();
-    });
-    const hideDelay = motionOn ? 1150 : 450;
-    setTimeout(() => { if (loader) loader.style.display = 'none'; }, hideDelay);
+    }, hideDelay);
   }
   function runLoader() {
     if (!loader) {

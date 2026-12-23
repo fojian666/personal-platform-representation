@@ -127,8 +127,8 @@ html.has-cursor,html.has-cursor *{cursor:none !important}
 .cursor.on-dark.is-open .cursor-ring{background:var(--dark-accent);border-color:var(--dark-accent);color:var(--dark)}
 
 /* ---------- loader ---------- */
-.loader{position:fixed;inset:0;z-index:1180;background:var(--dark);color:var(--paper);display:flex;align-items:stretch;transform:translateY(0);transition:transform 1s var(--ease-io)}
-.loader.done{transform:translateY(-101%)}
+.loader{position:fixed;inset:0;z-index:1180;background:var(--dark);color:var(--paper);display:flex;align-items:stretch;transform:translate3d(0,0,0);transition:transform 1s var(--ease-io);will-change:transform}
+.loader.done{transform:translate3d(0,-101%,0)}
 .loader-inner{width:100%;padding:clamp(20px,3vw,40px);display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
 .loader-inner::before{content:"";position:absolute;inset:clamp(14px,2vw,26px);pointer-events:none;opacity:.34;
   background-image:

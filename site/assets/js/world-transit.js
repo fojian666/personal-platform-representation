@@ -4290,8 +4290,11 @@
 
   function resumeWipes() {
     if (document.hidden || document.body.classList.contains('loading')) return;
+    const vh = window.innerHeight || 720;
     const tSec = performance.now() * 0.001;
     wipeEntries.forEach(e => {
+      const r = e.wipeEl.getBoundingClientRect();
+      e.visible = r.bottom >= -80 && r.top <= vh + 80;
       if (!e.visible) return;
       sizeWipeEntry(e);
       drawWipeEntry(e, tSec);
