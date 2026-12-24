@@ -15,7 +15,7 @@ const URL = "http://127.0.0.1:8412/index.html";
       await new Promise(res => { let y = 0; const step = () => { y += innerHeight; scrollTo(0, y); if (y < document.documentElement.scrollHeight) setTimeout(step, 30); else setTimeout(res, 600); }; step(); });
       return {
         sw: document.documentElement.scrollWidth, iw: innerWidth,
-        brokenImgs: imgs.filter(i => !i.complete || i.naturalWidth === 0).length,
+        brokenImgs: imgs.filter(i => i.getAttribute('src') && (!i.complete || i.naturalWidth === 0)).length,
         h1: document.querySelectorAll('h1').length, imgsMissingAlt: imgs.filter(i => !i.hasAttribute('alt')).length,
         loader: getComputedStyle(document.querySelector('#loader')).display,
         docH: document.documentElement.scrollHeight

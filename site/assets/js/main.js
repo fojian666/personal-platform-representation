@@ -4656,22 +4656,22 @@
         },
         {
           ico: '❝',
-          title: lang === 'en' ? 'Copy All 6 BibTeX Entries' : '一键打包复制全部 6 篇论文 BibTeX',
-          sub: 'ParcelBridge-CA · Verso · AnisoShift · CentraGate · UNMUTE · Relief',
-          tag: 'BIB×6',
+          title: lang === 'en' ? 'Copy All 7 BibTeX Entries' : '一键打包复制全部 7 篇论文 BibTeX',
+          sub: 'ParcelBridge-CA · Verso · AnisoShift · CentraGate · UNMUTE · Relief · CrossProbe',
+          tag: 'BIB×7',
           kw: 'bibtex cite citation all copy 引用 打包 复制 全部',
           run: () => {
             const bundle = PAPER_ORDER.map(id => buildBibTeX(id)).filter(Boolean).join('\n\n');
             copyTextSafe(bundle).then(() => {
               SFX.click();
-              flashToast(lang === 'en' ? 'COPIED ALL 6 BIBTEX ✓' : '已复制全部 6 篇 BIBTEX ✓');
+              flashToast(lang === 'en' ? 'COPIED ALL 7 BIBTEX ✓' : '已复制全部 7 篇 BIBTEX ✓');
             });
           }
         },
         {
           ico: '✦',
           title: lang === 'en' ? 'Open a Random Paper' : '随机打开一篇论文',
-          sub: lang === 'en' ? 'Jump straight into a random paper' : '从 6 篇研究工作里随机抽取一篇打开详情',
+          sub: lang === 'en' ? 'Jump straight into a random paper' : '从 7 篇研究工作里随机抽取一篇打开详情',
           tag: 'RAND',
           kw: 'random discover lucky 随机 探索 漫游',
           run: () => {
@@ -5386,7 +5386,7 @@
         copyTextSafe(allBib);
         flashToast('COPIED ALL 6 BIBTEX ✓');
         return {
-          html: `<p>${isEn ? 'Copied all <strong>6 BibTeX entries</strong> to your clipboard.' : '已将全部 <strong>6 篇论文的 BibTeX</strong> 复制到剪贴板。'}</p>`
+          html: `<p>${isEn ? 'Copied all <strong>7 BibTeX entries</strong> to your clipboard.' : '已将全部 <strong>7 篇论文的 BibTeX</strong> 复制到剪贴板。'}</p>`
         };
       }
       if (/(随机|抽一篇|random paper|surprise)/.test(qLow)) {
@@ -5471,14 +5471,14 @@
         };
       }
 
-      // 4. All 6 Papers Overview
+      // 4. All 7 Papers Overview
       if (/(论文|研究|6篇|六篇|7篇|七篇|总览|清单|paper|research|overview|list)/.test(qLow)) {
         const rows = PAPER_ORDER.map(id => {
           const p = data[id];
           return `<li><strong>${escHtml(p.num)} ${escHtml(p.title)}</strong> (${escHtml(p.kicker)}) — ${escHtml(p.subtitle)} <code>${escHtml(p.status)}</code></li>`;
         }).join('');
         return {
-          html: `<p>${isEn ? 'Archive contains <strong>6 research papers</strong>:' : '本站共收录 <strong>6 篇研究工作</strong>：'}</p><ul>${rows}</ul>`,
+          html: `<p>${isEn ? 'Archive contains <strong>7 research papers</strong>:' : '本站共收录 <strong>7 篇研究工作</strong>：'}</p><ul>${rows}</ul>`,
           actions: [
             { label: isEn ? 'Jump to Research' : '跳转到 01 Research', primary: true, run: () => jumpToEl('#research') },
             { label: isEn ? 'Knowledge Graph' : '切换知识图谱', run: () => { jumpToEl('#research'); setResearchView('graph'); } }
@@ -5581,11 +5581,11 @@
 
       return {
         html: `<p>${isEn
-          ? `I can answer questions about the <strong>6 papers</strong> (ParcelBridge-CA, Verso, AnisoShift, CentraGate, UNMUTE, Relief), compare any two papers, inspect <strong>${totalSys} systems / 4 ideas / methods</strong>, or run workstation commands.`
-          : `我可以解答关于 <strong>6 篇论文</strong>（ParcelBridge-CA、Verso、AnisoShift、CentraGate、UNMUTE、Relief）的细节、对比任意两篇论文、检索 <strong>${totalSys} 个系统 / 4 条想法 / 方法论</strong>，或直接执行工作台指令。`}</p>`,
+          ? `I can answer questions about the <strong>7 papers</strong> (ParcelBridge-CA, Verso, AnisoShift, CentraGate, UNMUTE, Relief, CrossProbe), compare any two papers, inspect <strong>${totalSys} systems / 4 ideas / methods</strong>, or run workstation commands.`
+          : `我可以解答关于 <strong>7 篇论文</strong>（ParcelBridge-CA、Verso、AnisoShift、CentraGate、UNMUTE、Relief、CrossProbe）的细节、对比任意两篇论文、检索 <strong>${totalSys} 个系统 / 4 条想法 / 方法论</strong>，或直接执行工作台指令。`}</p>`,
         chips: isEn
-          ? ['Compare Verso vs AnisoShift', 'CentraGate key metrics', 'List all 6 papers', 'Open Knowledge Graph']
-          : ['对比 Verso 和 AnisoShift', 'CentraGate 的核心指标是什么？', '6 篇论文总览', '打开知识图谱']
+          ? ['Compare Verso vs AnisoShift', 'CentraGate key metrics', 'List all 7 papers', 'Open Knowledge Graph']
+          : ['对比 Verso 和 AnisoShift', 'CentraGate 的核心指标是什么？', '7 篇论文总览', '打开知识图谱']
       };
     }
 
@@ -5644,8 +5644,8 @@
           : '你好，我是内置<strong>研究档案助手</strong>。你可以直接追问任意论文的方法与指标、对比两篇工作，或让我直接帮你切换视图与复制 BibTeX。'}</p>`,
         {
           chips: isEn
-            ? ['Compare Verso vs AnisoShift', 'CentraGate key metrics?', 'Overview of 6 papers', 'Open Knowledge Graph']
-            : ['对比 Verso 和 AnisoShift', 'CentraGate 的核心指标是什么？', '6 篇论文总览', '打开知识图谱']
+            ? ['Compare Verso vs AnisoShift', 'CentraGate key metrics?', 'Overview of 7 papers', 'Open Knowledge Graph']
+            : ['对比 Verso 和 AnisoShift', 'CentraGate 的核心指标是什么？', '7 篇论文总览', '打开知识图谱']
         }
       );
     }
@@ -6136,7 +6136,7 @@
         '<div class="img-lightbox-backdrop" data-lb-close></div>' +
         '<div class="img-lightbox-body">' +
           '<button class="img-lightbox-close mono" type="button" data-lb-close aria-label="关闭预览">CLOSE [ESC]</button>' +
-          '<img id="imgLightboxImg" src="" alt="">' +
+          '<img id="imgLightboxImg" alt="">' +
           '<p class="img-lightbox-cap mono" id="imgLightboxCap"></p>' +
         '</div>';
       body.appendChild(lb);

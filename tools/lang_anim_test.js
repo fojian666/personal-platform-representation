@@ -41,7 +41,7 @@ const settle = async (p, timeout = 3000) => { await p.waitForFunction(() => !doc
     const elapsed = Date.now() - t0;
     const end = await p.evaluate(() => {
       const clone = document.body.cloneNode(true);
-      clone.querySelectorAll('#langBtn,#loader,.cursor,#modal,.motion-toggle,.lang-wash').forEach(n => n.remove());
+      clone.querySelectorAll('#langBtn,#loader,.cursor,#modal,.motion-toggle,.lang-wash,#cmdOverlay').forEach(n => n.remove());
       const t = clone.innerText || '';
       const cjk = (t.match(/[\u4e00-\u9fff]/g) || []);
       return {

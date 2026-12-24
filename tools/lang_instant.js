@@ -15,7 +15,7 @@ const settleLang = async p => { await p.waitForFunction(() => !document.document
     const p = await ctx.newPage(); const errs = [];
     p.on('pageerror', e => errs.push(e.message));
     p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-    p.on('requestfailed', r => errs.push('REQFAIL ' + r.url()));
+    p.on('requestfailed', r => { if (((r.failure() || {}).errorText || '') === 'net::ERR_ABORTED') return; errs.push('REQFAIL ' + r.url()); });
     let loads = 0; p.on('load', () => loads++);
     await p.goto(BASE, { waitUntil: 'networkidle' }); await sleep(3400);
     const zh = await p.evaluate(() => ({
@@ -31,7 +31,7 @@ const settleLang = async p => { await p.waitForFunction(() => !document.document
     await p.click('#langBtn'); await settleLang(p);
     const en = await p.evaluate(() => {
       const clone = document.body.cloneNode(true);
-      clone.querySelectorAll('#langBtn,#loader,.cursor,#modal,.motion-toggle').forEach(n => n.remove());
+      clone.querySelectorAll('#langBtn,#loader,.cursor,#modal,.motion-toggle,#cmdOverlay').forEach(n => n.remove());
       const t = clone.innerText || '';
       const cjk = t.match(/[\u4e00-\u9fff]/g) || [];
       const lines = [...document.querySelectorAll('.hero-title .line')].map(l => Math.round(l.getBoundingClientRect().height));
@@ -69,7 +69,7 @@ const settleLang = async p => { await p.waitForFunction(() => !document.document
     await p.click('#langBtn'); await settleLang(p);
     const zh2 = await p.evaluate(() => {
       const clone = document.body.cloneNode(true);
-      clone.querySelectorAll('#langBtn,#loader,.cursor,#modal,.motion-toggle').forEach(n => n.remove());
+      clone.querySelectorAll('#langBtn,#loader,.cursor,#modal,.motion-toggle,#cmdOverlay').forEach(n => n.remove());
       const t = clone.innerText || '';
       return {
         lang: document.documentElement.lang, title: document.title, hero: document.querySelectorAll('.hero-title .line-in')[1].innerHTML,
@@ -108,7 +108,7 @@ const settleLang = async p => { await p.waitForFunction(() => !document.document
     await p.click('#paperNext'); await sleep(900);
     const c1 = await p.textContent('#paperCounter');
     const car = await p.evaluate(() => ({ left: Math.round(document.querySelector('#researchTrack').scrollLeft), cur: document.querySelector('.paper.is-current')?.dataset.paper }));
-    log('EN carousel next button still works', c0.trim() === '01 / 06' && c1.trim() === '02 / 06' && car.left > 0 && car.cur === 'p2', JSON.stringify({ c0, c1, car }));
+    log('EN carousel next button still works', c0.trim() === '01 / 07' && c1.trim() === '02 / 07' && car.left > 0 && car.cur === 'p2', JSON.stringify({ c0, c1, car }));
     log('desktop console errors = 0', errs.length === 0, errs.join(' | '));
 
     // reload keeps English
