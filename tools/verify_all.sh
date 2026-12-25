@@ -70,13 +70,16 @@ fi
 
 FAILED=0
 
+# Run suites from tools/ so screenshot artifacts land in the gitignored tools/shots/.
+mkdir -p "$TOOLS/shots"
+
 run_summary_test() {
   local name="$1"
   local log="$LOG_DIR/$name.log"
   local rc ok
   echo
   echo "===== ${name}.js ====="
-  node "$TOOLS/$name.js" 2>&1 | tee "$log"
+  (cd "$TOOLS" && node "$name.js") 2>&1 | tee "$log"
   rc=${PIPESTATUS[0]}
   ok=1
   if [ "$rc" -ne 0 ]; then
@@ -105,7 +108,7 @@ done
 
 echo
 echo "===== sweep.js ====="
-node "$TOOLS/sweep.js" 2>&1 | tee "$LOG_DIR/sweep.log"
+(cd "$TOOLS" && node sweep.js) 2>&1 | tee "$LOG_DIR/sweep.log"
 SWEEP_RC=${PIPESTATUS[0]}
 SWEEP_OK=1
 if [ "$SWEEP_RC" -ne 0 ]; then
