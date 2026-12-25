@@ -947,7 +947,9 @@
     if (!methodLabPromise) {
       methodLabPromise = new Promise((resolve, reject) => {
         const sc = document.createElement('script');
-        sc.src = 'assets/js/method-lab.js' + (ASSET_VER ? '?v=' + ASSET_VER : '');
+        const metaVer = ((qs('meta[name="method-lab-ver"]') || {}).content || '').trim();
+        const labVer = metaVer || ASSET_VER;
+        sc.src = 'assets/js/method-lab.js' + (labVer ? '?v=' + labVer : '');
         sc.async = true;
         sc.onload = () => resolve(window.__archiveMethodLab || null);
         sc.onerror = reject;
@@ -1849,6 +1851,7 @@
     contact: 'vapor'
   };
   const WORLD_META = (window.WorldTransit && window.WorldTransit.meta) || {};
+  if (!Object.keys(WORLD_META).length) console.warn('[archive] WorldTransit.meta is empty — world transition fallback metadata will be blank.');
   let jumpVeilEl = null;
   let jumpFromEl = null;
   let jumpToElRef = null;
