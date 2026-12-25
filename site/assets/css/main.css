@@ -6,12 +6,12 @@
    Dials: DESIGN_VARIANCE 8 / MOTION_INTENSITY 10 / VISUAL_DENSITY 4
    ============================================================ */
 
-@font-face{font-family:"EB Garamond";src:url("../fonts/ebgaramond-roman.woff2?v=20261222f2") format("woff2");font-weight:400 800;font-style:normal;font-display:swap}
-@font-face{font-family:"EB Garamond";src:url("../fonts/ebgaramond-italic.woff2?v=20261222f2") format("woff2");font-weight:400 800;font-style:italic;font-display:swap}
+@font-face{font-family:"EB Garamond";src:url("../fonts/ebgaramond-roman.woff2?v=20261225f1") format("woff2");font-weight:400 800;font-style:normal;font-display:swap}
+@font-face{font-family:"EB Garamond";src:url("../fonts/ebgaramond-italic.woff2?v=20261225f1") format("woff2");font-weight:400 800;font-style:italic;font-display:swap}
 /* Chinese face: LXGW WenKai (SIL OFL 1.1), subset to the glyphs the site uses: 400 body / 500 display.
    Latin is intentionally left to EB Garamond / SF Pro / PingFang in the stacks below. */
-@font-face{font-family:"LXGW WenKai";src:url("../fonts/lxgw-wenkai-regular.woff2?v=20261222f2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:"LXGW WenKai";src:url("../fonts/lxgw-wenkai-medium.woff2?v=20261222f2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"LXGW WenKai";src:url("../fonts/lxgw-wenkai-regular.woff2?v=20261225f1") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"LXGW WenKai";src:url("../fonts/lxgw-wenkai-medium.woff2?v=20261225f1") format("woff2");font-weight:500;font-style:normal;font-display:swap}
 
 :root{
   color-scheme:only light;
