@@ -1096,7 +1096,7 @@
 
   function handleDeepLinkHash() {
     const h = (window.location.hash || '').trim();
-    const pm = /^#paper=(p[1-6])$/i.exec(h);
+    const pm = /^#paper=(p\d+)$/i.exec(h);
     if (pm) {
       const pid = pm[1].toLowerCase();
       if (currentPaperId !== pid) openPaper(pid);
@@ -5384,7 +5384,7 @@
       if (/(全部.*bibtex|所有.*bibtex|all bibtex|批量.*引用)/.test(qLow)) {
         const allBib = PAPER_ORDER.map(id => buildBibTeX(id)).join('\n\n');
         copyTextSafe(allBib);
-        flashToast('COPIED ALL 6 BIBTEX ✓');
+        flashToast(`COPIED ALL ${PAPER_ORDER.length} BIBTEX ✓`);
         return {
           html: `<p>${isEn ? 'Copied all <strong>7 BibTeX entries</strong> to your clipboard.' : '已将全部 <strong>7 篇论文的 BibTeX</strong> 复制到剪贴板。'}</p>`
         };
