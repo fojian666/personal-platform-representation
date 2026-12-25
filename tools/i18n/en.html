@@ -34,6 +34,19 @@
       <span>RESEARCH ARCHIVE</span>
       <span>PAPERS / SYSTEMS / IDEAS</span>
     </div>
+    <div class="loader-center">
+      <div class="loader-kicker mono">NJUPT AI · 06 WORLDS / 07 PAPERS</div>
+      <div class="loader-brand">Research <em>Archive</em></div>
+      <p class="loader-verse" id="loaderVerse"><span>“To see a World in a Grain of Sand, And a Heaven in a Wild Flower.”</span><cite>— William Blake</cite></p>
+      <div class="loader-worlds mono" id="loaderWorlds">
+        <span style="--wc:#F1EEE5"><i></i>00 PAPER</span>
+        <span style="--wc:#9EC5FF"><i></i>01 CHROME</span>
+        <span style="--wc:#7AA7FF"><i></i>02 STARS</span>
+        <span style="--wc:#E09EFF"><i></i>03 HOLO</span>
+        <span style="--wc:#00E5FF"><i></i>04 CYBER</span>
+        <span style="--wc:#FF72C6"><i></i>05 VAPOR</span>
+      </div>
+    </div>
     <div class="loader-bottom">
       <div class="loader-bar"><span id="loaderBar"></span></div>
       <span class="loader-count mono" id="loaderCount">000</span>
@@ -117,20 +130,20 @@
       </div>
     </div>
 
-    <!-- DOSSIER: seven papers as archive drawers (hover pulls the figure plate, click jumps to the paper) -->
-    <aside class="dossier" id="dossier" aria-label="Paper dossier index">
-      <div class="dossier-head mono"><span>DOSSIER INDEX / 06 PAPERS</span><span id="dossierCount">06 / 06</span></div>
+    <!-- DOSSIER: six NJUPT Xianlin campus landmarks (hover morphs 3D point cloud & preview, click opens landmark modal) -->
+    <aside class="dossier" id="dossier" aria-label="Xianlin campus landmarks">
+      <div class="dossier-head mono"><span>XIANLIN LANDMARKS / CAMPUS INDEX</span><span id="dossierCount">06 / 06</span></div>
       <ol class="dossier-list">
-        <li><button type="button" class="dossier-row" data-paper="p1" data-fig="FRAMEWORK" data-cursor="OPEN"><span class="d-no mono">01</span><span class="d-main"><span class="d-title">ParcelBridge-CA</span></span><span class="d-status mono">PACKAGE READY</span></button></li>
-        <li><button type="button" class="dossier-row" data-paper="p2" data-fig="PLACEMENT" data-cursor="OPEN"><span class="d-no mono">02</span><span class="d-main"><span class="d-title">Verso</span></span><span class="d-status mono">DRAFT · 10 PP</span></button></li>
-        <li><button type="button" class="dossier-row" data-paper="p3" data-fig="PUSH PLANNING" data-cursor="OPEN"><span class="d-no mono">03</span><span class="d-main"><span class="d-title">AnisoShift</span></span><span class="d-status mono">UNDER REVIEW</span></button></li>
-        <li><button type="button" class="dossier-row" data-paper="p4" data-fig="ERASURE" data-cursor="OPEN"><span class="d-no mono">04</span><span class="d-main"><span class="d-title">CentraGate</span></span><span class="d-status mono">IN REVISION</span></button></li>
-        <li><button type="button" class="dossier-row" data-paper="p5" data-fig="READOUT" data-cursor="OPEN"><span class="d-no mono">05</span><span class="d-main"><span class="d-title">UNMUTE</span></span><span class="d-status mono">WITH COLLABORATOR</span></button></li>
-        <li><button type="button" class="dossier-row" data-paper="p6" data-fig="PROTOCOL" data-cursor="OPEN"><span class="d-no mono">06</span><span class="d-main"><span class="d-title">Relief</span></span><span class="d-status mono">DRAFT COMPLETE</span></button></li>
+        <li><button type="button" class="dossier-row" data-landmark="b1" data-fig="LIBRARY" data-cursor="OPEN"><span class="d-no mono">01</span><span class="d-main"><span class="d-title">Xianlin Library</span></span><span class="d-status mono">Rainbow Steps</span></button></li>
+        <li><button type="button" class="dossier-row" data-landmark="b2" data-fig="ROTUNDA" data-cursor="OPEN"><span class="d-no mono">02</span><span class="d-main"><span class="d-title">Xianlin Rotunda</span></span><span class="d-status mono">History · Telecom</span></button></li>
+        <li><button type="button" class="dossier-row" data-landmark="b3" data-fig="MEMORIAL" data-cursor="OPEN"><span class="d-no mono">03</span><span class="d-main"><span class="d-title">Zhanyou Square</span></span><span class="d-status mono">Plaza · Blossoms</span></button></li>
+        <li><button type="button" class="dossier-row" data-landmark="b4" data-fig="ARENA" data-cursor="OPEN"><span class="d-no mono">04</span><span class="d-main"><span class="d-title">Xianlin Gymnasium</span></span><span class="d-status mono">Main Arena</span></button></li>
+        <li><button type="button" class="dossier-row" data-landmark="b5" data-fig="THEATER" data-cursor="OPEN"><span class="d-no mono">05</span><span class="d-main"><span class="d-title">Anheng Youth Theater</span></span><span class="d-status mono">Youth Theater</span></button></li>
+        <li><button type="button" class="dossier-row" data-landmark="b6" data-fig="DINGSHAN" data-cursor="OPEN"><span class="d-no mono">06</span><span class="d-main"><span class="d-title">Dingshan Hill</span></span><span class="d-status mono">Campus Summit</span></button></li>
       </ol>
       <figure class="dossier-peek" id="dossierPeek" aria-hidden="true">
-        <img id="dossierPeekImg" src="assets/img/p1-parcelbridge.webp" alt="" width="1500" height="636">
-        <figcaption class="mono"><span id="dossierPeekCap">FIG. 01 · FRAMEWORK</span><span id="dossierPeekField">Spatial Simulation / GIS</span></figcaption>
+        <img id="dossierPeekImg" src="assets/img/landmark-b1.webp?v=20261222r1" alt="" width="1280" height="960" decoding="async">
+        <figcaption class="mono"><span id="dossierPeekCap">LANDMARK 01 · LIBRARY</span><span id="dossierPeekField">Academic Core / Rainbow Steps</span></figcaption>
       </figure>
     </aside>
 
@@ -169,8 +182,10 @@
         <div class="research-track" id="researchTrack" tabindex="0" role="region" aria-label="List of papers">
 
           <article class="paper" data-paper="p1" data-cursor="OPEN" tabindex="0" role="button" aria-label="Open paper details: ParcelBridge-CA">
-            <figure class="paper-fig">
-              <img src="assets/img/p1-parcelbridge.webp" alt="ParcelBridge-CA framework overview" loading="eager" width="1500" height="636">
+            <figure class="paper-fig has-video">
+              <img src="assets/img/p1-parcelbridge.webp" alt="ParcelBridge-CA framework overview" loading="lazy" width="1500" height="636" decoding="async">
+              <video class="paper-preview-vid" muted loop playsinline preload="none" aria-hidden="true"></video>
+              <span class="paper-video-badge mono" aria-hidden="true">▶ DEMO</span>
             </figure>
             <div class="paper-body">
               <div class="paper-meta mono"><span>01 / 07</span><span>Spatial Simulation / GIS</span></div>
@@ -186,8 +201,10 @@
           </article>
 
           <article class="paper" data-paper="p2" data-cursor="OPEN" tabindex="0" role="button" aria-label="Open paper details: Verso">
-            <figure class="paper-fig">
-              <img src="assets/img/p2-verso.webp" alt="Verso occlusion-aware placement and one-step correction" loading="lazy" width="1500" height="628">
+            <figure class="paper-fig has-video">
+              <img src="assets/img/p2-verso.webp" alt="Verso occlusion-aware placement and one-step correction" loading="lazy" width="1500" height="628" decoding="async">
+              <video class="paper-preview-vid" muted loop playsinline preload="none" aria-hidden="true"></video>
+              <span class="paper-video-badge mono" aria-hidden="true">▶ DEMO</span>
             </figure>
             <div class="paper-body">
               <div class="paper-meta mono"><span>02 / 07</span><span>3D Vision / Spatial Reasoning</span></div>
@@ -203,8 +220,10 @@
           </article>
 
           <article class="paper" data-paper="p3" data-cursor="OPEN" tabindex="0" role="button" aria-label="Open paper details: AnisoShift">
-            <figure class="paper-fig">
-              <img src="assets/img/p3-anisoshift.webp" alt="AnisoShift viewing-ray asymmetry and push planning" loading="lazy" width="1500" height="517">
+            <figure class="paper-fig has-video">
+              <img src="assets/img/p3-anisoshift.webp" alt="AnisoShift viewing-ray asymmetry and local push planning" loading="lazy" width="1500" height="517" decoding="async">
+              <video class="paper-preview-vid" muted loop playsinline preload="none" aria-hidden="true"></video>
+              <span class="paper-video-badge mono" aria-hidden="true">▶ DEMO</span>
             </figure>
             <div class="paper-body">
               <div class="paper-meta mono"><span>03 / 07</span><span>Robotics / Tabletop Rearrangement</span></div>
@@ -220,8 +239,10 @@
           </article>
 
           <article class="paper" data-paper="p4" data-cursor="OPEN" tabindex="0" role="button" aria-label="Open paper details: CentraGate">
-            <figure class="paper-fig">
-              <img src="assets/img/p4-centragate.webp" alt="CentraGate qualitative comparison under continual concept erasure" loading="lazy" width="1500" height="500">
+            <figure class="paper-fig has-video">
+              <img src="assets/img/p4-centragate.webp" alt="CentraGate qualitative comparison with baselines on unseen-prompt fidelity, composition retention, and paraphrase erasure" loading="lazy" width="1500" height="500" decoding="async">
+              <video class="paper-preview-vid" muted loop playsinline preload="none" aria-hidden="true"></video>
+              <span class="paper-video-badge mono" aria-hidden="true">▶ DEMO</span>
             </figure>
             <div class="paper-body">
               <div class="paper-meta mono"><span>04 / 07</span><span>Diffusion Models / Concept Erasure</span></div>
@@ -237,8 +258,10 @@
           </article>
 
           <article class="paper" data-paper="p5" data-cursor="OPEN" tabindex="0" role="button" aria-label="Open paper details: UNMUTE">
-            <figure class="paper-fig paper-fig-tall">
-              <img src="assets/img/p5-unmute.webp" alt="UNMUTE sparse MLP mask and score offset overview" loading="lazy" width="1500" height="1063">
+            <figure class="paper-fig paper-fig-tall has-video">
+              <img src="assets/img/p5-unmute.webp" alt="UNMUTE sparse MLP mask and readout score offset mechanism" loading="lazy" width="1500" height="1063" decoding="async">
+              <video class="paper-preview-vid" muted loop playsinline preload="none" aria-hidden="true"></video>
+              <span class="paper-video-badge mono" aria-hidden="true">▶ DEMO</span>
             </figure>
             <div class="paper-body">
               <div class="paper-meta mono"><span>05 / 07</span><span>NLP / Sarcasm Detection</span></div>
@@ -254,8 +277,10 @@
           </article>
 
           <article class="paper" data-paper="p6" data-cursor="OPEN" tabindex="0" role="button" aria-label="Open paper details: How You Ask Changes What You Measure">
-            <figure class="paper-fig">
-              <img src="assets/img/p6-readout.webp" alt="Four-stage behavioral protocol diagnostic: VCB-150 minimal pairs, M1/M2 readouts, structured fact checks, and external validation" loading="lazy" width="1500" height="638">
+            <figure class="paper-fig has-video">
+              <img src="assets/img/p6-readout.webp" alt="Four-stage behavioral protocol diagnostic: VCB-150 minimal pairs, M1/M2 readouts, structured fact checks, and external validation" loading="lazy" width="1500" height="638" decoding="async">
+              <video class="paper-preview-vid" muted loop playsinline preload="none" aria-hidden="true"></video>
+              <span class="paper-video-badge mono" aria-hidden="true">▶ DEMO</span>
             </figure>
             <div class="paper-body">
               <div class="paper-meta mono"><span>06 / 07</span><span>NLP / Emotion Evaluation</span></div>
@@ -271,8 +296,10 @@
           </article>
 
           <article class="paper" data-paper="p7" data-cursor="OPEN" tabindex="0" role="button" aria-label="Open paper details: Same Facts, Same Source? CrossProbe">
-            <figure class="paper-fig">
-              <img src="assets/img/p7-crossprobe.webp" alt="Restricted-access interface and CrossProbe one-round reciprocal probing protocol across siloed agents" loading="lazy" width="1500" height="602">
+            <figure class="paper-fig has-video">
+              <img src="assets/img/p7-crossprobe.webp" alt="Restricted-access interface and CrossProbe one-round reciprocal protocol across siloed local agents" loading="lazy" width="1500" height="602" decoding="async">
+              <video class="paper-preview-vid" muted loop playsinline preload="none" aria-hidden="true"></video>
+              <span class="paper-video-badge mono" aria-hidden="true">▶ DEMO</span>
             </figure>
             <div class="paper-body">
               <div class="paper-meta mono"><span>07 / 07</span><span>Multi-Agent NLP / Provenance</span></div>
@@ -300,62 +327,97 @@
   </section>
 
   <!-- SYSTEMS -->
+  <!-- SYSTEMS -->
   <section class="systems" id="systems">
     <div class="container">
       <div class="sec-head">
         <h2 class="sec-title reveal-lines"><span>Systems</span></h2>
         <p class="sec-lead">Research does not stop at the PDF. These systems turn mechanisms from the papers into installable, replayable, debuggable tools, and force every metric to be traced back to its source.</p>
       </div>
+    </div>
 
-      <div class="sys-grid">
-        <article class="sys sys-wide reveal">
+    <div class="sys-carousel" id="sysCarousel">
+      <div class="sys-top container">
+        <span class="sys-hint mono" id="sysHint">Engineering Systems / 2026 / Auto-advance</span>
+        <div class="sys-ctrl">
+          <button type="button" class="ctrl-btn magnetic" data-mag="4" id="sysPrev" aria-label="Previous system">←</button>
+          <span class="sys-counter mono" id="sysCounter">01 / 04</span>
+          <button type="button" class="ctrl-btn magnetic" data-mag="4" id="sysNext" aria-label="Next system">→</button>
+        </div>
+      </div>
+
+      <div class="sys-track" id="sysTrack" tabindex="0" role="region" aria-label="Engineering systems list">
+        <article class="sys" data-sys="s1" data-cursor="OPEN" tabindex="0" role="button" aria-label="Open system details: ParcelBridge-CA Demo System">
           <div class="sys-media tilt">
             <div class="tilt-inner">
-              <img src="assets/img/s1-parcelbridge-sys.webp" alt="ParcelBridge-CA multi-scenario simulation results" loading="lazy" width="1400" height="710">
+              <img src="assets/img/s1-parcelbridge-sys.webp" alt="ParcelBridge-CA multi-scenario simulation output" loading="lazy" width="1400" height="710" decoding="async">
             </div>
           </div>
           <div class="sys-body">
-            <span class="sys-cat mono">RESEARCH ARTIFACT / SOFTWARE COPYRIGHT V1.0</span>
+            <div class="sys-meta mono"><span>01 / 04</span><span class="sys-cat">RESEARCH ARTIFACT / SOFTWARE COPYRIGHT V1.0</span></div>
             <h3 class="sys-title">ParcelBridge-CA Demo System</h3>
-            <p>Turning the framework into an installable tool: models feed round-by-round CA simulation, the front end replays every allocation round, and results export as 6-band GeoTIFF and ZIP. Jobs resume after a service restart, and 7/7 interface and permission regression tests pass.</p>
+            <p>Packages the paper's text-conditioned spatial allocation framework into an installable local tool: a FastAPI backend drives step-by-step cellular automata simulation, a React UI replays every allocation round, and jobs export 6-band GeoTIFF rasters plus zipped archives.</p>
             <ul class="sys-tags"><li>FastAPI</li><li>React</li><li>SQLite</li><li>GeoTIFF</li></ul>
+            <div class="sys-foot-row"><a class="sys-repo-link mono" href="https://github.com/fojian666/ParcelBridge-CA" target="_blank" rel="noopener">GITHUB REPO ↗</a><span class="read-more">DETAILS <i>↗</i></span></div>
           </div>
         </article>
 
-        <article class="sys sys-half reveal">
+        <article class="sys" data-sys="s2" data-cursor="OPEN" tabindex="0" role="button" aria-label="Open system details: Spatiotemporal IoT System / Ping'an District">
           <div class="sys-media tilt">
             <div class="tilt-inner">
-              <img src="assets/img/s2-iot.webp" alt="Spatiotemporal IoT system platform interface" loading="lazy" width="1400" height="972">
+              <img src="assets/img/s2-iot.webp" alt="Spatiotemporal IoT system platform interface screenshot" loading="lazy" width="1400" height="972" decoding="async">
             </div>
           </div>
           <div class="sys-body">
-            <span class="sys-cat mono">SPATIOTEMPORAL IOT DEMO</span>
+            <div class="sys-meta mono"><span>02 / 04</span><span class="sys-cat">SPATIOTEMPORAL IOT DEMO</span></div>
             <h3 class="sys-title">Spatiotemporal IoT System / Ping'an District</h3>
-            <p>An air-ground sensing demo platform set in a virtual watershed of Ping'an District, Haidong, Qinghai: unified drone fleet routing, a spatiotemporal map, a knowledge graph (56 entities / 126 relations / 7 domains), and an IoT LLM copilot with a rule-engine fallback.</p>
-            <ul class="sys-tags"><li>MapLibre</li><li>Knowledge graph</li><li>UAV</li><li>SSE</li></ul>
+            <p>A full-stack air-ground IoT demonstration platform set in a virtual Huangshui River Basin scenario (Ping'an District, Haidong, Qinghai), uniting 8 functional modules for basin monitoring, emergency simulation, and coordinated UAV inspection.</p>
+            <ul class="sys-tags"><li>React 18</li><li>TypeScript</li><li>MapLibre GL</li><li>FastAPI</li></ul>
+            <div class="sys-foot-row"><a class="sys-repo-link mono" href="https://github.com/fojian666/spatiotemporal-iot-system" target="_blank" rel="noopener">GITHUB REPO ↗</a><span class="read-more">DETAILS <i>↗</i></span></div>
           </div>
         </article>
 
-        <article class="sys sys-half reveal">
+        <article class="sys" data-sys="s3" data-cursor="OPEN" tabindex="0" role="button" aria-label="Open system details: Jinling Qianmo / SkyEye Low-Altitude UAV Inspection Platform">
           <div class="sys-media tilt">
             <div class="tilt-inner">
-              <img src="assets/img/s3-farmland.webp" alt="Sample high-resolution farmland image patch" loading="lazy" width="512" height="512">
+              <img src="assets/img/s3-farmland.webp" alt="Sample high-resolution farmland image patch" loading="lazy" width="512" height="512" decoding="async">
             </div>
           </div>
           <div class="sys-body">
-            <span class="sys-cat mono">AI + GIS PLATFORM / PHASE 1</span>
-            <h3 class="sys-title">Jinling Qianmo / AI Farmland Agent System</h3>
-            <p>A foundation for farmland protection and territorial spatial governance: a PostGIS spatial database, FastAPI services, and a Streamlit "one map" prototype that ingests, queries, and displays remote-sensing farmland change clues.</p>
-            <ul class="sys-tags"><li>PostGIS</li><li>FastAPI</li><li>Streamlit</li><li>Docker</li></ul>
+            <div class="sys-meta mono"><span>03 / 04</span><span class="sys-cat">LOW-ALTITUDE AI + GIS / SKYEYE</span></div>
+            <h3 class="sys-title">Jinling Qianmo / SkyEye Low-Altitude UAV Inspection Platform</h3>
+            <p>An AI + GIS platform for farmland protection and low-altitude UAV inspection. Evolved from the Phase 1 PostGIS + FastAPI + Streamlit foundation (skyeye-prototype) into the full SkyEye platform integrating 2D/3D GIS, panorama review, route planning, and natural-language map control.</p>
+            <ul class="sys-tags"><li>Vue 2</li><li>Leaflet / Cesium</li><li>Django</li><li>DeepSeek</li></ul>
+            <div class="sys-foot-row"><a class="sys-repo-link mono" href="https://github.com/fojian666/skyeye-AI-assistant" target="_blank" rel="noopener">GITHUB REPO ↗</a><span class="read-more">DETAILS <i>↗</i></span></div>
+          </div>
+        </article>
+
+        <article class="sys" data-sys="s4" data-cursor="OPEN" tabindex="0" role="button" aria-label="Open system details: Yanxin / Research Integrity RAG Review Assistant">
+          <div class="sys-media tilt">
+            <div class="tilt-inner">
+              <img src="assets/img/s4-yanxin.webp" alt="Yanxin · Jiangsu Natural Resources Research Integrity Smart Governance Platform cover" loading="lazy" width="1400" height="788" decoding="async">
+            </div>
+          </div>
+          <div class="sys-body">
+            <div class="sys-meta mono"><span>04 / 04</span><span class="sys-cat">RESEARCH INTEGRITY RAG / V1.0</span></div>
+            <h3 class="sys-title">Yanxin / Research Integrity RAG Review Assistant</h3>
+            <p>A full-lifecycle research-integrity governance and AI review prototype for natural-resources projects, engineered around traceability, auditability, and intranet-ready standalone deployment—unifying multi-format parsing, policy-grounded Q&A, case workflows, and expert review.</p>
+            <ul class="sys-tags"><li>React 19</li><li>TypeScript</li><li>FastAPI</li><li>SQLite</li></ul>
+            <div class="sys-foot-row"><a class="sys-repo-link mono" href="https://github.com/fojian666/yanxin-review" target="_blank" rel="noopener">GITHUB REPO ↗</a><span class="read-more">DETAILS <i>↗</i></span></div>
           </div>
         </article>
       </div>
 
+      <div class="sys-progress container" aria-hidden="true"><span id="sysBar"></span></div>
+    </div>
+
+    <div class="container sys-foot">
       <a class="more-link mono" href="https://github.com/fojian666" target="_blank" rel="noopener">MORE CODE &amp; EXPERIMENTS ON GITHUB <span>↗</span></a>
     </div>
   </section>
 
 
+  <!-- IDEAS -->
   <!-- IDEAS -->
   <section class="ideas" id="ideas">
     <div class="container">
@@ -364,29 +426,33 @@
         <p class="sec-lead">Questions that have not yet grown into papers. Some are underway; others are only written down, waiting for the right method, data, or collaborator.</p>
       </div>
       <div class="idea-grid">
-        <article class="idea reveal">
+        <article class="idea reveal" data-idea="i1" data-state="active" data-cursor="OPEN" tabindex="0" role="button" aria-label="Open idea dossier: Binding emotions to their evidence">
           <div class="idea-top mono"><span>I-01</span><span class="idea-state active">Active</span></div>
-          <h3>Binding emotions to evidence</h3>
+          <h3>Binding emotions to their evidence</h3>
           <p>A model can report two emotions at once; can it also tie each inference to its own evidence? Fix the person, event, and time window, edit one piece of emotion evidence, and check whether target and non-target responses are attributed correctly.</p>
           <div class="idea-meta mono"><span>NEXT</span><span>Blind labeling / protocol contrast / external validation</span></div>
+          <div class="idea-foot-cue mono"><span>OPEN IDEA DOSSIER</span><i>↗</i></div>
         </article>
-        <article class="idea reveal">
+        <article class="idea reveal" data-idea="i2" data-state="seed" data-cursor="OPEN" tabindex="0" role="button" aria-label="Open idea dossier: Where else can “approved, not yet built” enter decisions">
           <div class="idea-top mono"><span>I-02</span><span class="idea-state seed">Seed</span></div>
-          <h3>Where else can "approved but not yet built" enter decisions?</h3>
+          <h3>Where else can “approved, not yet built” enter decisions</h3>
           <p>ParcelBridge-CA only used construction permits and land-supply approvals. Could the same deterministic GIS alignment plus on-demand LLM framework serve regulatory plan adjustments, urban renewal, and timing checks for infrastructure?</p>
           <div class="idea-meta mono"><span>NEXT</span><span>Data feasibility / time-window alignment</span></div>
+          <div class="idea-foot-cue mono"><span>OPEN IDEA DOSSIER</span><i>↗</i></div>
         </article>
-        <article class="idea reveal">
+        <article class="idea reveal" data-idea="i3" data-state="seed" data-cursor="OPEN" tabindex="0" role="button" aria-label="Open idea dossier: The unseen back as a general geometric prior">
           <div class="idea-top mono"><span>I-03</span><span class="idea-state seed">Seed</span></div>
-          <h3>The hidden back as a general geometric prior</h3>
+          <h3>The unseen back as a general geometric prior</h3>
           <p>Verso supervises back thickness through joint placement feedback; AnisoShift exploits the asymmetry of viewing rays. Both share the same occlusion geometry: can it be distilled into a reusable 3D prior?</p>
           <div class="idea-meta mono"><span>NEXT</span><span>Survey / unified benchmark</span></div>
+          <div class="idea-foot-cue mono"><span>OPEN IDEA DOSSIER</span><i>↗</i></div>
         </article>
-        <article class="idea reveal">
+        <article class="idea reveal" data-idea="i4" data-state="paused" data-cursor="OPEN" tabindex="0" role="button" aria-label="Open idea dossier: An audit layer for agents">
           <div class="idea-top mono"><span>I-04</span><span class="idea-state paused">Paused</span></div>
           <h3>An audit layer for agents</h3>
           <p>If agents are to enter real research and governance workflows, what else is needed beyond tools and prompts: traceable claim ledgers, fail-closed circuit breakers, and automatic reconciliation against raw data?</p>
           <div class="idea-meta mono"><span>NEXT</span><span>Distill from existing experiment workflows</span></div>
+          <div class="idea-foot-cue mono"><span>OPEN IDEA DOSSIER</span><i>↗</i></div>
         </article>
       </div>
     </div>
@@ -396,30 +462,30 @@
   <section class="methods" id="methods">
     <div class="container">
       <h2 class="sec-title light reveal-lines"><span>Methods</span></h2>
-      <p class="sec-lead light">Tools age; habits of method do not. Organised by capability, not by résumé keywords.</p>
+      <p class="sec-lead light">Formulas on paper stay abstract until you push them yourself. Each of the four research lines below includes a playable mini-lab — click any row to test the mechanism directly.</p>
 
       <div class="method-rail" aria-hidden="true"><span id="methodRailFill"></span></div>
 
       <div class="method-list">
         <div class="method reveal">
           <span class="method-num mono">01</span>
-          <div class="method-body"><h3>Spatial Simulation and Statistics</h3>
-          <p>Cellular automata, FLUS / PLUS baseline reproduction, LightGBM suitability modelling and Markov demand; FoM / OA / Kappa / Hit@k; bootstrap, TOST equivalence tests, and 20-seed repeats.</p></div>
+          <div class="method-body"><h3>Spatial Simulation · Planner’s Line</h3>
+          <p>Urban growth follows zoning permits rather than past land-use momentum alone. Place ecological levees and steer new cells into planned corridors to feel the core ParcelBridge-CA trade-off firsthand.</p></div>
         </div>
         <div class="method reveal">
           <span class="method-num mono">02</span>
-          <div class="method-body"><h3>Geometry, Planning, and Uncertainty</h3>
-          <p>Feasible distance fields and support functions, linear programming and dual repair, Gaussian error propagation and conformal safety, 6-DoF pose and contact stability reasoning.</p></div>
+          <div class="method-body"><h3>Blind-Spot Placement · Tabletop Billiards</h3>
+          <p>A single-view camera cannot see behind an object, making naive placements collide. Launch sliders like billiards and sweep radar pulses through occluded shadows to see how Verso and AnisoShift find safe slots.</p></div>
         </div>
         <div class="method reveal">
           <span class="method-num mono">03</span>
-          <div class="method-body"><h3>Generative Models and Mechanism Analysis</h3>
-          <p>Inference-time diffusion editing and subspace projection, CLIP representation anisotropy, linear-span theory and impossibility proofs, real generation evaluation on SD 1.5 / SDXL.</p></div>
+          <div class="method-body"><h3>Precision Erasure · Subspace Sniper</h3>
+          <p>Erasing a target concept from a diffusion model risks damaging innocent visuals. Sweep the sector onto red targets, spare cyan anchors, and tune gate angle τ to feel CentraGate’s erasure–utility balance.</p></div>
         </div>
         <div class="method reveal">
           <span class="method-num mono">04</span>
-          <div class="method-body"><h3>Language, Protocol, and Evaluation Audits</h3>
-          <p>Sarcasm and implicit affect, elicitation-protocol contrasts and construct validity, readout projection and MLP interventions, blind labeling, external validation, and raw-JSON tracing.</p></div>
+          <div class="method-body"><h3>Protocol Audit · AI Affect Courtroom</h3>
+          <p>When an LLM labels a review neutral or positive, opposing sentiments may have canceled out or sarcasm slipped past. Step in as auditor with three probes across five tricky cases from Relief and UNMUTE.</p></div>
         </div>
       </div>
 

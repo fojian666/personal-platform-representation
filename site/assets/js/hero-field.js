@@ -18,7 +18,7 @@
   const CACHE_VER = '20261222c1';
   const LANDMARKS = {
     gate: { url: 'assets/data/njupt-p1.bin?v=' + CACHE_VER, yaw: -0.06, pitch: 0.14, camDist: 5.65, yOff: 0.09 },
-    b1:   { url: 'assets/data/njupt-lib.bin?v=20261222b2',  yaw: -0.26, pitch: 0.12, camDist: 5.35, yOff: 0.00 },
+    b1:   { url: 'assets/data/njupt-lib.bin?v=' + CACHE_VER,  yaw: -0.26, pitch: 0.12, camDist: 5.35, yOff: 0.00 },
     b2:   { url: 'assets/data/njupt-p2.bin?v=' + CACHE_VER, yaw: -0.05, pitch: 0.22, camDist: 4.80, yOff: 0.06 },
     b3:   { url: 'assets/data/njupt-p3.bin?v=' + CACHE_VER, yaw: -0.04, pitch: 0.11, camDist: 4.70, yOff: 0.13 },
     b4:   { url: 'assets/data/njupt-p4.bin?v=' + CACHE_VER, yaw: -0.46, pitch: 0.44, camDist: 4.95, yOff: 0.01 },

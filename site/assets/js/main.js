@@ -40,7 +40,6 @@
   const researchBar = qs('#researchBar');
   const paperCounter = qs('#paperCounter');
   const methodSection = qs('#methods');
-  const themeSections = ['#research', '#systems', '#ideas', '#methods', '#about'].map(sel => qs(sel)).filter(Boolean);
   const methodRailFill = qs('#methodRailFill');
   const progressBar = qs('#progressBar');
   const motionToggle = qs('#motionToggle');
@@ -2158,103 +2157,12 @@
     }
     lang = next === 'en' ? 'en' : 'zh';
     const l = lang;
-    const patchHtmlInPlace = (el, htmlStr) => {
-      if (el.classList && el.classList.contains('loader-inner')) {
-        const topLabel = el.querySelector('.loader-top span:first-child');
-        if (topLabel) topLabel.textContent = l === 'en' ? 'RESEARCH ARCHIVE' : '研究档案 / RESEARCH ARCHIVE';
-        return;
-      }
-      if (el.tagName === 'FIGURE' && el.classList.contains('paper-fig')) {
-        const tmp = document.createElement('div');
-        tmp.innerHTML = htmlStr;
-        const sImg = tmp.querySelector('img');
-        const dImg = el.querySelector('img');
-        if (sImg && dImg && sImg.hasAttribute('alt')) dImg.setAttribute('alt', sImg.getAttribute('alt'));
-        return;
-      }
-      if (el.id === 'systems') {
-        const tmp = document.createElement('div');
-        tmp.innerHTML = htmlStr;
-        const syncText = sel => { const s = tmp.querySelector(sel), d = el.querySelector(sel); if (s && d) d.textContent = s.textContent; };
-        const syncAttr = (sel, attr) => { const s = tmp.querySelector(sel), d = el.querySelector(sel); if (s && d && s.hasAttribute(attr)) d.setAttribute(attr, s.getAttribute(attr)); };
-        syncText('.sec-title span');
-        syncText('.sec-lead');
-        if (l === 'en') {
-          const hint = el.querySelector('#sysHint'); if (hint) hint.textContent = 'Engineering Systems / 2026 / Auto-advance';
-          const prev = el.querySelector('#sysPrev'); if (prev) prev.setAttribute('aria-label', 'Previous system');
-          const next = el.querySelector('#sysNext'); if (next) next.setAttribute('aria-label', 'Next system');
-          const track = el.querySelector('#sysTrack'); if (track) track.setAttribute('aria-label', 'Engineering systems list');
-          const sysEn = (window.ARCHIVE_DATA && window.ARCHIVE_DATA.SYSTEM_DATA_EN) || {};
-          el.querySelectorAll('article.sys[data-sys]').forEach(dc => {
-            const id = dc.getAttribute('data-sys');
-            const sd = sysEn[id];
-            if (!sd) return;
-            dc.setAttribute('aria-label', 'Open system details: ' + sd.title);
-            const dImg = dc.querySelector('img'); if (dImg && sd.alt) dImg.setAttribute('alt', sd.alt);
-            const dCat = dc.querySelector('.sys-cat'); if (dCat && sd.kicker) dCat.textContent = sd.kicker;
-            const dTitle = dc.querySelector('.sys-title'); if (dTitle && sd.title) dTitle.textContent = sd.title;
-            const dP = dc.querySelector('.sys-body > p'); if (dP && sd.overview) dP.textContent = sd.overview;
-            const dTags = dc.querySelector('.sys-tags');
-            if (dTags && Array.isArray(sd.tags) && sd.tags.length) {
-              dTags.innerHTML = sd.tags.slice(0, 4).map(tag => '<li>' + tag + '</li>').join('');
-            }
-            const dRepo = dc.querySelector('.sys-repo-link'); if (dRepo) dRepo.textContent = 'GITHUB REPO ↗';
-            const dMore = dc.querySelector('.read-more'); if (dMore) dMore.innerHTML = 'DETAILS <i>↗</i>';
-          });
-        } else {
-          syncText('#sysHint');
-          syncAttr('#sysPrev', 'aria-label');
-          syncAttr('#sysNext', 'aria-label');
-          syncAttr('#sysTrack', 'aria-label');
-          tmp.querySelectorAll('article.sys[data-sys]').forEach(sc => {
-            const id = sc.getAttribute('data-sys');
-            const dc = el.querySelector('article.sys[data-sys="' + id + '"]');
-            if (!dc) return;
-            if (sc.hasAttribute('aria-label')) dc.setAttribute('aria-label', sc.getAttribute('aria-label'));
-            const sImg = sc.querySelector('img'), dImg = dc.querySelector('img');
-            if (sImg && dImg && sImg.hasAttribute('alt')) dImg.setAttribute('alt', sImg.getAttribute('alt'));
-            const sCat = sc.querySelector('.sys-cat'), dCat = dc.querySelector('.sys-cat');
-            if (sCat && dCat) dCat.textContent = sCat.textContent;
-            const sTitle = sc.querySelector('.sys-title'), dTitle = dc.querySelector('.sys-title');
-            if (sTitle && dTitle) dTitle.textContent = sTitle.textContent;
-            const sP = sc.querySelector('.sys-body > p'), dP = dc.querySelector('.sys-body > p');
-            if (sP && dP) dP.textContent = sP.textContent;
-            const sTags = sc.querySelector('.sys-tags'), dTags = dc.querySelector('.sys-tags');
-            if (sTags && dTags) dTags.innerHTML = sTags.innerHTML;
-            const sRepo = sc.querySelector('.sys-repo-link'), dRepo = dc.querySelector('.sys-repo-link');
-            if (sRepo && dRepo) dRepo.textContent = sRepo.textContent;
-            const sMore = sc.querySelector('.read-more'), dMore = dc.querySelector('.read-more');
-            if (sMore && dMore) dMore.innerHTML = sMore.innerHTML;
-          });
-        }
-        return;
-      }
-      if (el.tagName === 'ARTICLE' && el.classList.contains('idea')) {
-        const tmp = document.createElement('div');
-        tmp.innerHTML = htmlStr;
-        const sTop = tmp.querySelector('.idea-top'), dTop = el.querySelector('.idea-top');
-        if (sTop && dTop) dTop.innerHTML = sTop.innerHTML;
-        const sH3 = tmp.querySelector('h3'), dH3 = el.querySelector('h3');
-        if (sH3 && dH3) {
-          dH3.textContent = sH3.textContent;
-          el.setAttribute('aria-label', (l === 'en' ? 'Open idea dossier: ' : '展开想法详情：') + sH3.textContent);
-        }
-        const sP = tmp.querySelector('p'), dP = el.querySelector('p');
-        if (sP && dP) dP.textContent = sP.textContent;
-        const sMeta = tmp.querySelector('.idea-meta'), dMeta = el.querySelector('.idea-meta');
-        if (sMeta && dMeta) dMeta.innerHTML = sMeta.innerHTML;
-        const cueSpan = el.querySelector('.idea-foot-cue span');
-        if (cueSpan) cueSpan.textContent = l === 'en' ? 'OPEN IDEA DOSSIER' : '展开思考档案';
-        return;
-      }
-      el.innerHTML = htmlStr;
-    };
     if (!(isInitial && l === 'zh')) {
       i18nTargets.forEach(({ el, entry }) => {
         const t = entry[l];
         if (!t) return;
         if (t.html != null) {
-          patchHtmlInPlace(el, t.html);
+          el.innerHTML = t.html;
         } else if (t.text != null) {
           el.textContent = t.text;
         } else if (t.texts) {
@@ -2304,23 +2212,6 @@
       setMeta('meta[property="og:description"]', m.ogDescription[l]);
       const mc = qs('.modal-close');
       if (mc && m.modalCloseAria) mc.setAttribute('aria-label', m.modalCloseAria[l]);
-    }
-    if (l === 'en') {
-      const mLead = qs('#methods .sec-lead');
-      if (mLead) mLead.textContent = 'Formulas on paper stay abstract until you push them yourself. Each of the four research lines below includes a playable mini-lab — click any row to test the mechanism directly.';
-      const mEn = [
-        ['Spatial Simulation · Planner’s Line', 'Urban growth follows zoning permits rather than past land-use momentum alone. Place ecological levees and steer new cells into planned corridors to feel the core ParcelBridge-CA trade-off firsthand.'],
-        ['Blind-Spot Placement · Tabletop Billiards', 'A single-view camera cannot see behind an object, making naive placements collide. Launch sliders like billiards and sweep radar pulses through occluded shadows to see how Verso and AnisoShift find safe slots.'],
-        ['Precision Erasure · Subspace Sniper', 'Erasing a target concept from a diffusion model risks damaging innocent visuals. Sweep the sector onto red targets, spare cyan anchors, and tune gate angle τ to feel CentraGate’s erasure–utility balance.'],
-        ['Protocol Audit · AI Affect Courtroom', 'When an LLM labels a review neutral or positive, opposing sentiments may have canceled out or sarcasm slipped past. Step in as auditor with three probes across five tricky cases from Relief and UNMUTE.']
-      ];
-      qsa('#methods .method-body').forEach((mb, idx) => {
-        const pair = mEn[idx];
-        if (!pair) return;
-        const h3 = qs('h3', mb), p = qs('p', mb);
-        if (h3) h3.textContent = pair[0];
-        if (p) p.textContent = pair[1];
-      });
     }
     syncDossierLang();
     syncDockLang();
@@ -3528,84 +3419,6 @@
     });
   }
 
-  /* Now: Blueprint telemetry lattice & calm radar sweep */
-  function initNowField() {
-    const section = qs('.numbers');
-    if (!section) return;
-    mountWorldCanvas(section, section, 'now-field', {
-      build(W, H) {
-        const gap = W < 700 ? 64 : 74;
-        const nodes = [];
-        for (let x = gap * 0.5; x < W; x += gap) {
-          for (let y = gap * 0.5; y < H; y += gap) {
-            nodes.push({ x, y, ph: (x * 0.013 + y * 0.019) });
-          }
-        }
-        const pulses = Array.from({ length: W < 700 ? 3 : 5 }, (_, i) => ({
-          x: W * (0.14 + i * 0.18 + Math.random() * 0.08),
-          y: H * (0.2 + Math.random() * 0.6),
-          r: Math.random() * 90,
-          maxR: 90 + Math.random() * 80,
-          speed: 0.24 + Math.random() * 0.18
-        }));
-        return { nodes, pulses };
-      },
-      draw(ctx, W, H, t, s, mouse, paused) {
-        ctx.clearRect(0, 0, W, H);
-        const sweepX = ((t * 0.055) % (W + 360)) - 180;
-
-        // soft vertical telemetry sweep glow
-        const beam = ctx.createLinearGradient(sweepX - 130, 0, sweepX + 130, 0);
-        beam.addColorStop(0, 'rgba(130,170,255,0)');
-        beam.addColorStop(0.5, 'rgba(170,205,255,0.065)');
-        beam.addColorStop(1, 'rgba(130,170,255,0)');
-        ctx.fillStyle = beam;
-        ctx.fillRect(sweepX - 130, 0, 260, H);
-
-        // architectural crosshair lattice
-        ctx.lineWidth = 0.8;
-        for (let i = 0; i < s.nodes.length; i++) {
-          const n = s.nodes[i];
-          const dSweep = Math.abs(n.x - sweepX);
-          const sweepBoost = dSweep < 150 ? (1 - dSweep / 150) * 0.34 : 0;
-          let mouseBoost = 0;
-          if (mouse.active) {
-            const dx = n.x - mouse.x, dy = n.y - mouse.y;
-            const d = Math.sqrt(dx * dx + dy * dy);
-            if (d < 170) mouseBoost = (1 - d / 170) * 0.42;
-          }
-          const base = 0.075 + 0.03 * Math.sin(t * 0.0014 + n.ph);
-          const alpha = Math.min(0.65, base + sweepBoost + mouseBoost);
-          const arm = 2.6 + (sweepBoost + mouseBoost) * 3.6;
-          ctx.strokeStyle = 'rgba(182,208,255,' + alpha.toFixed(3) + ')';
-          ctx.beginPath();
-          ctx.moveTo(n.x - arm, n.y); ctx.lineTo(n.x + arm, n.y);
-          ctx.moveTo(n.x, n.y - arm); ctx.lineTo(n.x, n.y + arm);
-          ctx.stroke();
-        }
-
-        // calm expanding sonar rings
-        for (let i = 0; i < s.pulses.length; i++) {
-          const p = s.pulses[i];
-          if (!paused) {
-            p.r += p.speed;
-            if (p.r > p.maxR) {
-              p.r = 2;
-              p.x = W * (0.1 + Math.random() * 0.8);
-              p.y = H * (0.18 + Math.random() * 0.64);
-            }
-          }
-          const k = 1 - p.r / p.maxR;
-          ctx.strokeStyle = 'rgba(165,198,255,' + (k * 0.24).toFixed(3) + ')';
-          ctx.lineWidth = 0.9;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      }
-    });
-  }
-
   /* 03 Ideas: Prismatic Holo dust & refracted light shafts */
   function initIdeasField() {
     const section = qs('#ideas');
@@ -3896,7 +3709,6 @@
       });
     }
     initResearchField();
-    initNowField();
     initConstellation();
     initIdeasField();
     initMethodsField();
@@ -4426,7 +4238,7 @@
       const en = typeof PAPER_DATA_EN !== 'undefined' ? PAPER_DATA_EN : getPaperData();
       const out = [];
 
-      // 1. Papers (6)
+      // 1. Papers (7)
       PAPER_ORDER.forEach(id => {
         const pz = zh[id], pe = en[id];
         const p = lang === 'en' ? pe : pz;

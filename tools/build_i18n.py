@@ -85,8 +85,12 @@ def main():
         if skip(a):
             return
         ca, cb = elems(a), elems(b)
-        # a) structural mismatch -> whole innerHTML swap
+        # a) structural mismatch -> whole innerHTML swap (warn so drift is caught in CI/deploy)
         if [tag(c) for c in ca] != [tag(c) for c in cb]:
+            warnings.append(
+                f"structure mismatch -> html fallback at {path}: "
+                f"{[tag(c) for c in ca]} vs {[tag(c) for c in cb]}"
+            )
             add(path, {"html": inner_html(a)}, {"html": inner_html(b)}, (ta, "html"))
             return
         zh, en = {}, {}
@@ -126,6 +130,13 @@ def main():
             walk(x, y, f"{path}.{i}" if path else str(i), idx + 1)
 
     body_a, body_b = za.find("body"), zb.find("body")
+    top_a = [c for c in elems(body_a) if tag(c) not in SKIP_TAGS]
+    top_b = [c for c in elems(body_b) if tag(c) not in SKIP_TAGS]
+    if [tag(c) for c in top_a] != [tag(c) for c in top_b]:
+        warnings.append(
+            "top-level body elements differ (non-script): "
+            f"{[tag(c) for c in top_a]} vs {[tag(c) for c in top_b]}"
+        )
     for i, (x, y) in enumerate(zip(elems(body_a), elems(body_b))):
         walk(x, y, str(i), 0)
 
@@ -164,6 +175,9 @@ def main():
     print(f"entries={len(entries)} stats={stats} bytes={os.path.getsize(OUT_PATH)}")
     for w in warnings:
         print("WARN", w)
+    if warnings:
+        print(f"FAILED: {len(warnings)} i18n reference warning(s) - fix tools/i18n/en.html structure")
+        sys.exit(1)
 
 
 if __name__ == "__main__":
