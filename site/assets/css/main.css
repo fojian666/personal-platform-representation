@@ -74,7 +74,7 @@ h1,h2,h3{margin:0;font-weight:400}
 ::selection{background:var(--accent);color:#fff}
 :focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 
-section[id],#contact,.numbers{scroll-margin-top:calc(var(--nav-h) + 20px)}
+section[id],#contact{scroll-margin-top:calc(var(--nav-h) + 20px)}
 .skip{position:fixed;left:12px;top:-60px;z-index:120;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:999px;font-size:13px;transition:top .2s}
 .skip:focus{top:12px}
 
@@ -398,10 +398,6 @@ html.js .paper-fig img.loaded{opacity:1}
 .research-progress{height:1px;background:var(--rule);position:relative;margin-top:8px}
 .research-progress span{position:absolute;inset:0;background:var(--accent);transform-origin:0 50%;transform:scaleX(var(--rprog,0))}
 
-/* ============================================================
-   NUMBERS
-   ============================================================ */
-.numbers{padding:clamp(60px,9vh,110px) 0 clamp(70px,10vh,120px);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);background:var(--paper)}
 
 /* ============================================================
    SYSTEMS
@@ -639,7 +635,6 @@ html.js .news li:nth-child(1){--i:0}html.js .news li:nth-child(2){--i:1}html.js 
   .research-top{border-bottom:0;padding-bottom:0;margin-bottom:14px}
   .research-progress{display:none}
   .research-end{width:72vw}
-  .numbers{padding:48px 0 54px}
   .methods{border-radius:22px 22px 0 0;padding:74px 0 70px}
   .method-rail{display:none}
   .method-list{padding-left:0;margin-top:30px}
@@ -706,7 +701,7 @@ html.js .news li:nth-child(1){--i:0}html.js .news li:nth-child(2){--i:1}html.js 
 }
 
 /* ---- section plates: running label + ghost numeral ---- */
-#research .research-intro,#systems .sec-head,#ideas .sec-head,#about .about-main,#methods .container,.numbers .container{position:relative;isolation:isolate}
+#research .research-intro,#systems .sec-head,#ideas .sec-head,#about .about-main,#methods .container{position:relative;isolation:isolate}
 #research .research-intro::before,#systems .sec-head::before,#ideas .sec-head::before,#about .about-main::before,#methods .container::before{content:"";position:absolute;top:-30px;left:0;z-index:1;font-family:var(--font-mono);font-size:9.5px;line-height:1;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);padding-left:14px;background:linear-gradient(var(--accent),var(--accent)) left center/6px 6px no-repeat;white-space:nowrap;pointer-events:none;user-select:none}
 #research .research-intro::before{content:"PLATE 01 / RESEARCH";left:var(--pad);top:clamp(48px,10vh,128px)}
 #systems .sec-head::before{content:"PLATE 02 / SYSTEMS"}
@@ -721,10 +716,6 @@ html.js .news li:nth-child(1){--i:0}html.js .news li:nth-child(2){--i:1}html.js 
 #about .about-main::after{content:"05";top:-.06em;font-size:clamp(7rem,14vw,12rem)}
 #methods .container::after{content:"04";right:var(--pad);top:.02em;-webkit-text-stroke-color:rgba(239,236,226,.14)}
 
-/* ---- NOW: label, number index, hover bar ---- */
-.numbers .container::before{content:"NOW / CURRENTLY / 2026.12";position:absolute;top:-18px;left:var(--pad);font-family:var(--font-mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);padding-left:14px;background:linear-gradient(var(--accent),var(--accent)) left center/6px 6px no-repeat;pointer-events:none}
-@media (max-width:767px){
-}
 
 /* ---- RESEARCH: blueprint backdrop, figure plates, folded corner ---- */
 .research-sticky{isolation:isolate}
@@ -818,8 +809,7 @@ html[data-cyber="b"] .wip-sub,html[data-world="chrome"] .wip-sub{color:rgba(195,
   #research .research-intro{padding-top:84px}
   #systems .sec-head::before,#ideas .sec-head::before,#about .about-main::before{top:-24px}
   #methods .container::before{top:-24px}
-  #research .research-intro::before,#systems .sec-head::before,#ideas .sec-head::before,#methods .container::before,#about .about-main::before,.numbers .container::before{font-size:9px;letter-spacing:.16em}
-  .numbers .container::before{top:-12px}
+  #research .research-intro::before,#systems .sec-head::before,#ideas .sec-head::before,#methods .container::before,#about .about-main::before{font-size:9px;letter-spacing:.16em}
   .paper-fig::before{inset:8px}
   .paper-fig::after{left:12px;bottom:10px;font-size:8px;padding:4px 6px}
   .paper::after{width:16px;height:16px}
@@ -943,8 +933,6 @@ html[data-cyber="b"] .hero-title em{padding:.04em .1em;margin:-.04em -.1em}
 html[data-cyber="b"] .btn-primary:hover{background:var(--accent);box-shadow:4px 4px 0 -1px rgba(255,46,136,.6),0 0 26px rgba(0,229,255,.32)}
 html[data-cyber="b"] .btn-ghost:hover{box-shadow:4px 4px 0 -1px rgba(0,229,255,.5)}
 
-/* ---- NOW ---- */
-html[data-cyber="b"] .numbers .container::before{color:var(--cyber-cyan-ink);background-image:linear-gradient(var(--cyber-cyan),var(--cyber-magenta))}
 
 /* ---- RESEARCH CARDS ---- */
 html[data-cyber="b"] .paper::before{background:linear-gradient(90deg,var(--cyber-cyan),var(--accent) 48%,var(--cyber-magenta))}
@@ -1041,22 +1029,11 @@ html.reduced .hero-title em{background-image:none !important;color:var(--cyber-m
 }
 
 /* ============================================================
-   CYBER — 03→04 SIGNAL BRIDGE + LIGHT-SECTION COHESION
+   CYBER — LIGHT-SECTION COHESION
    ============================================================ */
 html[data-cyber="b"] body::after{content:"";position:fixed;inset:0;z-index:65;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,146,170,.032) 0 1px,transparent 1px 4px)}
 /* Motion toggle inherits per-world --nav-pill-* tokens; cyber neon accent applies only on 04 Methods. */
 
-.bridge-inner{position:relative;height:100%;display:flex;align-items:flex-end;gap:18px;padding-bottom:clamp(18px,3vh,28px)}
-.bridge-tag{display:flex;align-items:center;gap:9px;flex:0 0 auto;font-family:var(--font-mono);font-size:9.5px;line-height:1;letter-spacing:.16em;text-transform:uppercase;color:var(--dark-muted);white-space:nowrap}
-.bridge-tag i{width:6px;height:6px;flex:none;background:var(--cyber-cyan);box-shadow:0 0 10px var(--cyber-cyan);animation:cyberBlink 1.6s steps(1,end) infinite}
-.bridge-tag .bt-code{color:var(--cyber-cyan)}
-.bridge-tag .bt-name{color:var(--dark-text)}
-.bridge-tag-r .bt-code{color:#FF86B3}
-.bridge-tag-r i{background:var(--cyber-magenta);box-shadow:0 0 10px var(--cyber-magenta)}
-.bridge-track{position:relative;flex:1 1 auto;min-width:30px;height:1px;margin-bottom:4px;background:linear-gradient(90deg,rgba(0,229,255,.35),rgba(0,183,214,.12) 45%,rgba(255,46,136,.35));overflow:hidden}
-.bridge-track span{position:absolute;top:-1px;left:-90px;width:86px;height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--cyber-cyan),var(--cyber-magenta),transparent);filter:drop-shadow(0 0 6px rgba(0,229,255,.8));animation:bridgePulse 2.6s linear infinite}
-.bridge-track span:nth-child(2){animation-delay:1.3s;opacity:.75}
-@keyframes bridgePulse{from{left:-90px}to{left:105%}}
 html[data-cyber="b"] .ideas{padding-bottom:clamp(18px,3.4vh,40px)}
 html[data-cyber="b"] .methods{border-radius:0;margin-top:0;box-shadow:inset 0 0 140px rgba(0,229,255,.06)}
 
@@ -1065,7 +1042,6 @@ html[data-cyber="b"] #research .research-intro::before{content:"// PLATE 01 / RE
 html[data-cyber="b"] #systems .sec-head::before{content:"// PLATE 02 / SYSTEMS"}
 html[data-cyber="b"] #ideas .sec-head::before{content:"// PLATE 03 / IDEAS"}
 html[data-cyber="b"] #about .about-main::before{content:"// PLATE 05 / ABOUT"}
-html[data-cyber="b"] .numbers .container::before{content:"// NOW / CURRENTLY / 2026.12"}
 
 /* ---- HERO unchanged; RESEARCH / CARDS tighter to the cyber palette ---- */
 html[data-cyber="b"] .research-top{position:relative;border-bottom-color:transparent}
@@ -1079,9 +1055,6 @@ html[data-cyber="b"] .paper-meta span:first-child{color:var(--cyber-cyan-ink)}
 html[data-cyber="b"] .paper-tags li{border-color:rgba(0,146,170,.28)}
 html[data-cyber="b"] .paper:hover .paper-tags li{border-color:rgba(0,183,214,.55);color:var(--cyber-cyan-ink)}
 
-/* ---- NUMBERS ---- */
-html[data-cyber="b"] .numbers{position:relative;border-top-color:rgba(0,146,170,.28);border-bottom-color:rgba(0,146,170,.28)}
-html[data-cyber="b"] .numbers::before{content:"";position:absolute;top:-1px;left:var(--edge);right:var(--edge);height:1px;z-index:2;pointer-events:none;background:linear-gradient(90deg,var(--cyber-cyan),rgba(0,183,214,.12) 30%,rgba(22,22,21,.1) 55%,var(--cyber-magenta))}
 
 /* ---- SYSTEMS ---- */
 html[data-cyber="b"] .sys-media{border-color:rgba(0,146,170,.3)}
@@ -1107,12 +1080,6 @@ html[data-cyber="b"] .contact-links a:hover{border-color:var(--cyber-cyan)}
 html[data-cyber="b"] .footer-base{border-top-color:rgba(0,146,170,.28)}
 html[data-cyber="b"] .more-link{border-bottom-color:rgba(0,146,170,.55)}
 
-@media (max-width:767px){
-  .bridge-inner{gap:10px;padding-bottom:16px}
-  .bridge-tag{font-size:8px;letter-spacing:.1em;gap:6px}
-  .bridge-tag .bt-name{display:none}
-}
-html.reduced .bridge-track span{display:none}
 
 /* ============================================================
    REDUCED MOTION / MOTION OFF
@@ -1135,6 +1102,15 @@ html.reduced .research-track{overflow-x:auto;transform:none !important;padding-b
 html.reduced .marquee-track{animation:none !important}
 html.reduced .m-anim{opacity:1 !important;transform:none !important}
 html.reduced .modal-panel{clip-path:none !important}
+
+/* CSS-only fallback for OS reduced-motion before JS runs or without JS;
+   the explicit Motion toggle adds .motion-on to opt back into animation. */
+@media (prefers-reduced-motion: reduce){
+  html:not(.motion-on) *,
+  html:not(.motion-on) *::before,
+  html:not(.motion-on) *::after{animation:none !important;transition:none !important;scroll-behavior:auto !important}
+  html:not(.motion-on) .marquee-track{animation:none !important}
+}
 
 /* ============================================================
    SECTION WORLDS — one visual language per module
@@ -1417,21 +1393,6 @@ html[data-cyber="b"] #about .affil-logos img{filter:brightness(0) invert(1) drop
 html[data-cyber="b"] #about .affil-rule{background:linear-gradient(180deg,transparent,rgba(255,180,235,.7),transparent)}
 html[data-cyber="b"] #about .affil-cap{color:#ffb3dd}
 
-/* ---------- NOW: belongs to 01, so it speaks Liquid Chrome like Research ---------- */
-html[data-cyber="b"] .numbers{
-  position:relative;overflow:hidden;color:#e9eefb;border-top:0;border-bottom:0;
-  background:
-    linear-gradient(0deg,#060810 0%,transparent 140px),
-    radial-gradient(56% 46% at 88% 8%,rgba(126,156,255,.2),transparent 64%),
-    radial-gradient(44% 40% at 4% 72%,rgba(196,210,238,.09),transparent 66%),
-    linear-gradient(180deg,#060810 0%,#0a0d15 55%,#060810 100%);
-}
-html[data-cyber="b"] .numbers::before{top:0;height:8px;background:repeating-linear-gradient(90deg,rgba(200,214,244,.4) 0 1px,transparent 1px 28px);opacity:.55}
-html[data-cyber="b"] .numbers::after{content:"";position:absolute;left:-8%;bottom:-14%;width:min(54vw,620px);aspect-ratio:1;z-index:0;pointer-events:none;opacity:.32;border-radius:50%;
-  background:radial-gradient(closest-side at 40% 36%,rgba(255,255,255,.54) 0%,rgba(255,255,255,.16) 40%,transparent 76%),radial-gradient(closest-side at 66% 62%,rgba(150,176,232,.44) 0%,rgba(150,176,232,.14) 44%,transparent 80%),radial-gradient(closest-side at 46% 80%,rgba(70,86,128,.5) 0%,rgba(70,86,128,.16) 46%,transparent 82%);
-  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 45%,transparent 78%);mask-image:linear-gradient(to bottom,#000 0%,#000 45%,transparent 78%)}
-html[data-cyber="b"] .numbers > .container{position:relative;z-index:1}
-html[data-cyber="b"] .numbers .container::before{color:#9fb0d0;background-image:linear-gradient(#c9d6f0,#c9d6f0)}
 
 /* ---------- 01 RESEARCH & NOW: Obsidian Chrome Glass cards ---------- */
 html[data-cyber="b"] #research .paper{
@@ -1467,83 +1428,6 @@ html[data-cyber="b"] #research .read-more{color:#b8c4d9}
 html[data-cyber="b"] #research .paper:hover .read-more{color:#ffffff}
 
 
-/* ============================================================
-   WORLD SEAMS — hand-off bands between the five themed modules
-   (00→01 paper→chrome, 01→02 chrome→stars, 02→03 stars→holo, 04→05 cyber→sunset;
-   03→04 stays the original .sector-bridge)
-   ============================================================ */
-.world-seam{position:relative;overflow:hidden;height:clamp(104px,13vh,148px);pointer-events:none;background:#05060a}
-.world-seam .bridge-inner{position:relative;z-index:3;height:100%;padding-bottom:clamp(14px,2.4vh,22px)}
-.world-seam::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;z-index:2;pointer-events:none;opacity:.5;background-image:repeating-linear-gradient(90deg,rgba(210,224,250,.4) 0 1px,transparent 1px 28px)}
-.world-seam::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;z-index:2;pointer-events:none}
-.world-seam .bridge-track{background:linear-gradient(90deg,rgba(255,255,255,.14),rgba(255,255,255,.3) 45%,rgba(255,255,255,.14))}
-.world-seam .bridge-tag{color:#9aa6c4}
-.world-seam .bridge-tag .bt-name{color:#eef2fc}
-.seam-sheen{position:absolute;top:0;bottom:0;left:0;width:34%;z-index:1;pointer-events:none;background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.07) 45%,rgba(255,255,255,.16) 50%,rgba(255,255,255,.07) 55%,transparent 100%);transform:translateX(-120%);animation:seamSweep 7.5s ease-in-out infinite}
-@keyframes seamSweep{0%,18%{transform:translateX(-120%)}70%,100%{transform:translateX(330%)}}
-
-/* 00 → 01  paper desk → liquid chrome */
-.world-seam.seam-01{background:
-  radial-gradient(42% 130% at 60% 125%,rgba(195,214,255,.34),transparent 70%),
-  radial-gradient(48% 100% at 24% 10%,rgba(120,150,255,.16),transparent 72%),
-  linear-gradient(180deg,#101014 0%,#0b0d15 42%,#080b12 74%,#060810 100%)}
-.seam-01::after{background:linear-gradient(90deg,transparent,rgba(200,216,248,.55) 10%,#ffffff 42%,rgba(170,195,245,.65) 80%,transparent);box-shadow:0 0 22px rgba(150,185,255,.5)}
-.seam-01 .bridge-tag{color:#a9b7d2}
-.seam-01 .bt-code{color:#dbe6ff}
-.seam-01 .bridge-track span{background:linear-gradient(90deg,transparent,#9fb6e0,#ffffff,transparent);filter:drop-shadow(0 0 6px rgba(170,200,255,.8))}
-.seam-01 .bridge-tag i{background:#dbe6ff;box-shadow:0 0 10px rgba(200,220,255,.9)}
-.seam-01 .bridge-tag-r .bt-code{color:#9fb6e0}
-
-/* 01 → 02  chrome vault → star field */
-.world-seam.seam-12{background:
-  radial-gradient(circle at 14% 66%,rgba(232,240,255,.85) 0 1px,transparent 1.8px),
-  radial-gradient(circle at 38% 82%,rgba(210,225,255,.7) 0 1px,transparent 1.8px),
-  radial-gradient(circle at 62% 58%,rgba(235,242,255,.9) 0 1.4px,transparent 2.2px),
-  radial-gradient(circle at 83% 76%,rgba(200,220,255,.75) 0 1px,transparent 1.8px),
-  radial-gradient(56% 130% at 74% 125%,rgba(84,112,235,.42),transparent 72%),
-  radial-gradient(40% 90% at 16% 25%,rgba(150,180,255,.13),transparent 70%),
-  linear-gradient(180deg,#060810 0%,#070a16 46%,#060b1a 74%,#04060e 100%)}
-.seam-12::after{background:linear-gradient(90deg,transparent,rgba(150,178,255,.5) 12%,rgba(220,234,255,.95) 46%,rgba(130,164,255,.6) 84%,transparent);box-shadow:0 0 20px rgba(110,150,255,.55)}
-.seam-12 .bridge-track span{background:linear-gradient(90deg,transparent,#6f95ff,#dfe9ff,transparent);filter:drop-shadow(0 0 6px rgba(120,160,255,.85))}
-.seam-12 .bridge-tag i{background:#9fb8ff;box-shadow:0 0 10px #7a9fff}
-.seam-12 .bt-code{color:#9fb8ff}
-.seam-12 .bridge-tag-r .bt-code{color:#cfe0ff}
-
-/* 02 → 03  orbit → holo foil */
-.world-seam.seam-23{background:
-  radial-gradient(circle at 18% 70%,rgba(226,236,255,.8) 0 1px,transparent 1.8px),
-  radial-gradient(circle at 44% 60%,rgba(230,220,255,.8) 0 1.2px,transparent 2px),
-  radial-gradient(circle at 76% 74%,rgba(255,214,244,.85) 0 1px,transparent 1.8px),
-  radial-gradient(62% 130% at 52% 130%,rgba(170,110,255,.4),transparent 72%),
-  radial-gradient(46% 100% at 88% 100%,rgba(255,122,217,.24),transparent 70%),
-  linear-gradient(180deg,#04060e 0%,#090716 42%,#0e081c 70%,#07050f 100%)}
-.seam-23::after{background:linear-gradient(90deg,transparent,#a6f4ff 12%,#ffd6f4 34%,#ffe9a8 52%,#c9a6ff 76%,transparent);box-shadow:0 0 24px rgba(220,160,255,.6)}
-.seam-23 .bridge-track span{background:linear-gradient(90deg,transparent,#a6f4ff,#ffd6f4,#ffe9a8,transparent);filter:drop-shadow(0 0 6px rgba(220,170,255,.85))}
-.seam-23 .bridge-tag i{background:#c9a6ff;box-shadow:0 0 10px rgba(200,160,255,.9)}
-.seam-23 .bt-code{color:#d6b8ff}
-.seam-23 .bridge-tag-r .bt-code{color:#ff9be0}
-
-/* 04 → 05  night mode → sunset horizon */
-.world-seam.seam-45{background:
-  radial-gradient(70% 140% at 68% 138%,rgba(255,166,196,.62),rgba(255,80,150,.28) 38%,transparent 70%),
-  radial-gradient(52% 100% at 18% 104%,rgba(120,90,255,.38),transparent 72%),
-  linear-gradient(180deg,#0A0A10 0%,#120b26 34%,#22104a 60%,#34115c 82%,#44116c 100%)}
-.seam-45::after{background:linear-gradient(90deg,transparent,#8ff0ff 14%,#ff8ad0 50%,#ffb36b 82%,transparent);box-shadow:0 0 22px rgba(255,120,190,.6)}
-.seam-45 .bridge-track span{background:linear-gradient(90deg,transparent,#8ff0ff,#ff8ad0,transparent);filter:drop-shadow(0 0 6px rgba(255,130,200,.8))}
-.seam-45 .bridge-tag i{background:#ff8ad0;box-shadow:0 0 10px rgba(255,130,200,.9)}
-.seam-45 .bt-code{color:#ff9bd8}
-.seam-45 .bridge-tag-r .bt-code{color:#8ff0ff}
-.seam-45 .bridge-tag{color:#d9c6ec}
-.seam-floor{position:absolute;left:-20%;right:-20%;bottom:-8px;height:78%;z-index:1;pointer-events:none;opacity:.42;
-  background-image:linear-gradient(rgba(255,130,215,.75) 1px,transparent 1px),linear-gradient(90deg,rgba(140,225,255,.6) 1px,transparent 1px);
-  background-size:62px 30px;transform:perspective(260px) rotateX(64deg);transform-origin:50% 100%;
-  -webkit-mask-image:linear-gradient(to top,#000 8%,rgba(0,0,0,.5) 45%,transparent 88%);mask-image:linear-gradient(to top,#000 8%,rgba(0,0,0,.5) 45%,transparent 88%)}
-
-@media (max-width:767px){
-  .world-seam{height:98px}
-  .world-seam .bridge-inner{gap:9px;padding-bottom:13px}
-  .world-seam .bridge-tag{font-size:8px;letter-spacing:.08em;gap:6px}
-}
 
 /* ============================================================
    WORLD CURSORS — the pointer changes personality per module

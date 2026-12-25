@@ -1,7 +1,7 @@
 /* ============================================================
    INDEX / Research Archive
    Zero-dependency motion engine: loader, custom cursor, canvas
-   parcel field, pinned horizontal research pan, counters,
+   parcel field, pinned horizontal research pan,
    scramble labels, magnetic elements, tilt cards, paper dialog.
    ============================================================ */
 (() => {
@@ -14,6 +14,11 @@
   const qsa = (s, c = document) => Array.from(c.querySelectorAll(s));
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const debounce = (fn, ms = 120) => { let t = 0; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+  const ASSET_VER = (() => {
+    const s = qs('script[src*="assets/js/main.js"]');
+    const v = s && /[?&]v=([^&]+)/.exec(s.src || '');
+    return v ? v[1] : '';
+  })();
   const escHtml = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const lerp = (a, b, t) => a + (b - a) * t;
   const easeOutExpo = t => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
@@ -732,7 +737,7 @@
       const openLb = () => {
         const img = qs('img', fig);
         const cap = qs('figcaption', fig);
-        if (img && typeof openLightbox === 'function') openLightbox(img.src, img.alt, cap ? cap.textContent : '');
+        if (img && typeof openLightbox === 'function') openLightbox(img.src, img.alt, cap ? cap.textContent : '', cap);
       };
       fig.addEventListener('click', openLb);
       fig.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLb(); } });
@@ -817,7 +822,7 @@
       const openLb = () => {
         const img = qs('img', fig);
         const cap = qs('figcaption', fig);
-        if (img && typeof openLightbox === 'function') openLightbox(img.src, img.alt, cap ? cap.textContent : '');
+        if (img && typeof openLightbox === 'function') openLightbox(img.src, img.alt, cap ? cap.textContent : '', cap);
       };
       fig.addEventListener('click', openLb);
       fig.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLb(); } });
@@ -942,7 +947,7 @@
     if (!methodLabPromise) {
       methodLabPromise = new Promise((resolve, reject) => {
         const sc = document.createElement('script');
-        sc.src = 'assets/js/method-lab.js?v=20261222m11';
+        sc.src = 'assets/js/method-lab.js' + (ASSET_VER ? '?v=' + ASSET_VER : '');
         sc.async = true;
         sc.onload = () => resolve(window.__archiveMethodLab || null);
         sc.onerror = reject;
@@ -1213,7 +1218,7 @@
       const openLb = () => {
         const img = qs('img', fig);
         const cap = qs('figcaption', fig);
-        if (img && typeof openLightbox === 'function') openLightbox(img.src, img.alt, cap ? cap.textContent : '');
+        if (img && typeof openLightbox === 'function') openLightbox(img.src, img.alt, cap ? cap.textContent : '', cap);
       };
       fig.addEventListener('click', openLb);
       fig.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLb(); } });
@@ -1843,50 +1848,7 @@
     about: 'vapor',
     contact: 'vapor'
   };
-  const JUMP_WORLD_META = {
-    paper:  {
-      code: '00 PAPER DESK',
-      zh: '「俱怀逸兴壮思飞，欲上青天览明月。」',
-      zhCite: '— 李白',
-      en: '“To strive, to seek, to find, and not to yield.”',
-      enCite: '— Alfred, Lord Tennyson'
-    },
-    chrome: {
-      code: '01 LIQUID CHROME',
-      zh: '「滟滟随波千万里，何处春江无月明。」',
-      zhCite: '— 张若虚',
-      en: '“The tide is full, the moon lies fair upon the straits.”',
-      enCite: '— Matthew Arnold'
-    },
-    stars:  {
-      code: '02 CONSTELLATION',
-      zh: '「星垂平野阔，月涌大江流。」',
-      zhCite: '— 杜甫',
-      en: '“Ye stars! which are the poetry of heaven!”',
-      enCite: '— Lord Byron'
-    },
-    holo:   {
-      code: '03 HOLO CARD',
-      zh: '「云销雨霁，彩彻区明。」',
-      zhCite: '— 王勃',
-      en: '“Life, like a dome of many-coloured glass, stains the white radiance of Eternity.”',
-      enCite: '— Percy Bysshe Shelley'
-    },
-    cyber:  {
-      code: '04 CYBERPUNK',
-      zh: '「东风夜放花千树，更吹落、星如雨。」',
-      zhCite: '— 辛弃疾',
-      en: '“Do not go gentle into that good night. Rage, rage against the dying of the light.”',
-      enCite: '— Dylan Thomas'
-    },
-    vapor:  {
-      code: '05 VAPORWAVE',
-      zh: '「落霞与孤鹜齐飞，秋水共长天一色。」',
-      zhCite: '— 王勃',
-      en: '“Whose dwelling is the light of setting suns, and the round ocean and the living air.”',
-      enCite: '— William Wordsworth'
-    }
-  };
+  const WORLD_META = (window.WorldTransit && window.WorldTransit.meta) || {};
   let jumpVeilEl = null;
   let jumpFromEl = null;
   let jumpToElRef = null;
@@ -1969,8 +1931,8 @@
       return;
     }
     const veil = ensureJumpVeil();
-    const fromMeta = JUMP_WORLD_META[fromWorld] || JUMP_WORLD_META.paper;
-    const toMeta = JUMP_WORLD_META[toWorld] || JUMP_WORLD_META.chrome;
+    const fromMeta = WORLD_META[fromWorld] || WORLD_META.paper;
+    const toMeta = WORLD_META[toWorld] || WORLD_META.chrome;
     const isEn = lang === 'en';
 
     if (jumpFromEl) jumpFromEl.textContent = fromMeta.code;
@@ -2249,6 +2211,7 @@
       wireLandmarkModal(currentLandmarkId);
       modalScroll.scrollTop = sc;
     }
+    syncLightboxCaption();
     syncIdeasFilterLang();
     document.documentElement.classList.add('i18n-ready');
     resetCursorHover();
@@ -2293,7 +2256,7 @@
   });
 
   /* ------------------------------------------------------------
-     5. Generic scroll reveal + counters
+     5. Generic scroll reveal
      ------------------------------------------------------------ */
   const revealEls = qsa('.reveal, .reveal-lines');
   // Replayable reveal: add .in once ~12% of the block is on screen; drop it again when the block
@@ -2319,40 +2282,6 @@
     const groups = qsa(sel);
     groups.forEach(g => qsa('.reveal', g).forEach((el, i) => el.style.setProperty('--d', (i % 4) * 90 + 'ms')));
   });
-
-  function formatCount(val, decimals, prefix, suffix) {
-    const fixed = Number(val).toFixed(decimals);
-    const [int, dec] = fixed.split('.');
-    return (prefix || '') + int + (decimals > 0 ? '.' + dec : '') + (suffix || '');
-  }
-
-  const counters = qsa('[data-count]');
-  let counterIO = null;
-  function animateCounter(el) {
-    const target = parseFloat(el.dataset.count);
-    const decimals = parseInt(el.dataset.decimals || '0', 10);
-    const prefix = el.dataset.prefix || '';
-    const suffix = el.dataset.suffix || '';
-    const dur = 1500;
-    const start = performance.now();
-    el.classList.add('counting');
-    function tick(now) {
-      const t = clamp((now - start) / dur, 0, 1);
-      const e = easeOutExpo(t);
-      el.textContent = formatCount(target * e, decimals, prefix, suffix);
-      if (t < 1 && motionOn) requestAnimationFrame(tick);
-      else { el.textContent = formatCount(target, decimals, prefix, suffix); el.classList.remove('counting'); }
-    }
-    requestAnimationFrame(tick);
-  }
-  if (motionOn) {
-    counterIO = new IntersectionObserver(entries => {
-      entries.forEach(en => {
-        if (en.isIntersecting) { animateCounter(en.target); counterIO.unobserve(en.target); }
-      });
-    }, { threshold: 0.5 });
-    counters.forEach(el => counterIO.observe(el));
-  }
 
   /* ------------------------------------------------------------
      6. Text scramble on hover (nav links, data-scramble)
@@ -2925,6 +2854,7 @@
      ------------------------------------------------------------ */
   function applyMotionState(animateLoader) {
     html.classList.toggle('reduced', !motionOn);
+    html.classList.toggle('motion-on', motionOn);
     if (motionToggle) {
       motionToggle.textContent = motionOn ? 'MOTION ON' : 'MOTION OFF';
       motionToggle.setAttribute('aria-pressed', String(motionOn));
@@ -2933,10 +2863,6 @@
       // calm mode: show everything immediately
       revealEls.forEach(el => el.classList.add('in'));
       if (dossierEl) dossierEl.classList.add('in');
-      qsa('.num-value').forEach(el => {
-        const d = parseInt(el.dataset.decimals || '0', 10);
-        el.textContent = formatCount(parseFloat(el.dataset.count), d, el.dataset.prefix || '', el.dataset.suffix || '');
-      });
       clearAutoplay();
       clearSysAutoplay();
       stopHeroLandmarkAuto();
@@ -3819,6 +3745,7 @@
      14. Fullscreen Image Lightbox
      ------------------------------------------------------------ */
   let openLightbox = () => {};
+  let syncLightboxCaption = () => {};
   function initLightbox() {
     const lb = qs('#imgLightbox');
     const lbImg = qs('#imgLightboxImg');
@@ -3844,6 +3771,11 @@
       body.classList.add('lb-open');
       lightboxOpen = true;
       SFX.open();
+    };
+    syncLightboxCaption = () => {
+      if (!lightboxOpen || !lbCap) return;
+      const cap = qs('[data-lb-open] figcaption', modalScroll);
+      if (cap) lbCap.textContent = cap.textContent;
     };
     lbImg.addEventListener('error', () => {
       if (!lightboxOpen) return;
@@ -5762,53 +5694,29 @@
       if (mhBtn) mhBtn.addEventListener('click', () => openCommandPalette());
     }
     // 5 full-screen sticky scroll-driven world wipes (Option C)
-    const wipeSpecs = [
-      {
-        sel: '#research', cls: 'wipe-01', fx: 'mercury', code: '// 00 → 01',
-        from: 'paper', fromDark: false, fromNum: '00', fromTitle: 'PAPER DESK', fromSub: 'ARCHIVAL STUDY',
-        fromVerse: '俱怀逸兴壮思飞，欲上青天览明月。', fromPoet: '李白',
-        fromVerseEn: 'To strive, to seek, to find, and not to yield.', fromPoetEn: 'Alfred, Lord Tennyson',
-        to: 'chrome', toDark: true, toNum: '01', toTitle: 'LIQUID CHROME', toSub: 'RESEARCH ARCHIVE',
-        toVerse: '滟滟随波千万里，何处春江无月明。', toPoet: '张若虚',
-        toVerseEn: 'The tide is full, the moon lies fair upon the straits.', toPoetEn: 'Matthew Arnold'
-      },
-      {
-        sel: '#systems', cls: 'wipe-12', fx: 'orbit', code: '// 01 → 02',
-        from: 'chrome', fromDark: true, fromNum: '01', fromTitle: 'LIQUID CHROME', fromSub: 'BLUEPRINT VAULT',
-        fromVerse: '滟滟随波千万里，何处春江无月明。', fromPoet: '张若虚',
-        fromVerseEn: 'The tide is full, the moon lies fair upon the straits.', fromPoetEn: 'Matthew Arnold',
-        to: 'stars', toDark: true, toNum: '02', toTitle: 'CONSTELLATION', toSub: 'SYSTEMS ORBIT',
-        toVerse: '星垂平野阔，月涌大江流。', toPoet: '杜甫',
-        toVerseEn: 'Ye stars! which are the poetry of heaven!', toPoetEn: 'Lord Byron'
-      },
-      {
-        sel: '#ideas', cls: 'wipe-23', fx: 'prism', code: '// 02 → 03',
-        from: 'stars', fromDark: true, fromNum: '02', fromTitle: 'CONSTELLATION', fromSub: 'STAR FIELD',
-        fromVerse: '星垂平野阔，月涌大江流。', fromPoet: '杜甫',
-        fromVerseEn: 'Ye stars! which are the poetry of heaven!', fromPoetEn: 'Lord Byron',
-        to: 'holo', toDark: true, toNum: '03', toTitle: 'HOLO CARD', toSub: 'OPEN IDEAS',
-        toVerse: '云销雨霁，彩彻区明。', toPoet: '王勃',
-        toVerseEn: 'Life, like a dome of many-coloured glass, stains the white radiance of Eternity.', toPoetEn: 'Percy Bysshe Shelley'
-      },
-      {
-        sel: '#methods', cls: 'wipe-34', fx: 'cyber', code: '// 03 → 04',
-        from: 'holo', fromDark: true, fromNum: '03', fromTitle: 'HOLO CARD', fromSub: 'PRISM DECK',
-        fromVerse: '云销雨霁，彩彻区明。', fromPoet: '王勃',
-        fromVerseEn: 'Life, like a dome of many-coloured glass, stains the white radiance of Eternity.', fromPoetEn: 'Percy Bysshe Shelley',
-        to: 'cyber', toDark: true, toNum: '04', toTitle: 'CYBERPUNK', toSub: 'METHODS LOG',
-        toVerse: '东风夜放花千树，更吹落、星如雨。', toPoet: '辛弃疾',
-        toVerseEn: 'Do not go gentle into that good night. Rage, rage against the dying of the light.', toPoetEn: 'Dylan Thomas'
-      },
-      {
-        sel: '#about', cls: 'wipe-45', fx: 'vhs', code: '// 04 → 05',
-        from: 'cyber', fromDark: true, fromNum: '04', fromTitle: 'CYBERPUNK', fromSub: 'NIGHT SECTOR',
-        fromVerse: '东风夜放花千树，更吹落、星如雨。', fromPoet: '辛弃疾',
-        fromVerseEn: 'Do not go gentle into that good night. Rage, rage against the dying of the light.', fromPoetEn: 'Dylan Thomas',
-        to: 'vapor', toDark: true, toNum: '05', toTitle: 'VAPORWAVE', toSub: 'SUNSET HORIZON',
-        toVerse: '落霞与孤鹜齐飞，秋水共长天一色。', toPoet: '王勃',
-        toVerseEn: 'Whose dwelling is the light of setting suns, and the round ocean and the living air.', toPoetEn: 'William Wordsworth'
-      }
+    const wmOf = key => WORLD_META[key] || {};
+    const stripQuotes = str => String(str || '').replace(/^[「“"]|[」”"]$/g, '');
+    const stripCredit = str => String(str || '').replace(/^—\s*/, '');
+    const wipeDefs = [
+      { sel: '#research', cls: 'wipe-01', fx: 'mercury', code: '// 00 → 01', from: 'paper', to: 'chrome', fromSub: 'ARCHIVAL STUDY', toSub: 'RESEARCH ARCHIVE' },
+      { sel: '#systems', cls: 'wipe-12', fx: 'orbit', code: '// 01 → 02', from: 'chrome', to: 'stars', fromSub: 'BLUEPRINT VAULT', toSub: 'SYSTEMS ORBIT' },
+      { sel: '#ideas', cls: 'wipe-23', fx: 'prism', code: '// 02 → 03', from: 'stars', to: 'holo', fromSub: 'STAR FIELD', toSub: 'OPEN IDEAS' },
+      { sel: '#methods', cls: 'wipe-34', fx: 'cyber', code: '// 03 → 04', from: 'holo', to: 'cyber', fromSub: 'PRISM DECK', toSub: 'METHODS LOG' },
+      { sel: '#about', cls: 'wipe-45', fx: 'vhs', code: '// 04 → 05', from: 'cyber', to: 'vapor', fromSub: 'NIGHT SECTOR', toSub: 'SUNSET HORIZON' }
     ];
+    const wipeSpecs = wipeDefs.map(d => {
+      const f = wmOf(d.from), t = wmOf(d.to);
+      const titleOf = w => String(w.code || '').replace(/^\d+\s+/, '');
+      return {
+        sel: d.sel, cls: d.cls, fx: d.fx, code: d.code,
+        from: d.from, fromDark: !!f.dark, fromNum: f.num || '', fromTitle: titleOf(f), fromSub: d.fromSub,
+        fromVerse: stripQuotes(f.zh), fromPoet: stripCredit(f.zhCite),
+        fromVerseEn: stripQuotes(f.en), fromPoetEn: stripCredit(f.enCite),
+        to: d.to, toDark: !!t.dark, toNum: t.num || '', toTitle: titleOf(t), toSub: d.toSub,
+        toVerse: stripQuotes(t.zh), toPoet: stripCredit(t.zhCite),
+        toVerseEn: stripQuotes(t.en), toPoetEn: stripCredit(t.enCite)
+      };
+    });
     const splitWipeChars = str => {
       const arr = Array.from(str);
       const denom = Math.max(1, arr.length - 1);

@@ -4436,5 +4436,5 @@
     scheduleMountScrollWipes();
   }
 
-  window.WorldTransit = { run, mountScrollWipes, setMotion, resumeWipes };
+  window.WorldTransit = { run, mountScrollWipes, setMotion, resumeWipes, meta: WORLD_META };
 })();
